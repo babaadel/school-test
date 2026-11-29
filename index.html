@@ -540,6 +540,11 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="yr-size" style="font-size:12px;margin-top:4px;color:#555"></div>
   </div>
   <div class="card">
+    <div class="card-title">🌐 نشر النتائج للمنصة العامة</div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">ينتج ملف <b>results.json</b> فيه كشف كل تلميذ بتصميم «مدرستي» نفسه. ارفعه إلى مستودع منصة النتائج على GitHub (استبدل القديم) فيطّلع عليه التلاميذ. الملف يضم الأسماء والدرجات، فاجعل المستودع <b>خاصًّا</b>.</div>
+    <button class="btn btn-gold btn-full" onclick="exportPortal()">📤 تصدير results.json</button>
+  </div>
+  <div class="card">
     <div class="card-title">📜 سجل تعديل الدرجات</div>
     <div style="font-size:12px;color:#555;margin-bottom:8px">من عدّل أي درجة ومتى، مع القيمة القديمة والجديدة، وكذلك إغلاق الامتحانات وحذف التلاميذ. يُسجَّل التعديل بعد حفظه، ولا يستطيع المعلمون قراءة السجل.</div>
     <button class="btn btn-blue btn-sm" onclick="loadLog()">📜 عرض السجل</button>
@@ -2333,6 +2338,40 @@ function exitArchive(){
   $('arch-banner').style.display='none';
   refreshAll();renderYears();
   showPage('years',$('tab-years'));
+}
+// تصدير النتائج للمنصة العامة (منصة نتائج التلاميذ): ملف واحد فيه كشف كل تلميذ بتصميم «مدرستي» نفسه
+function exportPortal(){
+  if(!isAdmin){showToast('⚠️ للمدير والمشرف فقط');return;}
+  if(viewingYear){showToast('⚠️ اخرج من الأرشيف أولًا');return;}
+  const shown=(id,e)=>hasGr(id,e)&&!isExAbs(id,e);
+  const def=[1,2,3].filter(e=>(S.students||[]).some(s=>shown(s.id,e))).join(',');
+  if(!def){showToast('لا توجد درجات لنشرها بعد');return;}
+  const ans=prompt('أي الامتحانات تنشرها للتلاميذ؟\nاكتب أرقامها مفصولة بفاصلة (مثال: 1,2)',def);
+  if(ans===null)return;
+  const exs=[...new Set(ans.split(/[,،\s]+/).map(Number).filter(e=>e>=1&&e<=3))].sort();
+  if(!exs.length){showToast('لم تحدد امتحانًا صحيحًا');return;}
+  const students=[];
+  (S.classes||[]).forEach((cn,ci)=>{
+    const all=getStuByClass(ci);
+    all.forEach(s=>{
+      const cards={};
+      exs.forEach(e=>{
+        if(!shown(s.id,e))return;
+        const fin=x=>parseFloat(e===3?calcYearAvg(x.id,ci):calcAvg(x.id,e,ci));
+        const rank=1+all.filter(o=>fin(o)>fin(s)).length;
+        cards[e]=buildBulletin(s,ci,e,rank,true).split(LOGO_B64).join('{{LOGO}}');
+      });
+      if(Object.keys(cards).length){const res={};Object.keys(cards).forEach(e=>{res[e]=getRes(s.id,Number(e))||'';});
+        students.push({num:String(s.schoolNum||''),name:s.name,cls:cn,call:String(s.callNum||''),fem:isF(s),res,cards});}
+    });
+  });
+  if(!students.length){showToast('لا توجد كشوف لنشرها');return;}
+  const out={v:1,school:S.school||'',year:S.year||'',updated:new Date().toISOString(),exams:exs,logo:LOGO_B64,css:BUL_CSS,students};
+  const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='results.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  showToast('📤 صُدِّر results.json ('+students.length+' تلميذًا) — ارفعه إلى GitHub');
 }
 function downloadBackup(){
   const c=clone(S);delete c.auth;(c.staff||[]).forEach(s=>{delete s.login;});
