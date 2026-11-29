@@ -2387,8 +2387,14 @@ function exportPortal(){
 }
 // ===== النشر المباشر إلى GitHub: المفتاح (Token) يُحفظ على هذا الجهاز فقط، ويُمسح عند تسجيل الخروج =====
 const GH_TOK='mr_gh_token',GH_REPO='mr_gh_repo',GH_DEF_REPO='babaadel/students-resultss';
-function ghGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
-function ghSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+const ghMem={},ghBad={};   // احتياط: إن رفض المتصفح التخزين يبقى المفتاح في الذاكرة حتى إغلاق التطبيق
+function ghGet(k){if(!ghBad[k]){try{return localStorage.getItem(k)||'';}catch(e){ghBad[k]=1;}}return ghMem[k]||'';}
+function ghSet(k,v){
+  ghMem[k]=v||'';
+  try{if(v){localStorage.setItem(k,v);if(localStorage.getItem(k)!==v)throw 0;}else localStorage.removeItem(k);ghBad[k]=0;}
+  catch(e){ghBad[k]=1;}   // التخزين لا يعمل: نكتفي بالذاكرة
+}
+function ghStored(k){return !ghBad[k];}
 function ghRefreshState(){
   const el=document.getElementById('gh-state');if(!el)return;
   el.textContent=ghGet(GH_TOK)?('🔑 المفتاح محفوظ على هذا الجهاز • المستودع: '+(ghGet(GH_REPO)||GH_DEF_REPO)):'🔑 لم يُضبط مفتاح GitHub بعد (يُطلب عند أول نشر)';
@@ -2399,7 +2405,9 @@ function ghSetup(force){
     const t=prompt('الصق مفتاح GitHub (Token) الذي يسمح بالكتابة في مستودع منصة النتائج:','');
     if(t===null)return false;
     if(!t.trim()){showToast('لم تُدخل مفتاحًا');return false;}
-    tok=t.trim();
+    tok=t.replace(/[^\x21-\x7E]/g,'');   // يحذف المسافات والرموز الخفية التي تدخل مع النسخ من الجوال
+    if(!tok){showToast('⚠️ المفتاح غير صحيح، انسخه من GitHub مرة أخرى');return false;}
+    ghSet(GH_TOK,tok);   // يُحفظ فورًا حتى لو أُلغي سؤال المستودع بعده
   }
   if(force||!ghGet(GH_REPO)){
     const r=prompt('اسم مستودع منصة النتائج على GitHub (بصيغة اسم_الحساب/اسم_المستودع):',repo);
@@ -2407,7 +2415,9 @@ function ghSetup(force){
     repo=r.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){showToast('⚠️ اسم المستودع غير صحيح');return false;}
   }
-  ghSet(GH_TOK,tok);ghSet(GH_REPO,repo);ghRefreshState();return true;
+  ghSet(GH_TOK,tok);ghSet(GH_REPO,repo);ghRefreshState();
+  if(!ghStored(GH_TOK))showToast('⚠️ هذا المتصفح لا يحفظ المفتاح: سيُطلب منك مجددًا بعد إغلاق التطبيق',6000);
+  return true;
 }
 function ghForget(){ghSet(GH_TOK,'');ghRefreshState();showToast('🗑️ حُذف المفتاح من هذا الجهاز');}
 async function publishPortal(){
@@ -2416,10 +2426,12 @@ async function publishPortal(){
   const tok=ghGet(GH_TOK),repo=ghGet(GH_REPO);
   const url='https://api.github.com/repos/'+repo+'/contents/results.json';
   const H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-  const fail=st=>{
-    if(st===401){ghSet(GH_TOK,'');ghRefreshState();showToast('⚠️ المفتاح غير صالح أو منتهٍ — اضغط «نشر» لإدخال مفتاح جديد');}
-    else if(st===403||st===404)showToast('⚠️ لا صلاحية على المستودع '+repo+' — تأكد من المفتاح واسم المستودع');
-    else showToast('⚠️ خطأ من GitHub ('+st+')');
+  const fail=async r=>{
+    let m='';try{m=(await r.json()).message||'';}catch(e){}
+    const st=r.status;
+    if(st===401){ghSet(GH_TOK,'');ghRefreshState();alert('⚠️ GitHub رفض المفتاح (401): '+m+'\nتأكد أنك نسخته كاملًا وأنه لم ينتهِ، ثم اضغط «نشر» لإدخال مفتاح جديد.');}
+    else if(st===403||st===404)alert('⚠️ لا صلاحية على المستودع '+repo+' ('+st+'): '+m+'\nتأكد أن المفتاح يخص هذا المستودع وأن Contents = Read and write، وأن اسم المستودع صحيح.');
+    else alert('⚠️ خطأ من GitHub ('+st+'): '+m);
   };
   const btn=document.getElementById('pub-btn');if(btn)btn.disabled=true;
   showToast('⏳ جاري النشر إلى GitHub...');
@@ -2430,12 +2442,12 @@ async function publishPortal(){
       let sha;
       const g=await fetch(url,{headers:H,cache:'no-store'});
       if(g.status===200){sha=(await g.json()).sha;}
-      else if(g.status!==404){fail(g.status);return;}
+      else if(g.status!==404){await fail(g);return;}
       const body={message:'تحديث النتائج من منصة مدرستي',content:b64};if(sha)body.sha=sha;
       const r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
       if(r.ok){showToast('✅ نُشرت النتائج (عدد التلاميذ: '+out.students.length+') — يتحدث الموقع خلال دقيقة أو دقيقتين',5000);return;}
       if(r.status===409||r.status===422)continue;   // تغيّر الملف أثناء ذلك: نعيد المحاولة بآخر نسخة
-      fail(r.status);return;
+      await fail(r);return;
     }
     showToast('⚠️ تعذّر النشر، حاول مرة أخرى');
   }catch(e){showToast('⚠️ تعذّر الاتصال بـ GitHub — تأكد من الإنترنت');}
@@ -2776,7 +2788,7 @@ async function logout(msg){
   try{localStorage.removeItem(PROF_KEY);localStorage.removeItem('mr_dirty_v1');localStorage.removeItem('mr_school_v4');localStorage.removeItem(LOG_KEY);}catch(e){}
   logQ=[];logRows=null;
   try{sessionStorage.removeItem(NAV_KEY);}catch(e){}
-  try{localStorage.removeItem('mr_gh_token');}catch(e){}   // مفتاح GitHub لا يبقى بعد الخروج
+  ghSet(GH_TOK,'');   // مفتاح GitHub لا يبقى بعد الخروج
   dirty=newDirty();inflight=null;PROF=null;
   setRole('none');
   showAuth('login',typeof msg==='string'?msg:'');
