@@ -541,8 +541,14 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
   <div class="card">
     <div class="card-title">🌐 نشر النتائج للمنصة العامة</div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px">ينتج ملف <b>results.json</b> فيه كشف كل تلميذ بتصميم «مدرستي» نفسه. ارفعه إلى مستودع منصة النتائج على GitHub (استبدل القديم) فيطّلع عليه التلاميذ. الملف يضم الأسماء والدرجات، فاجعل المستودع <b>خاصًّا</b>.</div>
-    <button class="btn btn-gold btn-full" onclick="exportPortal()">📤 تصدير results.json</button>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">يرفع كشف كل تلميذ بتصميم «مدرستي» إلى مستودع منصة النتائج على GitHub بضغطة واحدة، فيطّلع عليه التلاميذ بعد دقيقة أو دقيقتين. الملف يضم الأسماء والدرجات، فاجعل المستودع <b>خاصًّا</b>.</div>
+    <button id="pub-btn" class="btn btn-gold btn-full" onclick="publishPortal()">🚀 نشر النتائج الآن</button>
+    <div id="gh-state" style="font-size:12px;margin-top:8px;color:#555"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn btn-blue btn-sm" onclick="ghSetup(true)">🔑 تغيير المفتاح / المستودع</button>
+      <button class="btn btn-sm" style="background:#e5e7eb" onclick="ghForget()">🗑️ حذف المفتاح</button>
+      <button class="btn btn-sm" style="background:#e5e7eb" onclick="exportPortal()">📤 تنزيل results.json يدويًا</button>
+    </div>
   </div>
   <div class="card">
     <div class="card-title">📜 سجل تعديل الدرجات</div>
@@ -2281,6 +2287,7 @@ function updateYearPlan(){
 }
 function renderYears(){
   if(!isAdmin)return;
+  ghRefreshState();
   $('yr-current').textContent='السنة الحالية: '+(S.year||'غير محددة')+' — عدد التلاميذ: '+(S.students||[]).length;
   const keys=Object.keys(S.archive||{}).sort().reverse();
   $('yr-list').innerHTML=keys.length?keys.map(k=>{
@@ -2339,17 +2346,18 @@ function exitArchive(){
   refreshAll();renderYears();
   showPage('years',$('tab-years'));
 }
-// تصدير النتائج للمنصة العامة (منصة نتائج التلاميذ): ملف واحد فيه كشف كل تلميذ بتصميم «مدرستي» نفسه
-function exportPortal(){
-  if(!isAdmin){showToast('⚠️ للمدير والمشرف فقط');return;}
-  if(viewingYear){showToast('⚠️ اخرج من الأرشيف أولًا');return;}
+// نشر النتائج للمنصة العامة (منصة نتائج التلاميذ): ملف واحد فيه كشف كل تلميذ بتصميم «مدرستي» نفسه
+// buildPortalData: يسأل عن الامتحانات ويبني محتوى results.json (أو يرجع null)
+function buildPortalData(){
+  if(!isAdmin){showToast('⚠️ للمدير والمشرف فقط');return null;}
+  if(viewingYear){showToast('⚠️ اخرج من الأرشيف أولًا');return null;}
   const shown=(id,e)=>hasGr(id,e)&&!isExAbs(id,e);
   const def=[1,2,3].filter(e=>(S.students||[]).some(s=>shown(s.id,e))).join(',');
-  if(!def){showToast('لا توجد درجات لنشرها بعد');return;}
+  if(!def){showToast('لا توجد درجات لنشرها بعد');return null;}
   const ans=prompt('أي الامتحانات تنشرها للتلاميذ؟\nاكتب أرقامها مفصولة بفاصلة (مثال: 1,2)',def);
-  if(ans===null)return;
+  if(ans===null)return null;
   const exs=[...new Set(ans.split(/[,،\s]+/).map(Number).filter(e=>e>=1&&e<=3))].sort();
-  if(!exs.length){showToast('لم تحدد امتحانًا صحيحًا');return;}
+  if(!exs.length){showToast('لم تحدد امتحانًا صحيحًا');return null;}
   const students=[];
   (S.classes||[]).forEach((cn,ci)=>{
     const all=getStuByClass(ci);
@@ -2365,13 +2373,73 @@ function exportPortal(){
         students.push({num:String(s.schoolNum||''),name:s.name,cls:cn,call:String(s.callNum||''),fem:isF(s),res,cards});}
     });
   });
-  if(!students.length){showToast('لا توجد كشوف لنشرها');return;}
-  const out={v:1,school:S.school||'',year:S.year||'',updated:new Date().toISOString(),exams:exs,logo:LOGO_B64,css:BUL_CSS,students};
+  if(!students.length){showToast('لا توجد كشوف لنشرها');return null;}
+  return {v:1,school:S.school||'',year:S.year||'',updated:new Date().toISOString(),exams:exs,logo:LOGO_B64,css:BUL_CSS,students};
+}
+// تنزيل يدوي لـ results.json (بديل عن النشر المباشر)
+function exportPortal(){
+  const out=buildPortalData();if(!out)return;
   const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='results.json';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  showToast('📤 صُدِّر results.json ('+students.length+' تلميذًا) — ارفعه إلى GitHub');
+  showToast('📤 صُدِّر results.json (عدد التلاميذ: '+out.students.length+') — ارفعه إلى GitHub');
+}
+// ===== النشر المباشر إلى GitHub: المفتاح (Token) يُحفظ على هذا الجهاز فقط، ويُمسح عند تسجيل الخروج =====
+const GH_TOK='mr_gh_token',GH_REPO='mr_gh_repo',GH_DEF_REPO='babaadel/students-resultss';
+function ghGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function ghSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+function ghRefreshState(){
+  const el=document.getElementById('gh-state');if(!el)return;
+  el.textContent=ghGet(GH_TOK)?('🔑 المفتاح محفوظ على هذا الجهاز • المستودع: '+(ghGet(GH_REPO)||GH_DEF_REPO)):'🔑 لم يُضبط مفتاح GitHub بعد (يُطلب عند أول نشر)';
+}
+function ghSetup(force){
+  let tok=ghGet(GH_TOK),repo=ghGet(GH_REPO)||GH_DEF_REPO;
+  if(force||!tok){
+    const t=prompt('الصق مفتاح GitHub (Token) الذي يسمح بالكتابة في مستودع منصة النتائج:','');
+    if(t===null)return false;
+    if(!t.trim()){showToast('لم تُدخل مفتاحًا');return false;}
+    tok=t.trim();
+  }
+  if(force||!ghGet(GH_REPO)){
+    const r=prompt('اسم مستودع منصة النتائج على GitHub (بصيغة اسم_الحساب/اسم_المستودع):',repo);
+    if(r===null)return false;
+    repo=r.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){showToast('⚠️ اسم المستودع غير صحيح');return false;}
+  }
+  ghSet(GH_TOK,tok);ghSet(GH_REPO,repo);ghRefreshState();return true;
+}
+function ghForget(){ghSet(GH_TOK,'');ghRefreshState();showToast('🗑️ حُذف المفتاح من هذا الجهاز');}
+async function publishPortal(){
+  const out=buildPortalData();if(!out)return;
+  if(!ghGet(GH_TOK)||!ghGet(GH_REPO)){if(!ghSetup(false))return;}
+  const tok=ghGet(GH_TOK),repo=ghGet(GH_REPO);
+  const url='https://api.github.com/repos/'+repo+'/contents/results.json';
+  const H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const fail=st=>{
+    if(st===401){ghSet(GH_TOK,'');ghRefreshState();showToast('⚠️ المفتاح غير صالح أو منتهٍ — اضغط «نشر» لإدخال مفتاح جديد');}
+    else if(st===403||st===404)showToast('⚠️ لا صلاحية على المستودع '+repo+' — تأكد من المفتاح واسم المستودع');
+    else showToast('⚠️ خطأ من GitHub ('+st+')');
+  };
+  const btn=document.getElementById('pub-btn');if(btn)btn.disabled=true;
+  showToast('⏳ جاري النشر إلى GitHub...');
+  try{
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob);});
+    for(let attempt=0;attempt<2;attempt++){
+      let sha;
+      const g=await fetch(url,{headers:H,cache:'no-store'});
+      if(g.status===200){sha=(await g.json()).sha;}
+      else if(g.status!==404){fail(g.status);return;}
+      const body={message:'تحديث النتائج من منصة مدرستي',content:b64};if(sha)body.sha=sha;
+      const r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
+      if(r.ok){showToast('✅ نُشرت النتائج (عدد التلاميذ: '+out.students.length+') — يتحدث الموقع خلال دقيقة أو دقيقتين',5000);return;}
+      if(r.status===409||r.status===422)continue;   // تغيّر الملف أثناء ذلك: نعيد المحاولة بآخر نسخة
+      fail(r.status);return;
+    }
+    showToast('⚠️ تعذّر النشر، حاول مرة أخرى');
+  }catch(e){showToast('⚠️ تعذّر الاتصال بـ GitHub — تأكد من الإنترنت');}
+  finally{if(btn)btn.disabled=false;}
 }
 function downloadBackup(){
   const c=clone(S);delete c.auth;(c.staff||[]).forEach(s=>{delete s.login;});
@@ -2708,6 +2776,7 @@ async function logout(msg){
   try{localStorage.removeItem(PROF_KEY);localStorage.removeItem('mr_dirty_v1');localStorage.removeItem('mr_school_v4');localStorage.removeItem(LOG_KEY);}catch(e){}
   logQ=[];logRows=null;
   try{sessionStorage.removeItem(NAV_KEY);}catch(e){}
+  try{localStorage.removeItem('mr_gh_token');}catch(e){}   // مفتاح GitHub لا يبقى بعد الخروج
   dirty=newDirty();inflight=null;PROF=null;
   setRole('none');
   showAuth('login',typeof msg==='string'?msg:'');
