@@ -164,6 +164,13 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .tt-r input{width:52px;flex:none;padding:7px 2px;text-align:center;font-family:inherit;font-size:13px;border:1px solid #d1d5db;border-radius:6px}
 .tt-x{flex:none;border:0;background:#fee2e2;color:#991b1b;border-radius:6px;width:30px;height:34px;font-size:14px;cursor:pointer}
 .tt-rc{text-align:center;font-size:11px;background:#fef9c3;color:#854d0e;border-radius:6px;padding:4px;margin:6px 0}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sw-card{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:#fff}
+.sw-h{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;font-size:13px}
+.sw-h span{font-size:11px;font-weight:700}
+.sw-card.f .sw-h{background:#fce7f3;color:#9d174d}.sw-card.m .sw-h{background:#dbeafe;color:#1e40af}
+.sw-ol{margin:0;padding:6px 26px 8px 8px;font-size:12.5px;line-height:1.8}
+.ctab.sw-f{background:#fce7f3;border-color:#f9a8d4;color:#9d174d}.ctab.sw-m{background:#dbeafe;border-color:#93c5fd;color:#1e40af}
 .st-tbl .st-h{margin:14px 0 6px;font-size:14px;font-weight:800;color:var(--gd)}
 .st-tbl table{margin-bottom:6px}
 .stu-q{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #e5e7eb;border-radius:10px;font-family:inherit;font-size:14px;margin-bottom:8px}
@@ -371,6 +378,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="tab admin-only in-menu" id="tab-years" onclick="showPage('years',this)">📅 السنوات</div>
     <div class="tab admin-only in-menu" id="tab-stats" onclick="showPage('stats',this)">📊 المتابعة</div>
     <div class="tab in-menu" id="tab-timetable" onclick="showPage('timetable',this)">🕒 جدول الحصص</div>
+    <div class="tab in-menu" id="tab-sweep" onclick="showPage('sweep',this)">🧹 فرق الكناسة</div>
     <div class="tab in-menu" id="tab-library" onclick="showPage('library',this)">📚 المكتبة</div>
     <div class="tab in-menu" id="tab-risk" onclick="showPage('risk',this)">⚠️ المعرّضون للخطر</div>
     <div class="tab in-menu" id="tab-announce" onclick="showPage('announce',this)">📢 الإعلانات</div>
@@ -388,6 +396,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="dash-item admin-only" data-pg="satt" onclick="goMenu('satt')"><span class="ic" style="background:#fee2e2">🗂️</span><b>غياب الطاقم</b><small>الغياب والإجازات</small></div>
       <div class="dash-item admin-only" data-pg="stats" onclick="goMenu('stats')"><span class="ic" style="background:#e0f2fe">📊</span><b>المتابعة والإحصاء</b><small>إدخال الدرجات وإحصائية المدرسة</small></div>
       <div class="dash-item" data-pg="timetable" onclick="goMenu('timetable')"><span class="ic" style="background:#fce7f3">🕒</span><b>جدول الحصص</b><small>الجدول الأسبوعي لكل قسم</small></div>
+      <div class="dash-item" data-pg="sweep" onclick="goMenu('sweep')"><span class="ic" style="background:#dcfce7">🧹</span><b>فرق الكناسة</b><small>توزيع التلاميذ على أيام الدوام</small></div>
       <div class="dash-item" data-pg="library" onclick="goMenu('library')"><span class="ic" style="background:#ede9fe">📚</span><b>المكتبة الإلكترونية</b><small>روابط الكتب والمراجع لكل قسم</small></div>
       <div class="dash-item" data-pg="risk" onclick="goMenu('risk')"><span class="ic" style="background:#fee2e2">⚠️</span><b>المعرّضون للخطر</b><small>غياب كثير أو معدل ضعيف</small></div>
       <div class="dash-item" data-pg="announce" onclick="goMenu('announce')"><span class="ic" style="background:#dbeafe">📢</span><b>الإعلانات <span class="tbadge ann-b" style="display:none"></span></b><small>رسائل المدير للطاقم</small></div>
@@ -615,6 +624,16 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="tt-wrap"></div>
     <button class="btn btn-gold btn-full" style="margin-top:10px" onclick="printTT()">🖨️ معاينة وطباعة الجدول</button>
     <div id="tt-edit"></div>
+  </div>
+</div>
+<div id="page-sweep" class="page">
+  <div class="card">
+    <div class="shdr"><div class="sh-t">🧹 فرق الكناسة</div></div>
+    <div class="ctabs" id="sw-ctabs"></div>
+    <div id="sw-tools"></div>
+    <div id="sw-wrap"></div>
+    <button class="btn btn-gold btn-full" style="margin-top:10px" onclick="printSweep(false)">🖨️ معاينة وطباعة هذا القسم</button>
+    <button class="btn btn-full" style="margin-top:6px" onclick="printSweep(true)">🖨️ طباعة كل الأقسام</button>
   </div>
 </div>
 <div id="page-library" class="page">
@@ -957,7 +976,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','library','announce'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','sweep','library','announce'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 function pendingDirty(){const m=newDirty();mergeDirty(m,dirty);if(inflight)mergeDirty(m,inflight);return m;}
@@ -1194,7 +1213,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed','timetable','library','announce'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed','timetable','sweep','library','announce'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1529,6 +1548,7 @@ function mkAllCtabs(){
   mk('pr-ctabs', i=>{curPrC=i;fillPrStu();},curPrC);
   mk('att-ctabs',i=>{curAC=i;renderAtt();},curAC);
   mk('tt-ctabs',i=>{ttC=i;renderTT();},ttC);
+  mk('sw-ctabs',i=>{swC=i;renderSweep();},swC);
   mk('lib-ctabs',i=>{libC=i;renderLib();},libC);
 }
 function mk(cid,cb,active){
@@ -2243,6 +2263,7 @@ const BUL_CSS=`
 .bul.dc table.ttgp td small{display:block;font-size:10.5px;font-weight:600;color:#333}
 .bul.dc table.ttgp tr.sep td{background:#f3f4f6;font-size:12px;padding:2px}
 .bul.dc table.ttgp tr.rec td{background:#fff7d6;font-size:11px}
+.bul.dc table.swp{table-layout:fixed;width:100%}.bul.dc table.swp th{background:#e5e7eb;font-size:15px}.bul.dc table.swp td{font-size:14px;height:32px;padding:3px 6px}.bul.dc table.swp td.r{text-align:right}
 .bul.dc .bul-banner{width:60%}
 .dc-p{font-size:18px;line-height:2.3;font-weight:700}
 `;
@@ -2874,7 +2895,7 @@ setInterval(()=>{if(document.visibilityState==='visible')refreshToday(false);},6
 
 
 // ============ القائمة الرئيسية ============
-const MENU_PAGES=['setup','staff','schedule','satt','years','stats','timetable','library','risk','announce'];
+const MENU_PAGES=['setup','staff','schedule','satt','years','stats','timetable','sweep','library','risk','announce'];
 function toggleMenu(force){
   const m=document.getElementById('dash-menu');
   const open=force===undefined?m.style.display==='none':force;
@@ -3458,6 +3479,7 @@ function showPage(name,el){
     if(name==='years')renderYears();
     if(name==='stats')renderStats();
     if(name==='timetable')renderTT();
+    if(name==='sweep')renderSweep();
     if(name==='library')renderLib();
     if(name==='risk')renderRisk();
     if(name==='announce')renderAnn();
@@ -3817,6 +3839,86 @@ function printTT(){
   const cfg=ttCfg(),g=ttGridHtml(ttC,true);
   if(!g){showToast('⚠️ لم يُضبط جدول هذا القسم بعد');return;}
   openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ttC,true)+dcSign()),true);
+}
+
+// ---------- فرق الكناسة ----------
+// كل قسم: يُقسَّم تلاميذه تلقائيًا على أيام الدوام؛ البنات وحدهن في أيام (3 افتراضيًا) والأولاد وحدهم في الباقي.
+// الأيام المخصصة للبنات تُخزَّن لكل قسم في S.sweep[ci].g (اختيارية؛ الافتراضي أول 3 أيام دوام).
+let swC=0;
+function swChunk(a,k){const o=[],q=Math.floor(a.length/k),r=a.length%k;let p=0;for(let i=0;i<k;i++){const n=q+(i<r?1:0);o.push(a.slice(p,p+n));p+=n;}return o;}
+function swDefaultG(days,ng,nb){
+  if(!ng)return [];
+  if(!nb)return days.slice();
+  return days.slice(0,Math.max(1,Math.min(3,days.length-1)));
+}
+function swPlan(ci){
+  const days=ttDays(),st=getStuByClass(ci),girls=st.filter(isF),boys=st.filter(s=>!isF(s));
+  const P={days,girls,boys,noG:st.filter(s=>s.gender!=='ذكر'&&!isF(s)).length,g:[],teams:[],mixed:false};
+  if(!days.length||!st.length)return P;
+  if(days.length<2&&girls.length&&boys.length){P.mixed=true;P.teams=[{d:days[0],k:'m',list:st}];return P;}
+  const valid=x=>girls.length&&boys.length?(x.length>0&&x.length<days.length):girls.length?x.length===days.length:x.length===0;
+  const c=(S.sweep||{})[ci];
+  let g=c&&Array.isArray(c.g)?days.filter(d=>c.g.includes(d)):null;
+  if(!g||!valid(g))g=swDefaultG(days,girls.length,boys.length);
+  const bd=days.filter(d=>!g.includes(d)),gt=g.length?swChunk(girls,g.length):[],bt=bd.length?swChunk(boys,bd.length):[];
+  P.g=g;
+  P.teams=days.map(d=>g.includes(d)?{d,k:'f',list:gt[g.indexOf(d)]}:{d,k:'m',list:bt[bd.indexOf(d)]});
+  return P;
+}
+function swWord(n){return n===1?'فريق واحد':n===2?'فريقان':n+(n<11?' فرق':' فريقًا');}
+function swKind(P,t){return P.mixed?'الجميع':t.k==='f'?'بنات':'أولاد';}
+function renderSweep(){
+  const wrap=document.getElementById('sw-wrap'),tools=document.getElementById('sw-tools');if(!wrap)return;
+  const ci=swC,P=swPlan(ci),edit=isAdmin&&!viewingYear,both=P.girls.length&&P.boys.length&&!P.mixed;
+  const note=t=>'<div class="stu-count"><span style="font-size:12px;color:#666">'+t+'</span></div>';
+  if(tools)tools.innerHTML=(edit&&both)?'<div style="font-size:12px;font-weight:700;margin-bottom:6px">اضغط على اليوم لتبديله بين البنات والأولاد:</div><div class="ctabs">'
+    +P.days.map(d=>'<button class="ctab '+(P.g.includes(d)?'sw-f':'sw-m')+'" onclick="swToggle('+d+')">'+(P.g.includes(d)?'👧 ':'👦 ')+esc(DAYS[d])+'</button>').join('')
+    +'</div><div class="btn-group" style="margin-bottom:10px"><button class="btn btn-sm" onclick="swReset()">↺ الافتراضي</button><button class="btn btn-sm" onclick="swAll()">📋 تعميم على كل الأقسام</button></div>':'';
+  if(!P.days.length){wrap.innerHTML=note('لا توجد أيام دوام محدّدة — حدّدها من صفحة «جدول الطاقم».');return;}
+  if(!P.girls.length&&!P.boys.length){wrap.innerHTML=note('لا يوجد تلاميذ في هذا القسم.');return;}
+  const bt=P.mixed?1:P.days.length-P.g.length;
+  let h='<div class="stu-count">'+(P.girls.length?'<span class="badge" style="background:#fce7f3;color:#9d174d">👧 البنات: '+P.girls.length+(P.mixed?'':' ('+swWord(P.g.length)+')')+'</span>':'')
+    +(P.boys.length?'<span class="badge" style="background:#dbeafe;color:#1e40af">👦 الأولاد: '+P.boys.length+(P.mixed?'':' ('+swWord(bt)+')')+'</span>':'')+'</div>';
+  if(P.mixed)h+=note('يوم دوام واحد فقط: فريق واحد مختلط. أضف يومًا آخر من «جدول الطاقم» ليفصل البنات عن الأولاد.');
+  if(P.noG)h+=note('⚠️ '+P.noG+' تلميذ بلا جنس مسجّل أُدرجوا مع الأولاد — عدّل ذلك من قائمة التلاميذ.');
+  h+='<div class="sw-grid">'+P.teams.map(t=>'<div class="sw-card '+(P.mixed?'m':t.k)+'"><div class="sw-h"><b>'+esc(DAYS[t.d])+'</b><span>'+(t.k==='f'&&!P.mixed?'👧 ':'👦 ')+swKind(P,t)+' · '+t.list.length+'</span></div>'
+    +(t.list.length?'<ol class="sw-ol">'+t.list.map(s=>'<li>'+esc(s.name)+'</li>').join('')+'</ol>':'<div style="padding:8px;font-size:12px;color:#999;text-align:center">لا تلاميذ</div>')+'</div>').join('')+'</div>';
+  wrap.innerHTML=h;
+}
+function swToggle(d){
+  if(!isAdmin||viewingYear)return;
+  const P=swPlan(swC);if(!P.girls.length||!P.boys.length||P.mixed)return;
+  const g=P.g.includes(d)?P.g.filter(x=>x!==d):P.g.concat([d]);
+  if(!g.length||g.length===P.days.length){showToast('⚠️ لا بد من يوم واحد على الأقل للبنات وآخر للأولاد');return;}
+  if(!S.sweep)S.sweep={};
+  S.sweep[swC]={g:g.sort((a,b)=>a-b)};
+  sv();renderSweep();
+}
+function swReset(){
+  if(!isAdmin||viewingYear)return;
+  if(S.sweep)delete S.sweep[swC];
+  sv();renderSweep();
+}
+function swAll(){
+  if(!isAdmin||viewingYear)return;
+  const P=swPlan(swC);if(!P.girls.length||!P.boys.length||P.mixed)return;
+  if(!confirm('تطبيق أيام البنات والأولاد الحالية على كل الأقسام؟'))return;
+  S.sweep={};S.classes.forEach((_,i)=>{S.sweep[i]={g:P.g.slice()};});
+  sv();renderSweep();showToast('✅ طُبّق على كل الأقسام');
+}
+function swTableHtml(ci){
+  const P=swPlan(ci),T=P.teams,mx=Math.max.apply(null,[1].concat(T.map(t=>t.list.length)));
+  let h='<table class="swp"><thead><tr>'+T.map(t=>'<th>'+esc(DAYS[t.d])+'<br><small>'+swKind(P,t)+'</small></th>').join('')+'</tr></thead><tbody>';
+  for(let i=0;i<mx;i++)h+='<tr>'+T.map(t=>{const s=t.list[i];return '<td class="r">'+(s?(i+1)+'- '+esc(s.name):'')+'</td>';}).join('')+'</tr>';
+  h+='<tr>'+T.map(t=>'<td><b>العدد: '+t.list.length+'</b></td>').join('')+'</tr>';
+  return h+'</tbody></table>'
+    +'<div style="font-size:12px;margin-top:8px;line-height:1.8">توزيع تلقائي على أيام الدوام: البنات وحدهن والأولاد وحدهم، ولكل فريق يوم ثابت في الأسبوع.</div>';
+}
+function printSweep(all){
+  const cis=all?S.classes.map((_,i)=>i):[swC],pages=[];
+  cis.forEach(ci=>{if(!getStuByClass(ci).length)return;const P=swPlan(ci);if(!P.teams.length)return;pages.push(dcPage(dcHead(ci,'جدول فرق الكناسة','')+swTableHtml(ci)+dcSign()));});
+  if(!pages.length){showToast('⚠️ لا يوجد تلاميذ أو أيام دوام لإنشاء الجدول');return;}
+  openDoc(all?'جدول فرق الكناسة — كل الأقسام':'جدول فرق الكناسة '+S.classes[swC],pages.join(''),true);
 }
 
 // ---------- قوائم وأوراق فارغة ----------
@@ -4416,6 +4518,7 @@ function annShare(id){
 }
 function refreshExtra(){
   const rp=document.getElementById('page-risk');if(rp&&rp.classList.contains('active'))renderRisk();
+  const sp=document.getElementById('page-sweep');if(sp&&sp.classList.contains('active'))renderSweep();
   renderAnn();
 }
 
