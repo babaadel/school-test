@@ -142,6 +142,28 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .lib-t{flex:1;min-width:0}.lib-b{display:flex;gap:6px;flex-shrink:0}
 .tt select{width:100%;min-width:76px;padding:6px 2px;font-family:inherit;font-size:12px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
 .tt td,.tt th{padding:4px 3px;text-align:center}
+.ttg{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
+.ttg th{background:var(--gm);color:#fff;padding:6px 2px;font-size:12px}
+.ttg th.today{background:#b45309}
+.ttg td{border:1px solid #e5e7eb;padding:4px 3px;text-align:center;vertical-align:middle;word-break:break-word}
+.ttg td b{display:block;font-size:12px;line-height:1.35}
+.ttg td small{display:block;color:#6b7280;font-size:10px;margin-top:1px}
+.ttg td.e{color:#cbd5e1}
+.ttg tr.sep td{background:#f1f5f9;font-weight:800;font-size:11px;color:#475569;padding:3px}
+.ttg tr.rec td{background:#fef9c3;font-size:10.5px;color:#854d0e;padding:3px}
+.tt-ed{margin-top:14px;border-top:2px dashed #e5e7eb;padding-top:6px}
+.tt-h{font-weight:800;font-size:13px;margin:12px 0 6px;color:var(--gm)}
+.tt-cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.tt-cfg label{flex:1;min-width:104px;font-size:11px;font-weight:700;display:flex;flex-direction:column;gap:3px}
+.tt-cfg input,.tt-cfg select{padding:7px;font-family:inherit;font-size:13px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
+.tt-cfg select{flex:1;min-width:140px}
+.tt-blk{margin-bottom:8px}.tt-bt{font-size:12px;font-weight:800;color:#475569;margin-bottom:4px}
+.tt-r{display:flex;gap:5px;align-items:center;margin-bottom:5px}
+.tt-tm{font-size:10.5px;color:#6b7280;direction:ltr;width:74px;text-align:center;flex:none}
+.tt-r select{flex:1;min-width:0;padding:7px 3px;font-family:inherit;font-size:12.5px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
+.tt-r input{width:52px;flex:none;padding:7px 2px;text-align:center;font-family:inherit;font-size:13px;border:1px solid #d1d5db;border-radius:6px}
+.tt-x{flex:none;border:0;background:#fee2e2;color:#991b1b;border-radius:6px;width:30px;height:34px;font-size:14px;cursor:pointer}
+.tt-rc{text-align:center;font-size:11px;background:#fef9c3;color:#854d0e;border-radius:6px;padding:4px;margin:6px 0}
 .st-tbl .st-h{margin:14px 0 6px;font-size:14px;font-weight:800;color:var(--gd)}
 .st-tbl table{margin-bottom:6px}
 .stu-q{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #e5e7eb;border-radius:10px;font-family:inherit;font-size:14px;margin-bottom:8px}
@@ -591,8 +613,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="shdr"><div class="sh-t">🕒 جدول الحصص الأسبوعي</div></div>
     <div class="ctabs" id="tt-ctabs"></div>
     <div id="tt-wrap"></div>
-    <div class="btn-group" id="tt-tools" style="margin-top:8px"><button class="btn btn-sm" style="background:#fee2e2;color:#991b1b" onclick="ttClear()">🗑️ مسح جدول القسم</button></div>
-    <button class="btn btn-gold btn-full" onclick="printTT()">🖨️ معاينة وطباعة الجدول</button>
+    <button class="btn btn-gold btn-full" style="margin-top:10px" onclick="printTT()">🖨️ معاينة وطباعة الجدول</button>
+    <div id="tt-edit"></div>
   </div>
 </div>
 <div id="page-library" class="page">
@@ -2214,6 +2236,13 @@ const BUL_CSS=`
 .bul.dc table.gs th{font-size:12px}
 .bul.dc table.gs td{height:34px;font-size:12px}.bul.dc table.gs td.r{white-space:nowrap}
 .bul.dc table.ttp td,.bul.dc table.ttp th{font-size:15px}
+.bul.dc table.ttgp{table-layout:fixed;width:100%}
+.bul.dc table.ttgp th{background:#e5e7eb;color:#000;font-size:14px}
+.bul.dc table.ttgp td{font-size:13px;padding:4px 3px;line-height:1.35}
+.bul.dc table.ttgp td b{display:block;font-size:13px}
+.bul.dc table.ttgp td small{display:block;font-size:10.5px;font-weight:600;color:#333}
+.bul.dc table.ttgp tr.sep td{background:#f3f4f6;font-size:12px;padding:2px}
+.bul.dc table.ttgp tr.rec td{background:#fff7d6;font-size:11px}
 .bul.dc .bul-banner{width:60%}
 .dc-p{font-size:18px;line-height:2.3;font-weight:700}
 `;
@@ -3544,47 +3573,251 @@ function printStats(){
   openDoc('إحصائية '+monthLbl(stMonth),dcPage(dcHead(null,'إحصائية المدرسة','الشهر: '+monthLbl(stMonth)+' — النتائج: '+exn)+statHtml(stEx,stMonth)+dcSign()),true);
 }
 
-// ---------- جدول الحصص الأسبوعي ----------
-let ttC=0;const TT_P=6;
-function ttOpts(ci){return getSubs(ci).map(s=>s.name).concat(['فسحة','نشاط']);}
+// ---------- جدول الحصص الأسبوعي (مجالات + توقيت لكل حصة) ----------
+// الحصة = مجال من مجالات مادة، ولها مدة بالدقائق، ويُحسب وقتها من بداية الدوام.
+// كل يوم ثلاث فترات: قبل الراحة (a) · بعد الراحة (b) · بعد الظهر (c). الراحة بين a و b.
+let ttC=0,ttD=null;
+const TT_SUBJ=[
+  ['التربية الإسلامية',['القرآن الكريم','العقيدة','العبادات','الأخلاق','العقيدة / الأخلاق','السيرة النبوية','الحديث الشريف']],
+  ['اللغة العربية',['القراءة','القراءة والفهم','الكتابة','الإملاء والخط','التعبير','النحو والصرف']],
+  ['الرياضيات',['الحساب','الهندسة','القياس']],
+  ['العلوم',['البيئة','التجريب','البيئة / التجريب','الصحة','الغذاء والصحة','قواعد السلامة']],
+  ['التاريخ والجغرافيا',['التاريخ','الجغرافيا','التاريخ والجغرافيا']],
+  ['التربية المدنية',['التربية على المواطنة','السلوك المدني','المهارات الحياتية','السلوك المدني / المهارات الحياتية']],
+  ['التربية الفنية',['الرسم والأعمال اليدوية','الأعمال اليدوية','الرسم / الأعمال اليدوية','تقنيات الإعلام والاتصال']],
+  ['التربية البدنية',['التربية البدنية']],
+  ['اللغة الفرنسية',["Compréhension de l'oral","Compréhension de l'écrit","Production de l'oral","Production de l'écrit"]]
+];
+const TT_D2S={};TT_SUBJ.forEach(x=>x[1].forEach(d=>{TT_D2S[d]=x[0];}));
+// رموز مختصرة لكتابة القوالب الرسمية
+const TT_C={qr:'القرآن الكريم',ak:'العقيدة',ib:'العبادات',ax:'الأخلاق',ka:'العقيدة / الأخلاق',sr:'السيرة النبوية',hd:'الحديث الشريف',
+  rd:'القراءة',rf:'القراءة والفهم',wr:'الكتابة',im:'الإملاء والخط',ex:'التعبير',gr:'النحو والصرف',
+  hs:'الحساب',hn:'الهندسة',qs:'القياس',
+  ev:'البيئة',ts:'التجريب',et:'البيئة / التجريب',sh:'الصحة',fs:'الغذاء والصحة',sf:'قواعد السلامة',ic:'تقنيات الإعلام والاتصال',
+  hi:'التاريخ',ge:'الجغرافيا',hg:'التاريخ والجغرافيا',
+  cm:'التربية على المواطنة',cb:'السلوك المدني',lf:'المهارات الحياتية',cl:'السلوك المدني / المهارات الحياتية',
+  ar:'الرسم والأعمال اليدوية',ha:'الأعمال اليدوية',ad:'الرسم / الأعمال اليدوية',
+  pe:'التربية البدنية',
+  fo:"Compréhension de l'oral",fe:"Compréhension de l'écrit",po:"Production de l'oral",pw:"Production de l'écrit"};
+// الأيام: الاثنين → الجمعة؛ كل يوم «قبل الراحة | بعد الراحة | بعد الظهر»
+const TT_TPL={
+  L1:{n:'السنة الأولى',d:[
+    'qr30 rd45 cm20 hs25|rd40 hd30 hn20 sh15|',
+    'hs25 ib30 lf20 wr45|hn20 wr30 ha30 ex25|',
+    'pe35 rd35 hs20 ax30|rd35 sf15 qs20 ex35|',
+    'qr30 wr40 hs20 ak30|ev15 cb20 ex40 qs30|',
+    'pe25 rd40 wr35 hs20|ex35 hn20 ic30 qs20|']},
+  L2:{n:'السنة الثانية',d:[
+    'qr30 cm20 rd30 hs40|rd30 hd30 hn30 sh15|fe30 fo40 pw50',
+    'hs40 ib30 ha30 wr20|wr20 hn20 lf20 ex45|fe30 fo40 pw50',
+    'pe30 rd30 hs30 ax30|rd30 sf15 qs25 ex35|',
+    'qr30 wr30 hs30 ak30|ev15 wr25 ic30 qs35|fo30 fo50 pw40',
+    'pe30 rd35 hs25 wr30|wr20 hn25 ex40 cb20|']},
+  L34:{n:'السنة الثالثة والرابعة',d:[
+    'qr30 hs30 lf30 qs30|rf45 ak30 cb30|fo30 fe30 po30 pw30',
+    'sr30 hs30 ev30 hn30|hg45 ax30 ic30|gr30 ts30 qs30 pe30',
+    'pe30 im30 hn30 ex30|rf45 hs30 gr30|fo30 po30 fe30 fo30',
+    'qr30 ex30 im30 hs30|gr45 fs30 ar30|fe30 fo30 fe30 fe30',
+    'hd30 cm30 ex30 hs30|rf45 ib30 hn30|']},
+  L56:{n:'السنة الخامسة والسادسة',d:[
+    'pe30 rf45 hs45|ib30 cm30 et45|gr45 hd30 hn45',
+    'fe45 pw45 fo30|rf45 ge30 ka30|qs45 im45 ex30',
+    'hs45 ex45 qr30|gr45 sr30 cl30|hi45 hn45 pe30',
+    'rf45 ex45 qs30|qr30 hs45 ic30|fe45 pw45 fo30',
+    'fe45 pw45 po30|ad30 fs45 im30|']}
+};
+function ttParse(s){return String(s).split('|').map(b=>b.split(' ').filter(Boolean).map(t=>{const m=/^([a-z]+)(\d+)$/.exec(t);return {n:TT_C[m[1]],m:+m[2]};}));}
+function ttLevelOf(ci){
+  const n=String(S.classes[ci]||'');
+  if(/الأولى|الاولى|أولى/.test(n))return 'L1';
+  if(/الثانية/.test(n))return 'L2';
+  if(/الثالثة|الرابعة/.test(n))return 'L34';
+  if(/الخامسة|السادسة/.test(n))return 'L56';
+  return '';
+}
+function ttDays(){return ((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]).slice().sort((a,b)=>a-b);}
+function ttCfg(){
+  const c=(S.timetable&&S.timetable._cfg)||{},r=parseInt(c.rec),re=/^\d{1,2}:\d{2}$/;
+  return {am:re.test(c.am||'')?c.am:'08:00',pm:re.test(c.pm||'')?c.pm:'',rec:(r>=0&&r<=60)?r:15};
+}
+function ttMin(s){const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?(+m[1])*60+(+m[2]):null;}
+function ttFmt(x){x=((x%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');}
+function ttDur(m){const h=Math.floor(m/60),r=m%60;return ((h?h+' س':'')+(h&&r?' و ':'')+(r?r+' د':''))||'0';}
+function ttSl(a){return (Array.isArray(a)?a:[]).filter(s=>s&&typeof s==='object').map(s=>({n:String(s.n||''),m:Math.max(1,Math.min(300,parseInt(s.m)||30))}));}
+// صيغة موحّدة للجدول: {v:2,d:{يوم:{a:[],b:[],c:[]}}} — مع تحويل الجداول القديمة (اسم مادة لكل حصة)
+function ttNorm(ci){
+  const t=(S.timetable||{})[ci];
+  if(!t||typeof t!=='object')return {v:2,d:{}};
+  const d={};
+  if(t.v===2){
+    Object.keys(t.d||{}).forEach(k=>{const x=t.d[k]||{};d[k]={a:ttSl(x.a),b:ttSl(x.b),c:ttSl(x.c)};});
+    return {v:2,d};
+  }
+  Object.keys(t).forEach(k=>{
+    const arr=t[k];if(!Array.isArray(arr))return;
+    const L=arr.filter(v=>v&&v!=='فسحة').map(v=>({n:String(v),m:30}));
+    if(L.length)d[k]={a:L.slice(0,3),b:L.slice(3),c:[]};
+  });
+  return {v:2,d};
+}
+function ttEdit(ci){if(!S.timetable)S.timetable={};const t=ttNorm(ci);S.timetable[ci]=t;return t;}
+// أوقات كل حصة في يوم: [بداية,نهاية] بالدقائق
+function ttLay(day,cfg){
+  let x=ttMin(cfg.am);if(x==null)x=480;
+  const o={a:[],b:[],c:[],rec:null};
+  day.a.forEach(s=>{o.a.push([x,x+s.m]);x+=s.m;});
+  if(day.a.length&&day.b.length&&cfg.rec>0){o.rec=[x,x+cfg.rec];x+=cfg.rec;}
+  day.b.forEach(s=>{o.b.push([x,x+s.m]);x+=s.m;});
+  const p=ttMin(cfg.pm);if(p!=null)x=p;
+  day.c.forEach(s=>{o.c.push([x,x+s.m]);x+=s.m;});
+  return o;
+}
+function ttGridHtml(ci,print){
+  const cfg=ttCfg(),t=ttNorm(ci),days=ttDays(),DD={},LL={};
+  let any=false;
+  days.forEach(d=>{DD[d]=t.d[d]||{a:[],b:[],c:[]};LL[d]=ttLay(DD[d],cfg);if(DD[d].a.length+DD[d].b.length+DD[d].c.length)any=true;});
+  if(!any)return '';
+  const nr=b=>Math.max.apply(null,[0].concat(days.map(d=>DD[d][b].length))),N=days.length,today=new Date().getDay();
+  let h='<table class="ttg'+(print?' ttgp':'')+'"><thead><tr>'+days.map(d=>'<th'+(!print&&d===today?' class="today"':'')+'>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody>';
+  const slot=(d,b,i)=>{
+    const s=DD[d][b][i];if(!s)return '<td class="e">—</td>';
+    const w=LL[d][b][i];
+    return '<td><b dir="auto">'+(s.n?esc(s.n):'—')+'</b><small><span dir="ltr">'+ttFmt(w[0])+'–'+ttFmt(w[1])+'</span></small><small>'+s.m+' د</small></td>';
+  };
+  const blk=(b,title)=>{
+    const n=nr(b);if(!n)return;
+    h+='<tr class="sep"><td colspan="'+N+'">'+title+'</td></tr>';
+    for(let i=0;i<n;i++)h+='<tr>'+days.map(d=>slot(d,b,i)).join('')+'</tr>';
+  };
+  blk('a','قبل الراحة');
+  if(nr('a')&&nr('b'))h+='<tr class="rec">'+days.map(d=>{const r=LL[d].rec;return '<td>'+(r?'☕ راحة '+cfg.rec+' د<br><span dir="ltr">'+ttFmt(r[0])+'–'+ttFmt(r[1])+'</span>':'')+'</td>';}).join('')+'</tr>';
+  blk('b','بعد الراحة');blk('c','بعد الظهر');
+  return h+'</tbody></table>';
+}
+function ttTotals(ci){
+  const t=ttNorm(ci),cfg=ttCfg(),by={};let tot=0,rec=0;
+  ttDays().forEach(d=>{
+    const x=t.d[d];if(!x)return;
+    ['a','b','c'].forEach(b=>x[b].forEach(s=>{const k=s.n?(TT_D2S[s.n]||'أخرى'):'غير محدد';by[k]=(by[k]||0)+s.m;tot+=s.m;}));
+    if(x.a.length&&x.b.length)rec+=cfg.rec;
+  });
+  return {by,tot,rec};
+}
+function ttTotalsHtml(ci,print){
+  const T=ttTotals(ci);if(!T.tot)return '';
+  const keys=TT_SUBJ.map(x=>x[0]).concat(['أخرى','غير محدد']).filter(k=>T.by[k]);
+  const sum='المجموع الأسبوعي: '+ttDur(T.tot+T.rec)+' (حصص '+ttDur(T.tot)+(T.rec?' + راحة '+ttDur(T.rec):'')+')';
+  if(print)return '<div style="margin-top:8px;font-size:13px;font-weight:700;line-height:1.9">الحجم الساعي: '+keys.map(k=>esc(k)+' '+ttDur(T.by[k])).join(' — ')+'<br>'+sum+'</div>';
+  return '<div class="stu-count" style="margin-top:8px">'+keys.map(k=>'<span class="badge bp">'+esc(k)+': '+ttDur(T.by[k])+'</span>').join(' ')+'</div><div style="font-size:12px;margin-top:6px;font-weight:700">'+sum+'</div>';
+}
 function renderTT(){
   const wrap=document.getElementById('tt-wrap');if(!wrap)return;
-  const ci=ttC,days=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]).slice().sort((a,b)=>a-b),edit=isAdmin&&!viewingYear;
-  const t=((S.timetable||{})[ci])||{},opts=ttOpts(ci);
-  let h='<div class="tbl-wrap"><table class="tt"><thead><tr><th>الحصة</th>'+days.map(d=>'<th>'+DAYS[d]+'</th>').join('')+'</tr></thead><tbody>';
-  for(let p=0;p<TT_P;p++){
-    h+='<tr><td><b>'+(p+1)+'</b></td>'+days.map(d=>{
-      const v=(t[d]||[])[p]||'';
-      return edit?'<td><select onchange="ttSet('+ci+','+d+','+p+',this.value)"><option value=""></option>'+opts.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></td>':'<td>'+(v?esc(v):'—')+'</td>';
-    }).join('')+'</tr>';
-  }
-  h+='</tbody></table></div>';
-  const cnt={};days.forEach(d=>(t[d]||[]).forEach(v=>{if(v)cnt[v]=(cnt[v]||0)+1;}));
-  const ks=Object.keys(cnt);
-  h+='<div class="stu-count" style="margin-top:8px">'+(ks.length?ks.map(k=>'<span class="badge bp">'+esc(k)+': '+cnt[k]+'</span>').join(' '):'<span style="font-size:12px;color:#666">'+(edit?'اختر المادة في كل خانة، ويُحفظ الجدول تلقائيًا.':'لم يُضبط جدول هذا القسم بعد.')+'</span>')+'</div>';
-  document.getElementById('tt-tools').style.display=edit?'':'none';
-  wrap.innerHTML=h;
+  const ci=ttC,edit=isAdmin&&!viewingYear,g=ttGridHtml(ci,false);
+  wrap.innerHTML=g?'<div class="tbl-wrap">'+g+'</div>'+ttTotalsHtml(ci,false)
+    :'<div class="stu-count"><span style="font-size:12px;color:#666">'+(edit?'لم يُضبط جدول هذا القسم بعد — حمّل النموذج الرسمي أو أضف الحصص من الأسفل.':'لم يُضبط جدول هذا القسم بعد.')+'</span></div>';
+  const ed=document.getElementById('tt-edit');if(ed)ed.innerHTML=edit?ttEditHtml(ci):'';
 }
-function ttSet(ci,d,p,v){
-  if(!isAdmin||viewingYear)return;
+function ttOpts(cur){
+  let known=false,h='<option value="">— اختر المجال —</option>';
+  TT_SUBJ.forEach(x=>{h+='<optgroup label="'+esc(x[0])+'">'+x[1].map(d=>{if(d===cur)known=true;return '<option value="'+esc(d)+'"'+(d===cur?' selected':'')+'>'+esc(d)+'</option>';}).join('')+'</optgroup>';});
+  if(cur&&!known)h+='<optgroup label="مخصّص"><option value="'+esc(cur)+'" selected>'+esc(cur)+'</option></optgroup>';
+  return h+'<option value="__new">➕ مجال آخر…</option>';
+}
+function ttBlockEd(d,b,title,day,L){
+  let h='<div class="tt-blk"><div class="tt-bt">'+title+'</div>';
+  day[b].forEach((s,i)=>{
+    const w=L[b][i];
+    h+='<div class="tt-r"><span class="tt-tm">'+ttFmt(w[0])+'–'+ttFmt(w[1])+'</span>'
+      +'<select aria-label="المجال" onchange="ttSetDom('+d+',\''+b+'\','+i+',this.value)">'+ttOpts(s.n)+'</select>'
+      +'<input type="number" inputmode="numeric" min="5" max="180" step="5" aria-label="المدة بالدقائق" value="'+s.m+'" onchange="ttSetMin('+d+',\''+b+'\','+i+',this.value)">'
+      +'<button class="tt-x" aria-label="حذف الحصة" onclick="ttDel('+d+',\''+b+'\','+i+')">✕</button></div>';
+  });
+  return h+'<button class="btn btn-sm" onclick="ttAdd('+d+',\''+b+'\')">➕ إضافة حصة</button></div>';
+}
+function ttEditHtml(ci){
+  const cfg=ttCfg(),t=ttNorm(ci),days=ttDays(),lv=ttLevelOf(ci);
+  if(ttD==null||!days.includes(ttD))ttD=days.includes(new Date().getDay())?new Date().getDay():days[0];
+  const d=ttD,day=t.d[d]||{a:[],b:[],c:[]},L=ttLay(day,cfg);
+  let h='<div class="tt-ed">';
+  h+='<div class="tt-h">⚙️ التوقيت العام</div><div class="tt-cfg">'
+    +'<label>بداية الدوام<input type="time" id="tt-am" value="'+esc(String(cfg.am).padStart(5,'0'))+'" onchange="ttCfgSet()"></label>'
+    +'<label>بداية بعد الظهر<input type="time" id="tt-pm" value="'+esc(cfg.pm?String(cfg.pm).padStart(5,'0'):'')+'" onchange="ttCfgSet()"></label>'
+    +'<label>الراحة (دقيقة)<input type="number" id="tt-rec" inputmode="numeric" min="0" max="60" value="'+cfg.rec+'" onchange="ttCfgSet()"></label></div>'
+    +'<div style="font-size:11px;color:#666;margin-top:4px">اترك «بداية بعد الظهر» فارغة إن كانت تبدأ مباشرة بعد الصباح.</div>';
+  h+='<div class="tt-h">📋 النموذج الرسمي (الغلاف الزمني)</div><div class="tt-cfg"><select id="tt-tpl">'
+    +Object.keys(TT_TPL).map(k=>'<option value="'+k+'"'+(k===lv?' selected':'')+'>'+TT_TPL[k].n+'</option>').join('')
+    +'</select><button class="btn btn-sm btn-green" onclick="ttLoadTpl()">📥 تحميل لهذا القسم</button></div>';
+  h+='<div class="tt-h">✏️ تعديل يوم</div><div class="ctabs">'
+    +days.map(x=>'<button class="ctab'+(x===d?' active':'')+'" onclick="ttD='+x+';renderTT()">'+esc(DAYS[x])+'</button>').join('')+'</div>';
+  h+=ttBlockEd(d,'a','قبل الراحة',day,L);
+  h+='<div class="tt-rc">☕ الراحة '+cfg.rec+' د'+(L.rec?' ('+ttFmt(L.rec[0])+'–'+ttFmt(L.rec[1])+')':'')+'</div>';
+  h+=ttBlockEd(d,'b','بعد الراحة',day,L)+ttBlockEd(d,'c','بعد الظهر',day,L);
+  h+='<div class="btn-group" style="margin-top:6px"><button class="btn btn-sm" style="background:#fef3c7;color:#92400e" onclick="ttClearDay()">مسح هذا اليوم</button>'
+    +'<button class="btn btn-sm" style="background:#fee2e2;color:#991b1b" onclick="ttClear()">🗑️ مسح جدول القسم</button></div></div>';
+  return h;
+}
+function ttCanEdit(){return isAdmin&&!viewingYear;}
+function ttDay(t,d){return t.d[d]||(t.d[d]={a:[],b:[],c:[]});}
+function ttCfgSet(){
+  if(!ttCanEdit())return;
   if(!S.timetable)S.timetable={};
-  const t=S.timetable[ci]||(S.timetable[ci]={});
-  const a=t[d]||(t[d]=Array(TT_P).fill(''));
-  a[p]=v;sv();renderTT();
+  const am=document.getElementById('tt-am').value||'08:00',pm=document.getElementById('tt-pm').value||'';
+  let rec=parseInt(document.getElementById('tt-rec').value);if(!(rec>=0))rec=15;
+  S.timetable._cfg={am,pm,rec:Math.min(60,rec)};
+  sv();renderTT();
+}
+function ttAdd(d,b){
+  if(!ttCanEdit())return;
+  const t=ttEdit(ttC);ttDay(t,d)[b].push({n:'',m:30});
+  sv();renderTT();
+}
+function ttDel(d,b,i){
+  if(!ttCanEdit())return;
+  const t=ttEdit(ttC);ttDay(t,d)[b].splice(i,1);
+  sv();renderTT();
+}
+function ttSetDom(d,b,i,v){
+  if(!ttCanEdit())return;
+  if(v==='__new'){v=(prompt('اسم المجال:')||'').trim();if(!v){renderTT();return;}}
+  const t=ttEdit(ttC),s=ttDay(t,d)[b][i];if(!s)return;
+  s.n=String(v).slice(0,60);
+  sv();renderTT();
+}
+function ttSetMin(d,b,i,v){
+  if(!ttCanEdit())return;
+  const t=ttEdit(ttC),s=ttDay(t,d)[b][i];if(!s)return;
+  let m=parseInt(v);if(!(m>0))m=30;
+  s.m=Math.max(5,Math.min(180,m));
+  sv();renderTT();
+}
+function ttLoadTpl(){
+  if(!ttCanEdit())return;
+  const k=document.getElementById('tt-tpl').value,tp=TT_TPL[k];if(!tp)return;
+  const days=ttDays(),cur=ttNorm(ttC),has=Object.keys(cur.d).some(x=>{const y=cur.d[x];return y.a.length+y.b.length+y.c.length;});
+  if(has&&!confirm('سيُستبدل جدول «'+S.classes[ttC]+'» الحالي بنموذج «'+tp.n+'». متابعة؟'))return;
+  const t={v:2,d:{}};
+  days.slice(0,5).forEach((d,i)=>{const p=ttParse(tp.d[i]);t.d[d]={a:p[0],b:p[1],c:p[2]};});
+  if(!S.timetable)S.timetable={};
+  S.timetable[ttC]=t;
+  sv();renderTT();
+  showToast(days.length<5?'⚠️ حُمّل النموذج لأول '+days.length+' أيام دوام فقط':'✅ حُمّل النموذج الرسمي — عدّل أي حصة أو مدتها');
+}
+function ttClearDay(){
+  if(!ttCanEdit())return;
+  const t=ttEdit(ttC);delete t.d[ttD];
+  sv();renderTT();
 }
 function ttClear(){
-  if(!isAdmin||viewingYear)return;
+  if(!ttCanEdit())return;
   if(!confirm('مسح جدول حصص «'+S.classes[ttC]+'» كاملًا؟'))return;
   if(S.timetable)delete S.timetable[ttC];
   sv();renderTT();
 }
-function ttHtml(ci){
-  const days=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]).slice().sort((a,b)=>a-b),t=((S.timetable||{})[ci])||{};
-  let h='<table class="ttp"><thead><tr><th style="width:9%">الحصة</th>'+days.map(d=>'<th>'+DAYS[d]+'</th>').join('')+'</tr></thead><tbody>';
-  for(let p=0;p<TT_P;p++)h+='<tr style="height:44px"><td><b>'+(p+1)+'</b></td>'+days.map(d=>'<td>'+esc((t[d]||[])[p]||'')+'</td>').join('')+'</tr>';
-  return h+'</tbody></table>';
+function printTT(){
+  const cfg=ttCfg(),g=ttGridHtml(ttC,true);
+  if(!g){showToast('⚠️ لم يُضبط جدول هذا القسم بعد');return;}
+  openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ttC,true)+dcSign()),true);
 }
-function printTT(){openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','')+ttHtml(ttC)+dcSign()),true);}
 
 // ---------- قوائم وأوراق فارغة ----------
 function rowsPad(n){return Math.max(n+3,12);}
