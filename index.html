@@ -3721,6 +3721,7 @@ function libDel(id){
 
 // ============ الدفعة الثالثة: Excel، المعرّضون للخطر، ملف التلميذ، رسوم بيانية، إعلانات، نسخ تلقائي ============
 const PASS_MARK=10,MAXV=20;
+function avgDiv(ci){return 10;}   // المقسوم عليه لتحويل مجموع الامتحان إلى معدل
 const EXN=['','الأول','الثاني','الثالث'];
 function exName(e){return 'الامتحان '+EXN[e];}
 function dayWord(n){return n===1?'يومًا واحدًا':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يومًا';}
@@ -3950,7 +3951,7 @@ function renderRisk(){
   }
   if(!rkMonth)rkMonth=todayISO().slice(0,7);
   $('rk-per').value=rkPer;$('rk-month-wrap').style.display=rkPer==='month'?'':'none';$('rk-month').value=rkMonth;
-  $('rk-abs').value=rkPer==='year'?rkAbsY:rkAbsM;$('rk-avg').value=rkAvg;
+  $('rk-abs').value=rkPer==='year'?rkAbsY:rkAbsM;$('rk-avg').max=MAXV;$('rk-avg').value=rkAvg;
   const rows=riskRows();
   box.innerHTML=(rows.length?riskSummary(rows)+riskTable(rows,true):'<div class="empty">✅ لا يوجد تلاميذ تنطبق عليهم الشروط الحالية</div>')
     +'<div style="font-size:11px;color:#666;margin-top:6px">الشرط: '+esc(riskCriteria())+'. الغياب يُحسب من الأيام المسجّلة في الحضور.</div>';
@@ -3996,7 +3997,7 @@ function lineChart(o){
   const X=i=>n>1?(W-R-pad-i*step):((W-L-R)/2+L);
   const Y=v=>T+(H-T-B)*(1-Math.min(MAXV,Math.max(0,v))/MAXV);
   let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;direction:ltr;font-family:inherit" role="img" aria-label="'+esc(o.aria||'رسم بياني')+'">';
-  [0,5,10,15,20].forEach(v=>{if(v>MAXV)return;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5e7eb" stroke-width="1"/><text x="'+(W-R+8)+'" y="'+(Y(v)+4)+'" font-size="10" fill="#6b7280">'+v+'</text>';});
+  [0,1,2,3,4].map(i=>i*MAXV/4).forEach(v=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5e7eb" stroke-width="1"/><text x="'+(W-R+8)+'" y="'+(Y(v)+4)+'" font-size="10" fill="#6b7280">'+v+'</text>';});
   if(o.pass!==undefined)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(o.pass)+'" y2="'+Y(o.pass)+'" stroke="#9ca3af" stroke-width="1.5"/>';
   const grp={};pts.forEach((p,i)=>{(grp[p.g]=grp[p.g]||[]).push(i);});
   Object.keys(grp).forEach((g,k)=>{
@@ -4072,10 +4073,10 @@ function pfYear(src,id){
   const ci=s.classIdx,G=src.grades||{},peers=(src.students||[]).filter(x=>x.classIdx===ci);
   const ex=[1,2,3].map(e=>{
     const has=gHas(G,id,e),abs=gAbs(G,id,e);
-    const sat=peers.filter(p=>gHas(G,p.id,e)&&!gAbs(G,p.id,e)).map(p=>gTot(G,p.id,e,ci)/10);
-    return {e:e,abs:abs,avg:(has&&!abs)?gTot(G,id,e,ci)/10:null,res:(((G[id]||{})[e])||{})._res||'',cls:sat.length?sat.reduce((a,b)=>a+b,0)/sat.length:null};
+    const sat=peers.filter(p=>gHas(G,p.id,e)&&!gAbs(G,p.id,e)).map(p=>gTot(G,p.id,e,ci)/avgDiv(ci));
+    return {e:e,abs:abs,avg:(has&&!abs)?gTot(G,id,e,ci)/avgDiv(ci):null,res:(((G[id]||{})[e])||{})._res||'',cls:sat.length?sat.reduce((a,b)=>a+b,0)/sat.length:null};
   });
-  const yearAvg=gTot(G,id,3,ci)>0?[1,2,3].reduce((a,e)=>a+gTot(G,id,e,ci)/10,0)/3:null;
+  const yearAvg=gTot(G,id,3,ci)>0?[1,2,3].reduce((a,e)=>a+gTot(G,id,e,ci)/avgDiv(ci),0)/3:null;
   let ab=0;const d=((src.att||{})[ci])||{};Object.keys(d).forEach(dt=>{if(d[dt]&&d[dt]._&&nv(d[dt][id])==='a')ab++;});
   return {label:src.label,cur:!!src.cur,s:s,ci:ci,cls:(S.classes||[])[ci]||'—',ex:ex,yearAvg:yearAvg,abs:ab};
 }
