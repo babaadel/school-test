@@ -18,6 +18,9 @@ try{
   window.__fbDone(window.FB);
 }catch(e){console.log('Firebase load failed',e);window.__fbDone(null);}
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap"></noscript>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,7 +30,7 @@ try{
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>منصة النتائج المدرسية - موريتانيا</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap');
+/* الخط يُحمَّل بلا حجب للعرض: <link> في الرأس */
 :root{
   --gd:#1a3a2a;--gm:#2d6a4f;--ga:#52b788;--gl:#b7e4c7;
   --gold:#d4a017;--bg:#f0f4f1;--gray:#6b7280;--text:#1a2e1e;
@@ -255,6 +258,8 @@ input,select{border-radius:4px;border-color:#c7d3cb;background:#fff}
 .ctab,.etab{border-radius:4px}
 .staff-card{border-radius:4px;background:#fff;border:1px solid var(--gl);border-top:3px solid var(--gm)}
 .gov-foot{background:var(--gd);color:#d6e8dc;text-align:center;font-size:11.5px;padding:14px 10px;margin-top:20px;border-top:4px solid var(--gold);line-height:1.9}
+body.syncing main .page{pointer-events:none}
+body.syncing main .dash-item,body.syncing main .ctab{pointer-events:auto}
 .locked main,.locked .tabs,.locked .gov-stats,.locked .gov-foot,.locked #sync-status{display:none!important}
 .auth-box{border-top:5px solid var(--gold);border-radius:6px}
 .auth-logo{display:block;width:86px;height:86px;margin:0 auto 8px}
@@ -406,6 +411,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 </div>
 <div id="arch-banner" style="display:none;background:#b45309;color:#fff;padding:8px 12px;font-weight:800;font-size:13px;text-align:center">📂 أنت تعرض سنة مؤرشفة (<span id="arch-label"></span>) — للقراءة فقط <button class="btn btn-sm" style="background:#fff;color:#b45309;margin-right:8px" onclick="exitArchive()">العودة للسنة الحالية</button></div>
 <div id="bk-banner" class="admin-only" style="display:none;background:#fef3c7;color:#78350f;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;border-bottom:1px solid #fcd34d"><div id="bk-msg"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><button class="btn btn-sm btn-blue" onclick="downloadBackup()">⬇️ تنزيل الآن</button><button class="btn btn-sm" style="background:#e5e7eb;color:#374151" onclick="bkLater()">لاحقًا</button></div></div>
+<div id="sync-banner" style="display:none;background:#fef3c7;color:#78350f;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;border-bottom:1px solid #fcd34d">⏳ جارٍ تحديث البيانات من الخادم… يمكنك التصفح الآن، والتعديل بعد لحظات.</div>
 <div id="ann-banner" style="display:none;background:#dbeafe;color:#1e3a8a;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;border-bottom:1px solid #93c5fd;cursor:pointer" onclick="goMenu('announce')"><span id="ann-msg"></span> — اضغط للقراءة</div>
 
 <main>
@@ -979,6 +985,7 @@ let saveTimer=null;
 const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','sweep','library','announce'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
+let syncing=false;   // أثناء التحديث الأول من الخادم تُعرض النسخة المخزَّنة للقراءة فقط
 function pendingDirty(){const m=newDirty();mergeDirty(m,dirty);if(inflight)mergeDirty(m,inflight);return m;}
 function persistDirty(){try{const m=pendingDirty();if(hasDirty(m))localStorage.setItem('mr_dirty_v1',JSON.stringify(m));else localStorage.removeItem('mr_dirty_v1');}catch(e){}persistLog();}
 function pendingCount(){let n=0;const m=pendingDirty();
@@ -1421,7 +1428,7 @@ async function afterLockReject(n){
 }
 
 async function pullLatest(manual){
-  if(role==='none'||viewingYear)return;
+  if(role==='none'||viewingYear||syncing)return;
   if(!manual&&Date.now()-lastPull<60000)return;
   if(saving||hasDirty(dirty)){if(manual)showToast('⏳ توجد تغييرات قيد الحفظ');return;}
   const ok=await loadFromCloud();
@@ -1441,7 +1448,7 @@ function setSyncStatus(status){
   else{el.className='sync-indicator sync-loading';el.textContent='⏳ جاري المزامنة...';}
 }
 function sv(noAdmin){
-  if(role==='none'||viewingYear)return;
+  if(role==='none'||viewingYear||syncing)return;
   if(isAdmin&&!noAdmin)dirty.admin=true;
   try{localStorage.setItem('mr_school_v4',JSON.stringify(S));}catch(e){}
   persistDirty();
@@ -3015,38 +3022,64 @@ async function fbLogin(user,pass){
   }
   return FB.Au.signInWithEmailAndPassword(FB.auth,userEmail(user,ver),pass);
 }
+// بدء سريع: إن سبق الدخول على هذا الجهاز نعرض النسخة المخزَّنة فورًا (للقراءة فقط) ثم نحدّثها من الخادم في الخلفية
+function beginSync(){syncing=true;document.body.classList.add('syncing');$('sync-banner').style.display='block';}
+function endSync(){syncing=false;document.body.classList.remove('syncing');$('sync-banner').style.display='none';}
 async function startAuth(){
-  const FB=await window.fbReady;
+  let c=null;try{c=JSON.parse(localStorage.getItem(PROF_KEY)||'null');}catch(e){}
+  let fast=false;
+  if(c&&c.uid&&localStorage.getItem('mr_school_v4')){
+    try{
+      const cached=JSON.parse(localStorage.getItem('mr_school_v4'));
+      if(cached&&typeof cached==='object'&&!Array.isArray(cached)){
+        S=cached;PROF=c;normalizeState();
+        beginSync();hideAuth();
+        setRole(c.staffId!=null?'teacher':'admin',c.staffId!=null?c.staffId:null);
+        document.getElementById('loading-overlay').classList.add('hidden');
+        fast=true;
+      }
+    }catch(e){endSync();}
+  }
+  const waitMs=window.__FB_WAIT_MS||30000;
+  const FB=fast?await Promise.race([window.fbReady,new Promise(r=>setTimeout(()=>r(null),waitMs))]):await window.fbReady;
   if(!FB){
+    if(fast){restoreDirty();normalizeState();endSync();if(hasDirty(dirty))setTimeout(()=>sv(true),800);showToast('📴 تعذّر الاتصال — تعمل على النسخة المخزَّنة في هاتفك');return;}
     // لا توجد خدمة (دون اتصال في أول مرة): نستعمل الملف المخزَّن إن وُجد
-    let c=null;try{c=JSON.parse(localStorage.getItem(PROF_KEY)||'null');}catch(e){}
     if(c&&localStorage.getItem('mr_school_v4')){PROF=c;try{S=JSON.parse(localStorage.getItem('mr_school_v4'));}catch(e){}normalizeState();restoreDirty();normalizeState();hideAuth();setRole(c.staffId!=null?'teacher':'admin',c.staffId);return;}
     showAuth('retry');return;
   }
   try{await FB.auth.authStateReady();}catch(e){}
-  if(FB.auth.currentUser){await enterApp(FB.auth.currentUser);}else{showAuth('login');}
+  const u=FB.auth.currentUser;
+  if(fast&&(!u||u.uid!==c.uid)){endSync();setRole('none');}   // الجلسة انتهت أو حساب مختلف: لا نُبقي بيانات الحساب السابق ظاهرة
+  if(u){await enterApp(u,fast&&u.uid===c.uid);}else{showAuth('login');}
 }
-async function enterApp(user){
+async function enterApp(user,fast){
   const FB=await window.fbReady,{db,Fs,Au}=FB;
+  const bail=(mode,msg)=>{if(fast){endSync();setRole('none');}showAuth(mode,msg);};
   let prof=null;
   try{
     if(!navigator.onLine)throw new Error('offline');
     const sn=await withTO(Fs.getDoc(Fs.doc(db,'users',user.uid)),12000,'timeout');
     if(sn.exists()){prof=sn.data();try{localStorage.setItem(PROF_KEY,JSON.stringify(Object.assign({uid:user.uid},prof)));}catch(e){}}
-    else{try{await Au.signOut(FB.auth);}catch(e){}showAuth('login','هذا الحساب غير مفعّل لدى المدرسة. اطلب من المدير تفعيله.');return;}
+    else{try{await Au.signOut(FB.auth);}catch(e){}bail('login','هذا الحساب غير مفعّل لدى المدرسة. اطلب من المدير تفعيله.');return;}
   }catch(e){
-    if(e&&e.code==='permission-denied'){try{await Au.signOut(FB.auth);}catch(e2){}showAuth('login','هذا الحساب غير مفعّل لدى المدرسة.');return;}
+    if(e&&e.code==='permission-denied'){try{await Au.signOut(FB.auth);}catch(e2){}bail('login','هذا الحساب غير مفعّل لدى المدرسة.');return;}
     try{const c=JSON.parse(localStorage.getItem(PROF_KEY)||'null');if(c&&c.uid===user.uid)prof=c;}catch(e2){}
-    if(!prof){showAuth('retry');return;}
+    if(!prof){bail('retry');return;}
   }
   PROF=prof;
   const ok=await loadFromCloud();
   normalizeState();
-  if(!ok&&!localStorage.getItem('mr_school_v4')){showAuth('retry');return;}
+  if(!ok&&!localStorage.getItem('mr_school_v4')){bail('retry');return;}
   restoreDirty();normalizeState();
   hideAuth();
-  const sid=prof.staffId;
-  setRole((sid!==undefined&&sid!==null)?'teacher':'admin',(sid!==undefined&&sid!==null)?sid:null);
+  const sid=prof.staffId,nr=(sid!==undefined&&sid!==null)?'teacher':'admin',nid=(sid!==undefined&&sid!==null)?sid:null;
+  if(fast&&role===nr&&meId===(nid||null)){
+    // الدور لم يتغير: نحدّث الشاشة الحالية دون إعادة التنقل
+    endSync();checkSession();updateHdr();refreshAll();
+    if(hasDirty(dirty))setTimeout(()=>sv(true),800);
+    setTimeout(autoBackupTick,4000);
+  }else{endSync();setRole(nr,nid);}
 }
 function checkSession(){
   if(role==='teacher'){
