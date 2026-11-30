@@ -393,7 +393,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card">
     <div class="shdr">
       <div class="sh-t">👥 قائمة الطلاب</div>
-      <button class="btn btn-green btn-sm" onclick="addStuClick()">+ إضافة</button>
+      <div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:#e0f2fe;color:#075985" onclick="openBulk()">📋 لصق قائمة</button><button class="btn btn-green btn-sm" onclick="addStuClick()">+ إضافة</button></div>
     </div>
     <div class="ctabs" id="stu-ctabs"></div>
     <div class="stu-count" id="stu-count"></div>
@@ -682,6 +682,20 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="modal-footer">
       <button class="btn btn-green" style="flex:1" id="m-save-btn" onclick="saveStu()">✅ حفظ</button>
       <button class="btn" style="flex:1;background:#f3f4f6" id="m-cancel-btn" onclick="editingStu=null;closeModal('modal-student')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bulk">
+  <div class="modal">
+    <h3 id="bk-title">📋 إضافة قائمة تلاميذ</h3>
+    <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">انسخ الأسماء من Excel أو Word أو واتساب والصقها هنا، <b>سطر لكل تلميذ</b>.<br>يكفي الاسم، ويمكن إضافة (بأي ترتيب): الجنس، الرقم المدرسي، الرقم الوطني، الاسم بالفرنسية، مفصولة بـ Tab أو فاصلة.</div>
+    <textarea id="bulk-text" rows="8" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box" placeholder="محمد أحمد&#10;فاطمة سالم&#9;أنثى&#9;2026015" oninput="bulkPreview()"></textarea>
+    <div class="fr" style="margin-top:8px"><div class="fg"><label>الجنس عند عدم ذكره</label><select id="bulk-g" onchange="bulkPreview()"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select></div></div>
+    <div id="bulk-info" style="font-size:12px;line-height:1.8;min-height:20px;margin:6px 0"></div>
+    <div class="modal-footer">
+      <button class="btn btn-green" style="flex:1" id="bulk-ok" onclick="bulkSave()" disabled>✅ إضافة</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-bulk')">إلغاء</button>
     </div>
   </div>
 </div>
@@ -1644,6 +1658,92 @@ function fillNextCall(){
   const nums=(S.students||[]).filter(s=>s.classIdx===ci).map(s=>parseInt(s.callNum)||0);
   document.getElementById('m-callnum').value=(nums.length?Math.max(...nums):0)+1;
 }
+// ===== إضافة قائمة تلاميذ بالصق =====
+const BULK_MAX=150;
+function nrmName(x){return String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();}
+function parseBulkStu(text,defG){
+  const D=x=>String(x).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
+  const GM=/^(ذكر|ذ|ولد|m|male|garçon|garcon|g)$/i,GF=/^(أنثى|انثى|أنثي|أ|بنت|f|female|fille)$/i;
+  let lines=String(text||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(lines.length&&/(الاسم|اسم التلميذ|الرقم المدرسي|الرقم الوطني|الجنس|\bname\b|\bnom\b)/i.test(lines[0])&&!/\d{6,}/.test(D(lines[0])))lines.shift();
+  const rows=[];let bad=0;
+  for(const ln of lines){
+    let cells=ln.split(/\t|;|\||،|,/).map(c=>c.trim()).filter(Boolean),r={callNum:'',name:'',nameFr:'',schoolNum:'',nni:'',gender:'',explicit:false};
+    if(cells.length===1){const m=D(cells[0]).match(/^(\d{1,3})\s*[.\-)\u060C:]*\s+(\S.*)$/);if(m&&/\D/.test(m[2])){r.callNum=m[1];cells=[cells[0].replace(/^\S+\s*[.\-)\u060C:]*\s*/,'')];}}
+    for(const c of cells){
+      const d=D(c);
+      if(GM.test(c)){r.gender='ذكر';r.explicit=true;}
+      else if(GF.test(c)){r.gender='أنثى';r.explicit=true;}
+      else if(/^\d+$/.test(d)){
+        if(d.length>=10&&!r.nni)r.nni=d;
+        else if(d.length>3&&!r.schoolNum)r.schoolNum=d;
+        else if(d.length>3&&!r.nni)r.nni=d;
+        else if(d.length<=3&&!r.name&&!r.callNum)r.callNum=d;
+      }else if(/[\u0600-\u06FF]/.test(c)){if(!r.name)r.name=c.replace(/\s+/g,' ');}
+      else if(/[A-Za-zÀ-ÿ]/.test(c)){if(!r.nameFr)r.nameFr=c.replace(/\s+/g,' ');else if(!r.name)r.name=c;}
+    }
+    if(!r.name&&r.nameFr&&cells.length===1){r.name=r.nameFr;r.nameFr='';}
+    if(r.name.length<3){bad++;continue;}
+    if(!r.gender)r.gender=defG==='أنثى'?'أنثى':'ذكر';
+    rows.push(r);
+  }
+  return {rows,bad};
+}
+function bulkPlan(){
+  const ci=curSC,defG=document.getElementById('bulk-g').value;
+  const {rows,bad}=parseBulkStu(document.getElementById('bulk-text').value,defG);
+  const ex=(S.students||[]).filter(x=>x.classIdx===ci);
+  const names=new Set(ex.map(x=>nrmName(x.name))),snums=new Set((S.students||[]).map(x=>String(x.schoolNum||'')).filter(Boolean));
+  const ok=[];let dup=0,over=0;
+  for(const r of rows){
+    const k=nrmName(r.name);
+    if(names.has(k)||(r.schoolNum&&snums.has(r.schoolNum))){dup++;continue;}
+    if(ok.length>=BULK_MAX){over++;continue;}
+    names.add(k);if(r.schoolNum)snums.add(r.schoolNum);ok.push(r);
+  }
+  return {ok,bad,dup,over,ci};
+}
+function openBulk(){
+  if(!canEdit(curSC)){showToast('⚠️ يمكنك الإضافة في الأقسام المسندة إليك فقط');return;}
+  document.getElementById('bk-title').textContent='📋 إضافة قائمة إلى «'+S.classes[curSC]+'»';
+  document.getElementById('bulk-text').value='';
+  document.getElementById('bulk-g').value='ذكر';
+  bulkPreview();openModal('modal-bulk');
+  setTimeout(()=>document.getElementById('bulk-text').focus(),150);
+}
+function bulkPreview(){
+  const pl=bulkPlan(),info=document.getElementById('bulk-info'),btn=document.getElementById('bulk-ok');
+  if(!document.getElementById('bulk-text').value.trim()){info.innerHTML='';btn.disabled=true;btn.textContent='✅ إضافة';return;}
+  const m=pl.ok.filter(x=>x.gender==='ذكر').length,f=pl.ok.length-m,ng=pl.ok.filter(x=>!x.explicit).length;
+  let h='';
+  if(pl.ok.length){h+='<b style="color:#166534">التلاميذ الجدد: '+pl.ok.length+'</b> (ذكور: '+m+'، إناث: '+f+')';
+    if(ng)h+='<div style="color:#92400e">⚠️ عدد من لم يُذكر جنسهم: '+ng+' → سُجّلوا «'+esc(document.getElementById('bulk-g').value)+'» (راجعهم بعد الإضافة، فالجنس يحدد صيغة المذكر/المؤنث في الكشوف)</div>';
+    h+='<div style="color:#555;margin-top:4px">'+pl.ok.slice(0,6).map(r=>esc(r.name)).join(' • ')+(pl.ok.length>6?' …':'')+'</div>';}
+  else h+='<b style="color:#b91c1c">لا يوجد ما يمكن إضافته</b>';
+  if(pl.dup)h+='<div style="color:#92400e">أُهمل '+pl.dup+' (موجود مسبقًا في القسم أو الرقم المدرسي مكرر)</div>';
+  if(pl.bad)h+='<div style="color:#92400e">أُهمل '+pl.bad+' سطر بلا اسم صالح</div>';
+  if(pl.over)h+='<div style="color:#b91c1c">الحد الأقصى '+BULK_MAX+' في المرة الواحدة، أُهمل '+pl.over+' — أضفهم دفعة ثانية</div>';
+  info.innerHTML=h;btn.disabled=!pl.ok.length;btn.textContent=pl.ok.length?('✅ إضافة ('+pl.ok.length+')'):'✅ إضافة';
+}
+function bulkSave(){
+  const pl=bulkPlan();
+  if(!pl.ok.length)return;
+  if(!canEdit(pl.ci)){showToast('⚠️ هذا القسم غير مسند إليك');return;}
+  if(!S.students)S.students=[];
+  const used=new Set(S.students.filter(x=>x.classIdx===pl.ci).map(x=>parseInt(x.callNum)||0));
+  let nxt=Math.max(0,...used)+1,base=Date.now();
+  pl.ok.forEach((r,i)=>{
+    let cn=parseInt(r.callNum)||0;
+    if(!cn||used.has(cn)){cn=nxt;}
+    used.add(cn);if(cn>=nxt)nxt=cn+1;
+    const rec={id:base+i,callNum:String(cn),name:r.name,schoolNum:r.schoolNum,nni:r.nni,nameFr:r.nameFr,gender:r.gender,classIdx:pl.ci};
+    S.students.push(rec);dirty.stu[rec.id]=JSON.parse(JSON.stringify(rec));
+  });
+  sv(true);mkAllCtabs();
+  setTimeout(()=>{renderStuTable();updateStats();},50);
+  closeModal('modal-bulk');
+  showToast('✅ أُضيف إلى «'+S.classes[pl.ci]+'» — عدد التلاميذ: '+pl.ok.length);
+}
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&['m-name','m-schoolnum','m-stunni','m-callnum'].includes(document.activeElement&&document.activeElement.id)&&!editingStu){e.preventDefault();saveStu();}
 });
@@ -2006,7 +2106,7 @@ function buildBulletin(stu,ci,exam,rank,pgend){
   const avg=parseFloat(calcAvg(stu.id,exam,ci));
   const final=exam===3?parseFloat(calcYearAvg(stu.id,ci)):avg;
   const resV=getRes(stu.id,exam);
-  const ab=absTotal(stu.id,ci);const absTxt=ab?('الغياب: '+ab):'';const isE3=exam===3;
+  const isE3=exam===3;
   const examTitle=exam===1?'امتحان الفصل الأول':exam===2?'امتحان الفصل الثاني':'امتحان الفصل الأخير';
   const cls=v=>v>=10?'ok':'no';
   const exAvg=e=>{
@@ -2036,7 +2136,7 @@ function buildBulletin(stu,ci,exam,rank,pgend){
       c2=`<td><span class="v ${has?cls(avg):''}">${has?f2(avg)+'\\20':'—'}</span></td>`;
     }
     let c3='',c4='';
-    const remark=`${resV?`<div class="res ${RESC[resV]}">${resL(resV,stu)}</div>${resV==='p'&&getMen(stu.id,exam)?`<div class="res" style="font-size:12px;margin-top:2px">بتقدير: ${esc(getMen(stu.id,exam))}</div>`:''}`:''}${absTxt?`<div style="font-size:14px;font-weight:800;margin-top:${resV?8:0}px">${absTxt}</div>`:''}`;
+    const remark=`${resV?`<div class="res ${RESC[resV]}">${resL(resV,stu)}</div>${resV==='p'&&getMen(stu.id,exam)?`<div class="res" style="font-size:12px;margin-top:2px">بتقدير: ${esc(getMen(stu.id,exam))}</div>`:''}`:''}`;
     if(isE3){
       if(r===0)c3='<th>معدل الامتحان الأول</th>';
       else if(r===1)c3=`<td rowspan="${sz[0]}">${exAvg(1)}</td>`;
