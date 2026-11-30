@@ -133,6 +133,11 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .empty{text-align:center;padding:24px;color:var(--gray);font-size:13px}
 .stu-count{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.vz-wrap{margin:6px 0 10px}.vz-wrap svg{display:block;max-width:560px;margin:0 auto}.pf-tbl th,.pf-tbl td{font-size:12px;padding:6px 4px}.vz-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#374151;margin:2px 0 4px}.vz-leg span{display:inline-flex;align-items:center;gap:6px}.vz-k{display:inline-block;width:22px;height:0}
+.vz-h{outline:none}.vz-h:hover .vz-cl,.vz-h:focus .vz-cl{opacity:1}.vz-h:hover .vz-bar,.vz-h:focus .vz-bar{fill:#1b64be}.vz-h:focus rect{fill:rgba(37,125,224,.08)}
+#vz-tip{position:fixed;z-index:3000;background:#111827;color:#fff;border-radius:8px;padding:7px 11px;font-size:12px;line-height:1.7;pointer-events:none;display:none;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#vz-tip .vz-tt{opacity:.75;font-size:11px}
+.an-item{border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.an-item.pin{border-color:#f59e0b;background:#fffbeb}.an-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px}.an-text{font-size:13px;line-height:1.8;color:#111827;word-break:break-word}
+@media print{#vz-tip{display:none!important}}
 .lib-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:8px;background:#fff}
 .lib-t{flex:1;min-width:0}.lib-b{display:flex;gap:6px;flex-shrink:0}
 .tt select{width:100%;min-width:76px;padding:6px 2px;font-family:inherit;font-size:12px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
@@ -331,7 +336,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </header>
 <nav class="tabs">
-    <div class="tab" id="tab-menu" onclick="toggleMenu()">☰ القائمة<span class="tbadge" id="today-badge" style="display:none"></span></div>
+    <div class="tab" id="tab-menu" onclick="toggleMenu()">☰ القائمة<span class="tbadge" id="today-badge" style="display:none"></span><span class="tbadge ann-b" style="display:none;background:#2563eb"></span></div>
     <div class="tab admin-only in-menu" id="tab-setup" onclick="showPage('setup',this)">⚙️ إعداد</div>
     <div class="tab in-menu" id="tab-staff" onclick="showPage('staff',this)">👨‍🏫 الطاقم</div>
     <div class="tab" id="tab-students" onclick="showPage('students',this)">👥 التلاميذ</div>
@@ -345,6 +350,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="tab admin-only in-menu" id="tab-stats" onclick="showPage('stats',this)">📊 المتابعة</div>
     <div class="tab in-menu" id="tab-timetable" onclick="showPage('timetable',this)">🕒 جدول الحصص</div>
     <div class="tab in-menu" id="tab-library" onclick="showPage('library',this)">📚 المكتبة</div>
+    <div class="tab in-menu" id="tab-risk" onclick="showPage('risk',this)">⚠️ المعرّضون للخطر</div>
+    <div class="tab in-menu" id="tab-announce" onclick="showPage('announce',this)">📢 الإعلانات</div>
 </nav>
 <div id="dash-menu" class="dash" style="display:none" onclick="if(event.target===this)toggleMenu(false)">
   <div class="dash-box" id="dash-box">
@@ -360,12 +367,15 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="dash-item admin-only" data-pg="stats" onclick="goMenu('stats')"><span class="ic" style="background:#e0f2fe">📊</span><b>المتابعة والإحصاء</b><small>إدخال الدرجات وإحصائية المدرسة</small></div>
       <div class="dash-item" data-pg="timetable" onclick="goMenu('timetable')"><span class="ic" style="background:#fce7f3">🕒</span><b>جدول الحصص</b><small>الجدول الأسبوعي لكل قسم</small></div>
       <div class="dash-item" data-pg="library" onclick="goMenu('library')"><span class="ic" style="background:#ede9fe">📚</span><b>المكتبة الإلكترونية</b><small>روابط الكتب والمراجع لكل قسم</small></div>
+      <div class="dash-item" data-pg="risk" onclick="goMenu('risk')"><span class="ic" style="background:#fee2e2">⚠️</span><b>المعرّضون للخطر</b><small>غياب كثير أو معدل ضعيف</small></div>
+      <div class="dash-item" data-pg="announce" onclick="goMenu('announce')"><span class="ic" style="background:#dbeafe">📢</span><b>الإعلانات <span class="tbadge ann-b" style="display:none"></span></b><small>رسائل المدير للطاقم</small></div>
       <div class="dash-item admin-only" data-pg="years" onclick="goMenu('years')"><span class="ic" style="background:#ede9fe">📅</span><b>السنوات الدراسية</b><small>الأرشيف والنسخ الاحتياطي</small></div>
     </div>
   </div>
 </div>
 <div id="arch-banner" style="display:none;background:#b45309;color:#fff;padding:8px 12px;font-weight:800;font-size:13px;text-align:center">📂 أنت تعرض سنة مؤرشفة (<span id="arch-label"></span>) — للقراءة فقط <button class="btn btn-sm" style="background:#fff;color:#b45309;margin-right:8px" onclick="exitArchive()">العودة للسنة الحالية</button></div>
 <div id="bk-banner" class="admin-only" style="display:none;background:#fef3c7;color:#78350f;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;border-bottom:1px solid #fcd34d"><div id="bk-msg"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><button class="btn btn-sm btn-blue" onclick="downloadBackup()">⬇️ تنزيل الآن</button><button class="btn btn-sm" style="background:#e5e7eb;color:#374151" onclick="bkLater()">لاحقًا</button></div></div>
+<div id="ann-banner" style="display:none;background:#dbeafe;color:#1e3a8a;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;border-bottom:1px solid #93c5fd;cursor:pointer" onclick="goMenu('announce')"><span id="ann-msg"></span> — اضغط للقراءة</div>
 
 <main>
 <div id="page-setup" class="page admin-only">
@@ -488,6 +498,13 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fr"><div class="fg"><label>الشهر (للحضور)</label><input type="month" id="ls-month"></div><div class="fg"><label>الامتحان (للدرجات)</label><select id="ls-ex"><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option></select></div></div>
     <button class="btn btn-gold btn-full" onclick="printList()">👁️ معاينة وطباعة</button>
   </div>
+  <div class="card" style="margin-top:10px">
+    <div class="shdr"><div class="sh-t">📊 تصدير إلى Excel</div></div>
+    <div style="font-size:12px;color:#666;margin-bottom:8px">ملف .xlsx حقيقي يفتح في Excel وGoogle Sheets: ورقة لكل قسم من أقسامك.</div>
+    <div class="fr"><div class="fg"><label>ماذا تصدّر؟</label><select id="xl-kind" onchange="xlKindSet()"><option value="res">📝 نتائج امتحان</option><option value="list">👥 قوائم التلاميذ وبياناتهم</option><option value="att">✅ الحضور والغياب الشهري</option></select></div></div>
+    <div class="fr"><div class="fg" id="xl-ex-w"><label>الامتحان</label><select id="xl-ex"><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option></select></div><div class="fg" id="xl-m-w" style="display:none"><label>الشهر</label><input type="month" id="xl-month"></div></div>
+    <button class="btn btn-green btn-full" onclick="exportXlsx()">⬇️ تنزيل ملف Excel</button>
+  </div>
 </div>
 <div id="page-schedule" class="page">
   <div class="card">
@@ -529,12 +546,35 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div id="page-risk" class="page">
+  <div class="card">
+    <div class="shdr"><div class="sh-t">⚠️ التلاميذ المعرّضون للخطر</div></div>
+    <div style="font-size:12px;color:#666;margin-bottom:8px">يجمع من غاب كثيرًا أو ضعُف معدله في آخر امتحان دُوِّنت درجاته، لتتدخل مبكرًا قبل نهاية السنة.</div>
+    <div class="fr"><div class="fg"><label>القسم</label><select id="rk-class" onchange="rkClassSet()"></select></div><div class="fg"><label>فترة الغياب</label><select id="rk-per" onchange="rkPerSet()"><option value="year">السنة كاملة</option><option value="month">شهر محدد</option></select></div></div>
+    <div class="fr"><div class="fg" id="rk-month-wrap" style="display:none"><label>الشهر</label><input type="month" id="rk-month" onchange="rkMonthSet()"></div><div class="fg"><label>أيام الغياب ≥</label><input type="number" id="rk-abs" min="1" onchange="rkNumSet()"></div><div class="fg"><label>المعدل أقل من</label><input type="number" id="rk-avg" min="0" max="20" step="0.5" onchange="rkNumSet()"></div></div>
+    <div id="rk-body"></div>
+    <button class="btn btn-gold btn-full" id="rk-print" style="margin-top:10px" onclick="printRisk()">🖨️ معاينة وطباعة القائمة</button>
+  </div>
+</div>
+<div id="page-announce" class="page">
+  <div class="card">
+    <div class="shdr"><div class="sh-t">📢 إعلانات الإدارة</div></div>
+    <div id="an-form" style="display:none;margin-bottom:12px;border-bottom:1px dashed #d1d5db;padding-bottom:12px">
+      <div class="fr"><div class="fg"><label>العنوان (اختياري)</label><input id="an-title" maxlength="80" placeholder="مثال: اجتماع الأساتذة"></div></div>
+      <div class="fr"><div class="fg"><label>نص الإعلان</label><textarea id="an-text" rows="4" maxlength="1500" placeholder="اكتب الإعلان هنا..." style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:1.5px solid #d1d5db;border-radius:8px"></textarea></div></div>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-weight:700"><input type="checkbox" id="an-pin"> 📌 تثبيت في أعلى القائمة</label>
+      <button class="btn btn-green btn-full" onclick="annAdd()">📢 نشر للطاقم</button>
+    </div>
+    <div id="an-list"></div>
+  </div>
+</div>
 <div id="page-stats" class="page admin-only">
   <div class="card">
     <div class="shdr"><div class="sh-t">📊 المتابعة والإحصاء</div></div>
     <div class="etabs" id="st-modes">
       <div class="etab active" onclick="stSet('prog',this)">📋 متابعة إدخال الدرجات</div>
       <div class="etab" onclick="stSet('stat',this)">📈 إحصائية المدرسة</div>
+      <div class="etab" onclick="stSet('chart',this)">📉 رسوم بيانية</div>
     </div>
     <div class="etabs" id="st-exams">
       <div class="etab active" onclick="stExSet(1,this)">الامتحان الأول</div>
@@ -602,6 +642,19 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <button class="btn btn-blue btn-full" onclick="downloadBackup()">⬇️ تنزيل نسخة احتياطية كاملة</button>
     <div id="bk-last" style="font-size:12px;margin-top:8px;color:#555"></div>
     <div id="yr-size" style="font-size:12px;margin-top:4px;color:#555"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🛡️ النسخ الاحتياطي التلقائي</div>
+    <div style="font-size:12px;color:#555;margin-bottom:6px"><b>① على هذا الجهاز:</b> تُحفظ لقطة يومية تلقائيًا (آخر 7 أيام) عند فتح التطبيق بحساب المدير، ويمكنك الاسترجاع منها إن حُذف شيء بالخطأ.</div>
+    <div id="snap-list"></div>
+    <div class="btn-group" style="margin-top:8px"><button class="btn btn-blue btn-sm" onclick="snapNow()">📸 لقطة الآن</button></div>
+    <div id="snap-msg" style="font-size:12px;margin-top:6px;color:#555"></div>
+    <div style="border-top:1px dashed #d1d5db;margin:12px 0"></div>
+    <div style="font-size:12px;color:#555;margin-bottom:6px"><b>② على GitHub (مستودع خاص):</b> نسخة كاملة تُرفع أسبوعيًا إلى مستودع <b>Private</b> فقط. يرفض التطبيق الرفع إن وجد المستودع عامًّا، لأن النسخة فيها أسماء التلاميذ ودرجاتهم. يُحفظ كل رفع في سجلّ GitHub فتستطيع الرجوع لأي نسخة سابقة.</div>
+    <div class="fr"><div class="fg"><label>مستودع النسخ (Private)</label><input id="bk-repo" dir="ltr" placeholder="اسم_الحساب/اسم_المستودع" style="text-align:left"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0 8px;font-weight:700"><input type="checkbox" id="bk-auto" onchange="bkAutoSet()"> نسخ تلقائي كل أسبوع عند فتح التطبيق</label>
+    <div class="btn-group"><button class="btn btn-blue btn-sm" onclick="bkSaveRepo()">💾 حفظ المستودع</button><button class="btn btn-gold btn-sm" onclick="ghBackup(false)">☁️ انسخ الآن</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="bkCreateRepo()">🆕 أنشئ مستودعًا خاصًّا</button></div>
+    <div id="bk-gh-state" style="font-size:12px;margin-top:8px;color:#555"></div>
   </div>
   <div class="card">
     <div class="card-title">🌐 نشر النتائج للمنصة العامة</div>
@@ -758,6 +811,14 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="modal-bg" id="modal-prof">
+  <div class="modal" style="max-width:640px">
+    <h3 id="pf-title">📚 ملف التلميذ</h3>
+    <div id="pf-body"></div>
+    <div class="modal-footer"><button class="btn btn-gold" style="flex:1" onclick="printProf()">🖨️ كشف المسار الدراسي</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-prof')">إغلاق</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-wa">
   <div class="modal">
     <h3 id="wa-title">📲 مراسلة ولي الأمر</h3>
@@ -874,7 +935,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','library'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','library','announce'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 function pendingDirty(){const m=newDirty();mergeDirty(m,dirty);if(inflight)mergeDirty(m,inflight);return m;}
@@ -1111,7 +1172,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed','timetable','library'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed','timetable','library','announce'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1153,6 +1214,7 @@ async function loadFromCloud(){
     lastPull=Date.now();
     setSyncStatus('ok');
     touchSeen(FB);
+    setTimeout(autoBackupTick,2500);
     return true;
   }catch(e){
     window.lastSyncErr=(e&&e.code)||(e&&e.message)||'';
@@ -1381,6 +1443,7 @@ function refreshAll(){
   renderStuTable();renderGrades();renderRanking();renderStaff();renderSchedule();renderAtt();
   if(isAdmin)renderSAtt();
   renderTT();renderLib();if(isAdmin)renderStats();
+  refreshExtra();
   fillPrStu();updateStats();updateHdr();
   checkBackupReminder();
 }
@@ -1631,6 +1694,10 @@ async function importBackup(){
   if(!j||!Array.isArray(j.students)||!j.classes){msg.textContent='⚠️ هذا ليس ملف نسخة احتياطية لهذه المنصة';return;}
   if(!navigator.onLine){msg.textContent='⚠️ الاستيراد يحتاج إنترنت';return;}
   if(!confirm('سيُستبدل ما في Firebase حالياً بمحتوى الملف: '+j.students.length+' تلميذ و'+(j.staff||[]).length+' من الطاقم. متابعة؟'))return;
+  await applyBackupObj(j,msg,true);
+}
+async function applyBackupObj(j,msg,acctNote){
+  if(!navigator.onLine){msg.textContent='⚠️ الاستيراد يحتاج إنترنت';return;}
   if(viewingYear){msg.textContent='⚠️ ارجع إلى السنة الحالية أولاً';return;}
   CFG_KEYS.forEach(k=>{if(j[k]!==undefined)S[k]=clean(j[k]);});
   S.students=clean(j.students);
@@ -1645,7 +1712,7 @@ async function importBackup(){
   msg.textContent='⏳ جاري الرفع...';
   localStorage.setItem('mr_school_v4',JSON.stringify(S));
   const ok=await saveToCloud();
-  msg.textContent=ok?('✅ تم الاستيراد: '+S.students.length+' تلميذ، '+S.staff.length+' من الطاقم. أنشئ الآن حساباً لكل معلم من صفحة الطاقم.'):'⚠️ تعذّر الرفع. تحقق من الإنترنت وأعد المحاولة (التعديلات محفوظة على هاتفك).';
+  msg.textContent=ok?('✅ تم الاستيراد: '+S.students.length+' تلميذ، '+S.staff.length+' من الطاقم.'+(acctNote?' أنشئ الآن حساباً لكل معلم من صفحة الطاقم.':'')):'⚠️ تعذّر الرفع. تحقق من الإنترنت وأعد المحاولة (التعديلات محفوظة على هاتفك).';
   refreshAll();
 }
 
@@ -1897,7 +1964,7 @@ function stuRow(s,showCls){
   return `<tr>
     <td>${esc(s.callNum||'—')}</td><td class="r">${esc(s.name)}${showCls?`<div class="att-sub">${esc(S.classes[s.classIdx]||'')}</div>`:''}</td>
     <td>${esc(s.schoolNum||'—')}</td><td>${esc(s.nni||'—')}</td><td>${esc(s.gender)}</td>
-    <td style="white-space:nowrap">${canEdit(s.classIdx)?`<button class="btn btn-blue btn-sm" onclick="editStu(${s.id})">✏️</button>`:'—'}${(canEdit(s.classIdx)&&s.phone)?` <button class="btn btn-sm" style="background:#dcfce7" title="مراسلة ولي الأمر" onclick="waParent(${s.id})">📲</button>`:''}${isAdmin&&!viewingYear?` <button class="btn btn-sm" style="background:#fef3c7" title="شهادة مدرسية" onclick="openCert(${s.id})">📄</button>`:''}</td>
+    <td style="white-space:nowrap">${canEdit(s.classIdx)?`<button class="btn btn-blue btn-sm" onclick="editStu(${s.id})">✏️</button>`:'—'} <button class="btn btn-sm" style="background:#dbeafe" title="ملف التلميذ عبر السنوات" onclick="openProf(${s.id})">📚</button>${(canEdit(s.classIdx)&&s.phone)?` <button class="btn btn-sm" style="background:#dcfce7" title="مراسلة ولي الأمر" onclick="waParent(${s.id})">📲</button>`:''}${isAdmin&&!viewingYear?` <button class="btn btn-sm" style="background:#fef3c7" title="شهادة مدرسية" onclick="openCert(${s.id})">📄</button>`:''}</td>
     <td class="admin-only"><button class="btn btn-red btn-sm" onclick="deleteStu(${s.id})">🗑️</button></td>
   </tr>`;
 }
@@ -2550,7 +2617,7 @@ function renderYears(){
   }).join(''):'<div class="empty">لا توجد سنوات مؤرشفة بعد</div>';
   const kb=Math.round(JSON.stringify(S).length/1024);
   $('yr-size').textContent='حجم البيانات الحالية: نحو '+kb+' كيلوبايت.';
-  checkBackupReminder();
+  checkBackupReminder();renderBk();
 }
 function openCloseYear(){
   if(viewingYear){showToast('⚠️ ارجع إلى السنة الحالية أولًا');return;}
@@ -2706,8 +2773,7 @@ async function publishPortal(){
   finally{if(btn)btn.disabled=false;}
 }
 function downloadBackup(){
-  const c=clone(S);delete c.auth;(c.staff||[]).forEach(s=>{delete s.login;});
-  const blob=new Blob([JSON.stringify(c)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(backupObj())],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='backup_'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a);a.click();a.remove();
@@ -2779,7 +2845,7 @@ setInterval(()=>{if(document.visibilityState==='visible')refreshToday(false);},6
 
 
 // ============ القائمة الرئيسية ============
-const MENU_PAGES=['setup','staff','schedule','satt','years','stats','timetable','library'];
+const MENU_PAGES=['setup','staff','schedule','satt','years','stats','timetable','library','risk','announce'];
 function toggleMenu(force){
   const m=document.getElementById('dash-menu');
   const open=force===undefined?m.style.display==='none':force;
@@ -3025,6 +3091,7 @@ function setRole(r,id){
   }
   updateHdr();
   refreshAll();
+  setTimeout(autoBackupTick,4000);
 }
 function openMe(){
   if(role==='none')return;
@@ -3363,6 +3430,8 @@ function showPage(name,el){
     if(name==='stats')renderStats();
     if(name==='timetable')renderTT();
     if(name==='library')renderLib();
+    if(name==='risk')renderRisk();
+    if(name==='announce')renderAnn();
   },50);
 }
 
@@ -3465,11 +3534,12 @@ function renderStats(){
   const body=document.getElementById('st-body');if(!body)return;
   if(!stMonth)stMonth=todayISO().slice(0,7);
   const mi=document.getElementById('st-month');if(mi&&mi.value!==stMonth)mi.value=stMonth;
-  document.getElementById('st-month-wrap').style.display=stMode==='stat'?'':'none';
-  document.getElementById('st-print').style.display=stMode==='stat'?'':'none';
-  body.innerHTML=stMode==='prog'?progHtml(stEx):'<div class="tbl-wrap st-tbl">'+statHtml(stEx,stMonth)+'</div>';
+  document.getElementById('st-month-wrap').style.display=stMode!=='prog'?'':'none';
+  document.getElementById('st-print').style.display=stMode!=='prog'?'':'none';
+  body.innerHTML=stMode==='prog'?progHtml(stEx):stMode==='chart'?'<div class="vz-wrap st-tbl">'+chartsHtml(stEx,stMonth)+'</div>':'<div class="tbl-wrap st-tbl">'+statHtml(stEx,stMonth)+'</div>';
 }
 function printStats(){
+  if(stMode==='chart'){openDoc('رسوم بيانية — '+monthLbl(stMonth),dcPage(dcHead(null,'مقارنة الأقسام','الشهر: '+monthLbl(stMonth)+' — '+exName(stEx))+'<div class="st-tbl">'+chartsHtml(stEx,stMonth)+'</div>'+dcSign()),false);return;}
   const exn=stEx===3?'الامتحان الثالث':stEx===2?'الامتحان الثاني':'الامتحان الأول';
   openDoc('إحصائية '+monthLbl(stMonth),dcPage(dcHead(null,'إحصائية المدرسة','الشهر: '+monthLbl(stMonth)+' — النتائج: '+exn)+statHtml(stEx,stMonth)+dcSign()),true);
 }
@@ -3585,6 +3655,12 @@ function rankIn(s,ex){
 function waMsg(s,k,date){
   const f=isF(s),sc=S.school||'المدرسة';
   if(k==='abs')return 'السلام عليكم ورحمة الله،\nنُعلمكم بأن '+(f?'ابنتكم ':'ابنكم ')+s.name+(f?' غابت ':' غاب ')+'يوم '+fmtDay(date)+' عن مدرسة '+sc+'.\nنرجو الاطمئنان على '+(f?'حالتها':'حالته')+' وإبلاغ الإدارة بسبب الغياب.\nشكرًا لتعاونكم.';
+  if(k==='risk'){
+    const ab=absDays(s.classIdx,s.id,'year'),lx=lastEx(s.id),av=lx?parseFloat(calcAvg(s.id,lx,s.classIdx)):null,bits=[];
+    if(ab>0)bits.push((f?'غابت ':'غاب ')+dayWord(ab)+' هذه السنة الدراسية');
+    if(lx&&av<PASS_MARK)bits.push('معدل'+(f?'ها':'ه')+' في '+exName(lx)+' هو '+av.toFixed(2)+' من '+MAXV);
+    return 'السلام عليكم ورحمة الله،\nنودّ لفت انتباهكم إلى أن '+(f?'ابنتكم ':'ابنكم ')+s.name+(bits.length?' '+bits.join('، و'):' يحتاج إلى متابعة')+'.\nنرجو التواصل مع إدارة مدرسة '+sc+' لنتعاون على متابعة '+(f?'حالتها':'حالته')+' وتحسين وضع'+(f?'ها':'ه')+'.\nشكرًا لتعاونكم.';
+  }
   const ex=parseInt(k.slice(3)),rk=rankIn(s,ex),res=getRes(s.id,ex);
   return 'السلام عليكم ورحمة الله،\nنتيجة '+(f?'التلميذة ':'التلميذ ')+s.name+' في الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول')+' بمدرسة '+sc+':\n'
     +'▪️ المعدل: '+calcAvg(s.id,ex,s.classIdx)+' من 20\n▪️ الترتيب: '+rk.r+' من '+rk.n+'\n'+(res?'▪️ النتيجة: '+resL(res,s)+'\n':'')+'شكرًا لتعاونكم.';
@@ -3595,6 +3671,7 @@ function waParent(id){
   if(!s.phone){showToast('⚠️ لا يوجد رقم لولي الأمر — أضفه من زر ✏️');return;}
   const today=todayISO(),absT=nv(dayAtt(s.classIdx,today)[s.id])==='a';
   let h='<button class="btn btn-full" style="background:#fee2e2;color:#991b1b" '+(absT?'':'disabled')+' onclick="waGo('+id+',\'abs\')">❌ إبلاغ بغياب اليوم'+(absT?'':' (لم يُسجَّل غيابه اليوم)')+'</button>';
+  {const ab=absDays(s.classIdx,s.id,'year'),lx=lastEx(s.id);if(ab>0||(lx&&parseFloat(calcAvg(s.id,lx,s.classIdx))<PASS_MARK))h+='<button class="btn btn-full" style="background:#fef3c7;color:#92400e" onclick="waGo('+id+',\'risk\')">⚠️ تنبيه بالغياب أو ضعف المعدل</button>';}
   [1,2,3].forEach(ex=>{if(!isExAbs(s.id,ex)&&hasGr(s.id,ex))h+='<button class="btn btn-full" style="background:#dcfce7;color:#166534" onclick="waGo('+id+',\'ex'+ex+'\')">📊 نتيجة الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول')+'</button>';});
   document.getElementById('wa-title').textContent='📲 مراسلة ولي أمر '+s.name;
   document.getElementById('wa-opts').innerHTML=h;
@@ -3640,6 +3717,612 @@ function libDel(id){
   if(!isAdmin||viewingYear)return;
   const x=(S.library||[]).find(v=>v.id===id);if(!x||!confirm('حذف «'+x.title+'» من المكتبة؟'))return;
   S.library=S.library.filter(v=>v.id!==id);sv();renderLib();
+}
+
+// ============ الدفعة الثالثة: Excel، المعرّضون للخطر، ملف التلميذ، رسوم بيانية، إعلانات، نسخ تلقائي ============
+const PASS_MARK=10,MAXV=20;
+const EXN=['','الأول','الثاني','الثالث'];
+function exName(e){return 'الامتحان '+EXN[e];}
+function dayWord(n){return n===1?'يومًا واحدًا':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يومًا';}
+function staffSees(ci){return isAdmin||(role==='teacher'&&myClasses().includes(ci));}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function numOrStr(v){const t=String(v==null?'':v).trim(),n=Number(t);return t!==''&&isFinite(n)&&String(n)===t?n:t;}
+function r2(v){return Math.round(v*100)/100;}
+
+// ---------- 1) تصدير Excel حقيقي (xlsx) بلا مكتبات ----------
+const CRC_T=(function(){const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,tm,true);ch.setUint16(14,dt,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint16(30,0,true);ch.setUint16(32,0,true);ch.setUint16(34,0,true);ch.setUint16(36,0,true);ch.setUint32(38,0,true);ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+sz;
+  });
+  const cdLen=cd.reduce((a,x)=>a+x.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(4,0,true);end.setUint16(6,0,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdLen,true);end.setUint32(16,off,true);end.setUint16(20,0,true);
+  return new Blob(parts.concat(cd,[new Uint8Array(end.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xe(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function xlCol(i){let s='',n=i+1;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+const XL_HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const XL_NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const XL_STYLES=XL_HEAD+'<styleSheet xmlns="'+XL_NS+'">'
+  +'<fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts>'
+  +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill></fills>'
+  +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>'
+  +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  +'<cellXfs count="9">'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+  +'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+  +'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  +'<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  +'<xf numFmtId="2" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+// أنماط الخلايا: 1 رأس، 2 نص، 3 رقم/وسط، 4 عنوان، 5 ملخص نص، 6 ملخص وسط، 7 عشري، 8 ملخص عشري
+function xlSheetXml(sh){
+  const fz=sh.freeze||0;
+  let x=XL_HEAD+'<worksheet xmlns="'+XL_NS+'"><sheetViews><sheetView rightToLeft="1" workbookViewId="0">'
+    +(fz?'<pane ySplit="'+fz+'" topLeftCell="A'+(fz+1)+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>':'')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+  if(sh.widths&&sh.widths.length)x+='<cols>'+sh.widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>';
+  x+='<sheetData>';
+  sh.rows.forEach((r,ri)=>{
+    x+='<row r="'+(ri+1)+'">';
+    r.forEach((c,ci)=>{
+      if(c===null||c===undefined)return;
+      let v=c,s=null;if(typeof c==='object'){v=c.v;s=(c.s===undefined?null:c.s);}
+      const ref=xlCol(ci)+(ri+1);
+      if(typeof v==='number'&&isFinite(v))x+='<c r="'+ref+'" s="'+(s===null?3:s)+'"><v>'+v+'</v></c>';
+      else if(v===null||v===undefined||v==='')x+=(s!==null?'<c r="'+ref+'" s="'+s+'"/>':'');
+      else x+='<c r="'+ref+'" t="inlineStr" s="'+(s===null?2:s)+'"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
+    });
+    x+='</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function xlsxBlob(sheets){
+  const enc=new TextEncoder(),U=s=>enc.encode(s),names=[],used={};
+  sheets.forEach(sh=>{
+    let nm=String(sh.name||'ورقة').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,31)||'ورقة';
+    const base=nm;let k=2;
+    while(used[nm.toLowerCase()]){const suf=' ('+k+')';nm=base.slice(0,31-suf.length)+suf;k++;}
+    used[nm.toLowerCase()]=1;names.push(nm);
+  });
+  const RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files=[
+    {name:'[Content_Types].xml',data:U(XL_HEAD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      +sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')
+      +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>')},
+    {name:'_rels/.rels',data:U(XL_HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+RT+'/officeDocument" Target="xl/workbook.xml"/></Relationships>')},
+    {name:'xl/workbook.xml',data:U(XL_HEAD+'<workbook xmlns="'+XL_NS+'" xmlns:r="'+RT+'"><sheets>'+names.map((n,i)=>'<sheet name="'+xe(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>')},
+    {name:'xl/_rels/workbook.xml.rels',data:U(XL_HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+RT+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+RT+'/styles" Target="styles.xml"/></Relationships>')},
+    {name:'xl/styles.xml',data:U(XL_STYLES)}
+  ];
+  sheets.forEach((sh,i)=>files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:U(xlSheetXml(sh))}));
+  return zipStore(files);
+}
+function xlTitle(cn,what){return {v:'مدرسة '+(S.school||'—')+' — '+cn+' — '+what+(S.year?' — '+S.year:''),s:4};}
+function xlResultsSheets(ex){
+  const out=[];
+  (S.classes||[]).forEach((cn,ci)=>{
+    if(!staffSees(ci))return;
+    const stus=getStuByClass(ci);if(!stus.length)return;
+    const subs=getSubs(ci);
+    const head=['ر.ت','الرقم المدرسي','الاسم','الجنس'].concat(subs.map(s=>s.name),['المجموع','المعدل']);
+    if(ex===3)head.push('المعدل السنوي');
+    head.push('النتيجة','الترتيب');
+    const key=s=>parseFloat(ex===3?calcYearAvg(s.id,ci):calcAvg(s.id,ex,ci));
+    const sat=stus.filter(s=>!isExAbs(s.id,ex)&&hasGr(s.id,ex));
+    const rows=[[xlTitle(cn,exName(ex))],head.map(h=>({v:h,s:1}))];
+    stus.forEach(s=>{
+      const abs=isExAbs(s.id,ex),has=hasGr(s.id,ex)&&!abs,g=(((S.grades||{})[s.id]||{})[ex])||{};
+      const r=[{v:numOrStr(s.callNum),s:3},{v:String(s.schoolNum||''),s:3},{v:s.name,s:2},{v:s.gender||'',s:3}];
+      subs.forEach(sb=>{const v=parseFloat(g[sb.name]);r.push({v:(!abs&&!isNaN(v))?v:null,s:3});});
+      r.push({v:has?calcTotal(s.id,ex,ci):null,s:3},{v:has?parseFloat(calcAvg(s.id,ex,ci)):null,s:7});
+      if(ex===3)r.push({v:has?parseFloat(calcYearAvg(s.id,ci)):null,s:7});
+      const res=getRes(s.id,ex);
+      r.push({v:abs?wAbs(s)+' عن الامتحان':(res?resL(res,s):''),s:3});
+      r.push({v:has?1+sat.filter(o=>key(o)>key(s)).length:null,s:3});
+      rows.push(r);
+    });
+    const mean=a=>a.length?r2(a.reduce((x,y)=>x+y,0)/a.length):null;
+    const sm=[{v:'معدل القسم',s:5},{v:null,s:5},{v:null,s:5},{v:null,s:5}];
+    subs.forEach(sb=>sm.push({v:mean(sat.map(s=>parseFloat((((S.grades||{})[s.id]||{})[ex]||{})[sb.name])).filter(v=>!isNaN(v))),s:8}));
+    sm.push({v:mean(sat.map(s=>calcTotal(s.id,ex,ci))),s:8},{v:mean(sat.map(s=>parseFloat(calcAvg(s.id,ex,ci)))),s:8});
+    if(ex===3)sm.push({v:mean(sat.map(s=>parseFloat(calcYearAvg(s.id,ci)))),s:8});
+    sm.push({v:null,s:5},{v:null,s:5});
+    rows.push(sm);
+    out.push({name:cn,rows:rows,freeze:2,widths:[6,14,30,8].concat(subs.map(()=>12),[10,9],ex===3?[11]:[],[16,9])});
+  });
+  return out;
+}
+function xlListSheets(){
+  const out=[];
+  (S.classes||[]).forEach((cn,ci)=>{
+    if(!staffSees(ci))return;
+    const stus=getStuByClass(ci);if(!stus.length)return;
+    const head=['ر.ت','الرقم المدرسي','الاسم','الاسم بالفرنسية','الجنس','تاريخ الازدياد','مكان الازدياد','ولي الأمر','الهاتف','رقم التعريف الوطني'];
+    const rows=[[xlTitle(cn,'قائمة التلاميذ')],head.map(h=>({v:h,s:1}))];
+    stus.forEach(s=>rows.push([{v:numOrStr(s.callNum),s:3},{v:String(s.schoolNum||''),s:3},{v:s.name,s:2},{v:s.nameFr||'',s:2},{v:s.gender||'',s:3},{v:s.bdate?fmtDay(s.bdate):'',s:3},{v:s.bplace||'',s:2},{v:s.parent||'',s:2},{v:String(s.phone||''),s:3},{v:String(s.nni||''),s:3}]));
+    out.push({name:cn,rows:rows,freeze:2,widths:[6,14,30,24,8,14,18,22,14,16]});
+  });
+  return out;
+}
+function xlAttSheets(month){
+  const out=[];
+  (S.classes||[]).forEach((cn,ci)=>{
+    if(!staffSees(ci))return;
+    const days=((S.att||{})[ci])||{};
+    const ds=Object.keys(days).filter(d=>d.slice(0,7)===month&&days[d]&&days[d]._).sort();
+    const stus=getStuByClass(ci);if(!ds.length||!stus.length)return;
+    const head=[{v:'ر.ت',s:1},{v:'الاسم',s:1}].concat(ds.map(d=>({v:parseInt(d.slice(8,10)),s:1})),[{v:'مجموع الغياب',s:1}]);
+    const rows=[[xlTitle(cn,'الغياب — '+monthLbl(month))],head];
+    stus.forEach(s=>{
+      let n=0;const r=[{v:numOrStr(s.callNum),s:3},{v:s.name,s:2}];
+      ds.forEach(d=>{if(nv(days[d][s.id])==='a'){n++;r.push({v:'غ',s:3});}else r.push({v:null,s:3});});
+      r.push({v:n,s:3});rows.push(r);
+    });
+    out.push({name:cn,rows:rows,freeze:2,widths:[6,30].concat(ds.map(()=>5),[13])});
+  });
+  return out;
+}
+function xlKindSet(){
+  const k=$('xl-kind').value;
+  $('xl-ex-w').style.display=k==='res'?'':'none';
+  $('xl-m-w').style.display=k==='att'?'':'none';
+  if(k==='att'&&!$('xl-month').value)$('xl-month').value=todayISO().slice(0,7);
+}
+function exportXlsx(){
+  if(role==='none')return;
+  const kind=$('xl-kind').value,ex=parseInt($('xl-ex').value)||1,month=$('xl-month').value||todayISO().slice(0,7);
+  let sheets,name;
+  if(kind==='res'){
+    sheets=xlResultsSheets(ex);name='results_exam'+ex;
+    if(!(S.students||[]).some(s=>staffSees(s.classIdx)&&hasGr(s.id,ex))){showToast('⚠️ لا توجد درجات مدوّنة في '+exName(ex));return;}
+  }else if(kind==='list'){sheets=xlListSheets();name='students';}
+  else{sheets=xlAttSheets(month);name='attendance_'+month;if(!sheets.length){showToast('⚠️ لا يوجد حضور مسجّل في '+monthLbl(month));return;}}
+  if(!sheets.length){showToast('⚠️ لا توجد بيانات للتصدير');return;}
+  dlBlob(xlsxBlob(sheets),'madrassety_'+name+'_'+todayISO()+'.xlsx');
+  showToast('✅ تم تنزيل ملف Excel ('+sheets.length+' ورقة)');
+}
+
+// ---------- 2) التلاميذ المعرّضون للخطر ----------
+let rkC=-1,rkPer='year',rkMonth='',rkAbsY=10,rkAbsM=3,rkAvg=PASS_MARK;
+function absDays(ci,sid,per){
+  const days=((S.att||{})[ci])||{};let n=0;
+  Object.keys(days).forEach(dt=>{const d=days[dt];if(!d||!d._)return;if(per!=='year'&&String(dt).slice(0,7)!==per)return;if(nv(d[sid])==='a')n++;});
+  return n;
+}
+function lastEx(id){for(const e of [3,2,1]){if(hasGr(id,e)&&!isExAbs(id,e))return e;}return 0;}
+function riskRows(){
+  const per=rkPer==='year'?'year':(rkMonth||todayISO().slice(0,7)),nA=rkPer==='year'?rkAbsY:rkAbsM,out=[];
+  (S.classes||[]).forEach((cn,ci)=>{
+    if(!staffSees(ci)||(rkC>=0&&rkC!==ci))return;
+    getStuByClass(ci).forEach(s=>{
+      const ab=absDays(ci,s.id,per),ex=lastEx(s.id),av=ex?parseFloat(calcAvg(s.id,ex,ci)):null;
+      const fa=nA>0&&ab>=nA,fw=ex>0&&av<rkAvg;
+      if(fa||fw)out.push({s:s,ci:ci,cn:cn,ab:ab,ex:ex,av:av,fa:fa,fw:fw});
+    });
+  });
+  out.sort((a,b)=>((b.fa&&b.fw?1:0)-(a.fa&&a.fw?1:0))||(b.ab-a.ab)||((a.av===null?99:a.av)-(b.av===null?99:b.av)));
+  return out;
+}
+function riskWhy(r){return r.fa&&r.fw?'<span class="badge bf">🔴 غياب كثير + معدل ضعيف</span>':r.fa?'<span class="badge" style="background:#fef3c7;color:#92400e">🟠 غياب كثير</span>':'<span class="badge" style="background:#fef3c7;color:#92400e">🟠 معدل ضعيف</span>';}
+function riskTable(rows,acts){
+  let h='<div class="tbl-wrap"><table><thead><tr><th class="r">التلميذ</th><th>الغياب</th><th>المعدل</th><th>السبب</th>'+(acts?'<th></th>':'')+'</tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+='<tr><td class="r"><b>'+esc(r.s.name)+'</b><div class="att-sub">'+esc(r.cn)+'</div></td><td>'+r.ab+' يوم</td>'
+      +'<td>'+(r.av===null?'—':'<b>'+r.av.toFixed(2)+'</b><div class="att-sub">'+exName(r.ex)+'</div>')+'</td><td>'+riskWhy(r)+'</td>';
+    if(acts)h+='<td style="white-space:nowrap"><button class="btn btn-sm" style="background:#dbeafe" title="ملف التلميذ" onclick="openProf('+r.s.id+')">📚</button>'
+      +((canEdit(r.ci)&&r.s.phone)?' <button class="btn btn-sm" style="background:#dcfce7" title="مراسلة ولي الأمر" onclick="waGo('+r.s.id+',\'risk\')">📲</button>':'')+'</td>';
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function riskSummary(rows,plain){
+  const b=rows.filter(r=>r.fa&&r.fw).length,a=rows.filter(r=>r.fa).length,w=rows.filter(r=>r.fw).length;
+  if(plain)return '<div style="font-weight:800;margin:6px 0">'+rows.length+' تلميذ معرّض للخطر — غياب كثير: '+a+' — معدل ضعيف: '+w+' — الاثنان معًا: '+b+'</div>';
+  return '<div class="stu-count"><span class="badge bf">'+rows.length+' تلميذ معرّض للخطر</span><span class="badge" style="background:#fef3c7;color:#92400e">غياب كثير: '+a+'</span><span class="badge" style="background:#fef3c7;color:#92400e">معدل ضعيف: '+w+'</span><span class="badge" style="background:#e5e7eb;color:#374151">الاثنان معًا: '+b+'</span></div>';
+}
+function riskCriteria(){
+  const per=rkPer==='year'?'السنة كاملة':monthLbl(rkMonth||todayISO().slice(0,7)),nA=rkPer==='year'?rkAbsY:rkAbsM;
+  return 'الغياب ('+per+') ≥ '+nA+' أيام، أو معدل آخر امتحان < '+rkAvg;
+}
+function renderRisk(){
+  const box=document.getElementById('rk-body');if(!box)return;
+  const sel=$('rk-class');
+  if(sel){
+    const opts=[['-1',(isAdmin?'كل الأقسام':'كل أقسامي')]].concat((S.classes||[]).map((c,i)=>staffSees(i)?[String(i),c]:null).filter(Boolean));
+    const want=opts.some(o=>o[0]===String(rkC))?String(rkC):'-1';rkC=parseInt(want);
+    sel.innerHTML=opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===want?' selected':'')+'>'+esc(o[1])+'</option>').join('');
+  }
+  if(!rkMonth)rkMonth=todayISO().slice(0,7);
+  $('rk-per').value=rkPer;$('rk-month-wrap').style.display=rkPer==='month'?'':'none';$('rk-month').value=rkMonth;
+  $('rk-abs').value=rkPer==='year'?rkAbsY:rkAbsM;$('rk-avg').value=rkAvg;
+  const rows=riskRows();
+  box.innerHTML=(rows.length?riskSummary(rows)+riskTable(rows,true):'<div class="empty">✅ لا يوجد تلاميذ تنطبق عليهم الشروط الحالية</div>')
+    +'<div style="font-size:11px;color:#666;margin-top:6px">الشرط: '+esc(riskCriteria())+'. الغياب يُحسب من الأيام المسجّلة في الحضور.</div>';
+  $('rk-print').style.display=rows.length?'':'none';
+}
+function rkClassSet(){rkC=parseInt($('rk-class').value);renderRisk();}
+function rkPerSet(){rkPer=$('rk-per').value;renderRisk();}
+function rkMonthSet(){if($('rk-month').value)rkMonth=$('rk-month').value;renderRisk();}
+function rkNumSet(){
+  const a=parseInt($('rk-abs').value);if(a>0){if(rkPer==='year')rkAbsY=a;else rkAbsM=a;}
+  const v=parseFloat($('rk-avg').value);if(!isNaN(v))rkAvg=Math.min(MAXV,Math.max(0,v));
+  renderRisk();
+}
+function printRisk(){
+  const rows=riskRows();if(!rows.length)return;
+  openDoc('التلاميذ المعرّضون للخطر',dcPage(dcHead(null,'التلاميذ المعرّضون للخطر','الشرط: '+riskCriteria())+riskSummary(rows,true)+riskTable(rows,false)+dcSign()),false);
+}
+
+// ---------- رسوم بيانية بلا مكتبات (SVG مضمّن) ----------
+const VZ_BLUE='#257de0',VZ_GRAY='#6b7280';
+function vzShow(h){
+  let t=document.getElementById('vz-tip');if(!t){t=document.createElement('div');t.id='vz-tip';document.body.appendChild(t);}
+  t.textContent='';
+  String(h.getAttribute('data-tip')||'').split('\n').forEach((ln,i)=>{const d=document.createElement('div');d.textContent=ln;if(i===0)d.className='vz-tt';t.appendChild(d);});
+  t.style.display='block';
+  const r=h.getBoundingClientRect(),w=t.offsetWidth,hh=t.offsetHeight;
+  let x=r.left+r.width/2-w/2,y=r.top-hh-8;
+  x=Math.max(6,Math.min(window.innerWidth-w-6,x));if(y<6)y=r.bottom+8;
+  t.style.left=x+'px';t.style.top=y+'px';
+}
+function vzHide(){const t=document.getElementById('vz-tip');if(t)t.style.display='none';}
+document.addEventListener('pointerover',e=>{const h=e.target.closest&&e.target.closest('.vz-h');if(h)vzShow(h);else vzHide();});
+document.addEventListener('focusin',e=>{const h=e.target.closest&&e.target.closest('.vz-h');if(h)vzShow(h);});
+document.addEventListener('focusout',vzHide);
+document.addEventListener('scroll',vzHide,true);
+
+// رسم خطي: groups=[{label,pts:[{l,a,b,tip}]}] — a سلسلة التلميذ، b معدل القسم (اختيارية). الزمن من اليمين إلى اليسار كاتجاه الصفحة.
+function lineChart(o){
+  const W=360,H=240,L=12,R=26,T=16,B=52,pad=20;
+  const pts=[];o.groups.forEach((g,gi)=>g.pts.forEach(p=>pts.push(Object.assign({g:gi},p))));
+  const n=pts.length;if(!n)return '';
+  const step=n>1?(W-L-R-2*pad)/(n-1):0;
+  const X=i=>n>1?(W-R-pad-i*step):((W-L-R)/2+L);
+  const Y=v=>T+(H-T-B)*(1-Math.min(MAXV,Math.max(0,v))/MAXV);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;direction:ltr;font-family:inherit" role="img" aria-label="'+esc(o.aria||'رسم بياني')+'">';
+  [0,5,10,15,20].forEach(v=>{if(v>MAXV)return;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5e7eb" stroke-width="1"/><text x="'+(W-R+8)+'" y="'+(Y(v)+4)+'" font-size="10" fill="#6b7280">'+v+'</text>';});
+  if(o.pass!==undefined)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(o.pass)+'" y2="'+Y(o.pass)+'" stroke="#9ca3af" stroke-width="1.5"/>';
+  const grp={};pts.forEach((p,i)=>{(grp[p.g]=grp[p.g]||[]).push(i);});
+  Object.keys(grp).forEach((g,k)=>{
+    const ix=grp[g],cx=ix.reduce((a,i)=>a+X(i),0)/ix.length;
+    if(k>0)s+='<line x1="'+(X(ix[0])+step/2)+'" x2="'+(X(ix[0])+step/2)+'" y1="'+T+'" y2="'+(H-B+34)+'" stroke="#eef0f2" stroke-width="1"/>';
+    s+='<text x="'+cx+'" y="'+(H-B+34)+'" font-size="11" font-weight="700" fill="#111827" text-anchor="middle">'+esc(o.groups[g].label)+'</text>';
+  });
+  pts.forEach((p,i)=>{s+='<text x="'+X(i)+'" y="'+(H-B+16)+'" font-size="10" fill="#4b5563" text-anchor="middle">'+esc(p.l)+'</text>';});
+  const path=k=>{let d='',pen=false;pts.forEach((p,i)=>{if(p[k]===null||p[k]===undefined){pen=false;return;}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(p[k]).toFixed(1)+' ';pen=true;});return d;};
+  if(o.hasB&&path('b'))s+='<path d="'+path('b')+'" fill="none" stroke="'+VZ_GRAY+'" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(path('a'))s+='<path d="'+path('a')+'" fill="none" stroke="'+VZ_BLUE+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  pts.forEach((p,i)=>{
+    if(o.hasB&&p.b!==null&&p.b!==undefined)s+='<circle cx="'+X(i)+'" cy="'+Y(p.b)+'" r="4" fill="'+VZ_GRAY+'" stroke="#fff" stroke-width="2"/>';
+    if(p.a!==null&&p.a!==undefined)s+='<circle cx="'+X(i)+'" cy="'+Y(p.a)+'" r="4.5" fill="'+VZ_BLUE+'" stroke="#fff" stroke-width="2"/>';
+  });
+  // تسميات النهاية (آخر نقطة لكل سلسلة)
+  let la=-1,lb=-1;pts.forEach((p,i)=>{if(p.a!==null&&p.a!==undefined)la=i;if(o.hasB&&p.b!==null&&p.b!==undefined)lb=i;});
+  const near=la>=0&&la===lb&&Math.abs(Y(pts[la].a)-Y(pts[lb].b))<16,aUp=near&&pts[la].a>=pts[lb].b;
+  if(la>=0)s+='<text x="'+X(la)+'" y="'+(Y(pts[la].a)+(near&&!aUp?16:-10))+'" font-size="11" font-weight="800" fill="#111827" text-anchor="middle">'+pts[la].a.toFixed(2)+'</text>';
+  if(lb>=0)s+='<text x="'+X(lb)+'" y="'+(Y(pts[lb].b)+(near&&aUp?16:-10))+'" font-size="11" font-weight="700" fill="#4b5563" text-anchor="middle">'+pts[lb].b.toFixed(2)+'</text>';
+  // طبقة التمرير: عمود لكل موضع + خط عمودي يتبع المؤشر
+  const cw=n>1?step:(W-L-R);
+  pts.forEach((p,i)=>{s+='<g class="vz-h" tabindex="0" data-tip="'+esc(p.tip||'')+'"><rect x="'+(X(i)-cw/2)+'" y="'+T+'" width="'+cw+'" height="'+(H-T-B)+'" fill="transparent"/><line class="vz-cl" x1="'+X(i)+'" x2="'+X(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#9ca3af" stroke-width="1" opacity="0"/></g>';});
+  s+='</svg>';
+  const leg='<div class="vz-leg"><span><i class="vz-k" style="border-top:2px solid '+VZ_BLUE+'"></i>'+esc(o.aName||'التلميذ')+'</span>'+(o.hasB?'<span><i class="vz-k" style="border-top:2px dashed '+VZ_GRAY+'"></i>'+esc(o.bName||'معدل القسم')+'</span>':'')+(o.pass!==undefined?'<span><i class="vz-k" style="border-top:2px solid #9ca3af"></i>حد النجاح '+o.pass+'</span>':'')+'</div>';
+  return leg+s;
+}
+// أعمدة أفقية مرتّبة: rows=[{label,v,txt,tip}]، max الحد الأعلى، ref خط مرجعي اختياري
+function hbarChart(o){
+  const rows=o.rows;if(!rows.length)return '<div class="empty">لا توجد بيانات</div>';
+  const W=360,rowH=34,T=10,Rr=100,L=10,vw=44,bh=18,max=o.max;
+  const H=T*2+rows.length*rowH+(o.ref!==undefined?18:0);
+  const x0=W-Rr,len=x0-L-vw,X=v=>x0-len*Math.max(0,Math.min(v,max))/max;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;direction:ltr;font-family:inherit" role="img" aria-label="'+esc(o.aria||'رسم بياني')+'">';
+  if(o.ref!==undefined)s+='<line x1="'+X(o.ref)+'" x2="'+X(o.ref)+'" y1="'+T+'" y2="'+(T+rows.length*rowH)+'" stroke="#9ca3af" stroke-width="1.5"/><text x="'+X(o.ref)+'" y="'+(H-6)+'" font-size="10" fill="#6b7280" text-anchor="middle">'+esc(o.refLbl||'')+'</text>';
+  s+='<line x1="'+x0+'" x2="'+x0+'" y1="'+T+'" y2="'+(T+rows.length*rowH)+'" stroke="#d1d5db" stroke-width="1"/>';
+  rows.forEach((r,i)=>{
+    const y=T+i*rowH,by=y+(rowH-bh)/2,x1=X(r.v),w=x0-x1,rad=Math.min(4,w/2);
+    const bar=w>0.5?'<path class="vz-bar" fill="'+VZ_BLUE+'" d="M'+x0+' '+by+'H'+(x1+rad)+'Q'+x1+' '+by+' '+x1+' '+(by+rad)+'V'+(by+bh-rad)+'Q'+x1+' '+(by+bh)+' '+(x1+rad)+' '+(by+bh)+'H'+x0+'Z"/>':'';
+    s+='<g class="vz-h" tabindex="0" data-tip="'+esc(r.tip||'')+'"><rect x="'+L+'" y="'+y+'" width="'+(W-L)+'" height="'+rowH+'" fill="transparent"/>'+bar
+      +'<text x="'+(x0+8)+'" y="'+(by+bh/2+4)+'" font-size="12" fill="#111827">'+esc(r.label)+'</text>'
+      +'<text x="'+(x1-6)+'" y="'+(by+bh/2+4)+'" font-size="12" font-weight="700" fill="#111827" text-anchor="end">'+esc(r.txt)+'</text></g>';
+  });
+  return s+'</svg>';
+}
+function chartsHtml(ex,month){
+  const rows=statData(ex,month);
+  if(!rows.length)return '<div class="empty">لا يوجد تلاميذ</div>';
+  const rank=a=>a.sort((x,y)=>y.v-x.v);
+  const avg=rank(rows.filter(r=>r.avg!==null).map(r=>({label:r.name,v:r.avg,txt:r.avg.toFixed(2),tip:r.name+'\nمعدل القسم: '+r.avg.toFixed(2)+' من '+MAXV+'\nجلسوا للامتحان: '+r.sat+' من '+r.t})));
+  const suc=rank(rows.filter(r=>r.sat>0).map(r=>{const v=Math.round(r.p*1000/r.sat)/10;return {label:r.name,v:v,txt:v+'%',tip:r.name+'\nنسبة النجاح: '+v+'%\nناجحون '+r.p+' من '+r.sat};}));
+  const att=rank(rows.filter(r=>r.att.den>0).map(r=>{const v=Math.round((r.att.den-r.att.abs)*1000/r.att.den)/10;return {label:r.name,v:v,txt:v+'%',tip:r.name+'\nنسبة الحضور: '+v+'%\nغياب: '+r.att.abs+' (تلميذ/يوم) في '+r.att.days+' يومًا'};}));
+  let h='<h4 class="st-h">1) معدل كل قسم — '+exName(ex)+'</h4>'+(avg.length?hbarChart({rows:avg,max:MAXV,ref:PASS_MARK,refLbl:'حد النجاح '+PASS_MARK,aria:'معدلات الأقسام في '+exName(ex)}):'<div class="empty">لا توجد درجات مدوّنة في هذا الامتحان</div>');
+  h+='<h4 class="st-h">2) نسبة النجاح في كل قسم — '+exName(ex)+'</h4>'+(suc.length?hbarChart({rows:suc,max:100,aria:'نسب النجاح'}):'<div class="empty">لا توجد نتائج</div>');
+  h+='<h4 class="st-h">3) نسبة الحضور — '+esc(monthLbl(month))+'</h4>'+(att.length?hbarChart({rows:att,max:100,aria:'نسب الحضور'}):'<div class="empty">لا يوجد حضور مسجّل في هذا الشهر</div>');
+  return h+'<div style="font-size:11px;color:#666;margin-top:8px">الأرقام التفصيلية في تبويب «إحصائية المدرسة». مرّر المؤشر أو المس العمود لرؤية التفاصيل.</div>';
+}
+
+// ---------- 3) ملف التلميذ عبر السنوات + كشف المسار ----------
+let pfId=null;
+function gTot(G,id,ex,ci){const g=((G||{})[id]||{})[ex]||{};if(g._absent)return 0;return getSubs(ci).reduce((a,s)=>a+(parseFloat(g[s.name])||0),0);}
+function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);}
+function gAbs(G,id,ex){return !!((((G||{})[id]||{})[ex]||{})._absent);}
+function pfSources(){
+  const src=[];
+  Object.keys(S.archive||{}).sort().forEach(k=>{const a=S.archive[k];if(a)src.push({label:k,students:a.students||[],grades:a.grades||{},att:a.att||{}});});
+  const L=(viewingYear&&liveSnap)?liveSnap:S;
+  src.push({label:L.year||'السنة الحالية',students:L.students||[],grades:L.grades||{},att:L.att||{},cur:true});
+  return src;
+}
+function pfYear(src,id){
+  const s=(src.students||[]).find(x=>x.id===id);if(!s)return null;
+  const ci=s.classIdx,G=src.grades||{},peers=(src.students||[]).filter(x=>x.classIdx===ci);
+  const ex=[1,2,3].map(e=>{
+    const has=gHas(G,id,e),abs=gAbs(G,id,e);
+    const sat=peers.filter(p=>gHas(G,p.id,e)&&!gAbs(G,p.id,e)).map(p=>gTot(G,p.id,e,ci)/10);
+    return {e:e,abs:abs,avg:(has&&!abs)?gTot(G,id,e,ci)/10:null,res:(((G[id]||{})[e])||{})._res||'',cls:sat.length?sat.reduce((a,b)=>a+b,0)/sat.length:null};
+  });
+  const yearAvg=gTot(G,id,3,ci)>0?[1,2,3].reduce((a,e)=>a+gTot(G,id,e,ci)/10,0)/3:null;
+  let ab=0;const d=((src.att||{})[ci])||{};Object.keys(d).forEach(dt=>{if(d[dt]&&d[dt]._&&nv(d[dt][id])==='a')ab++;});
+  return {label:src.label,cur:!!src.cur,s:s,ci:ci,cls:(S.classes||[])[ci]||'—',ex:ex,yearAvg:yearAvg,abs:ab};
+}
+function pfData(id){return pfSources().map(src=>pfYear(src,id)).filter(Boolean);}
+function pfChart(ys){
+  const groups=ys.map(y=>({label:y.label,pts:y.ex.map(x=>({l:'',a:x.avg,b:x.cls,x:x,y:y}))}));
+  const many=ys.length*3>6;
+  groups.forEach(g=>g.pts.forEach(p=>{
+    p.l=many?String(p.x.e):EXN[p.x.e];
+    p.tip=p.y.label+' — '+exName(p.x.e)+'\nالتلميذ: '+(p.x.abs?'غائب عن الامتحان':(p.x.avg===null?'لا درجات':p.x.avg.toFixed(2)))+'\nمعدل القسم: '+(p.x.cls===null?'—':p.x.cls.toFixed(2));
+  }));
+  if(!groups.some(g=>g.pts.some(p=>p.a!==null)))return '';
+  return lineChart({groups:groups,hasB:true,pass:PASS_MARK,aria:'تطور معدلات التلميذ عبر الامتحانات مقارنة بمعدل القسم'});
+}
+function pfHtml(id,forPrint){
+  const ys=pfData(id);
+  if(!ys.length)return '<div class="empty">لا توجد بيانات لهذا التلميذ</div>';
+  const last=ys[ys.length-1].s,f=isF(last);
+  const bd=last.bdate?fmtDay(last.bdate):'—';
+  let h='<div style="font-size:13px;line-height:1.9;margin-bottom:8px"><b>'+esc(last.name)+'</b>'+(last.schoolNum?' — الرقم المدرسي: '+esc(last.schoolNum):'')
+    +'<br>'+(f?'المولودة':'المولود')+': '+esc(bd)+(last.bplace?' بـ '+esc(last.bplace):'')+(last.parent?'<br>ولي الأمر: '+esc(last.parent):'')+(!forPrint&&last.phone?' — '+esc(last.phone):'')+'</div>';
+  const fm=v=>v===null?'—':'<span style="color:'+(v>=PASS_MARK?'#166534':'#991b1b')+';font-weight:800">'+v.toFixed(2)+'</span>';
+  h+='<div class="tbl-wrap pf-tbl"><table><thead><tr><th class="r">السنة</th><th>الأول</th><th>الثاني</th><th>الثالث</th><th>السنوي</th><th>الغياب</th><th>النتيجة</th></tr></thead><tbody>';
+  ys.slice().reverse().forEach(y=>{
+    const r3=y.ex[2].res;
+    h+='<tr><td class="r"><b>'+esc(y.label)+'</b><div class="att-sub">'+esc(y.cls)+(y.cur?' — الحالية':'')+'</div></td>'
+      +y.ex.map(x=>'<td>'+(x.abs?'<span style="color:#6b7280">غائب</span>':fm(x.avg))+'</td>').join('')
+      +'<td>'+fm(y.yearAvg)+'</td><td>'+y.abs+' يوم</td><td>'+(r3?esc(resL(r3,y.s)):'—')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  const ch=pfChart(ys);
+  if(ch)h+='<h4 class="st-h" style="margin:12px 0 6px;font-size:14px;font-weight:800">📈 تطور المعدلات</h4><div class="vz-wrap">'+ch+'</div>';
+  if(ys.length===1)h+='<div style="font-size:11px;color:#666;margin-top:6px">تظهر السنوات السابقة هنا بعد إنهاء كل سنة دراسية وأرشفتها.</div>';
+  return h;
+}
+function openProf(id){
+  const s=(S.students||[]).find(x=>x.id===id);if(!s)return;
+  pfId=id;
+  $('pf-title').textContent='📚 ملف '+(isF(s)?'التلميذة ':'التلميذ ')+s.name;
+  $('pf-body').innerHTML=pfHtml(id,false);
+  openModal('modal-prof');
+}
+function printProf(){
+  if(pfId===null)return;
+  const s=(S.students||[]).find(x=>x.id===pfId);if(!s)return;
+  closeModal('modal-prof');
+  openDoc('كشف المسار الدراسي — '+s.name,dcPage(dcHead(null,'كشف المسار الدراسي',esc((isF(s)?'التلميذة: ':'التلميذ: ')+s.name))+pfHtml(pfId,true)+dcSign()),false);
+}
+
+// ---------- 5) لوحة إعلانات المدير للطاقم ----------
+const ANN_MAX=50,ANN_SEEN='mr_ann_seen';
+function annSeen(){try{return Number(localStorage.getItem(ANN_SEEN))||0;}catch(e){return 0;}}
+function annList(){return (S.announce||[]).slice().sort((a,b)=>((b.pin?1:0)-(a.pin?1:0))||(b.t-a.t));}
+function annUnread(){const sn=annSeen();return (S.announce||[]).filter(x=>x.t>sn).length;}
+function annOnPage(){const p=document.getElementById('page-announce');return !!p&&p.classList.contains('active');}
+function updateAnnBadge(){
+  const n=role==='none'?0:annUnread(),show=n>0&&!annOnPage();
+  document.querySelectorAll('.ann-b').forEach(b=>{b.textContent=n;b.style.display=show?'':'none';});
+  const bn=document.getElementById('ann-banner');
+  if(bn){bn.style.display=show?'block':'none';const m=document.getElementById('ann-msg');if(m)m.textContent='📢 '+(n===1?'لديك إعلان جديد من الإدارة':n===2?'لديك إعلانان جديدان من الإدارة':n<=10?'لديك '+n+' إعلانات جديدة من الإدارة':'لديك '+n+' إعلانًا جديدًا من الإدارة');}
+}
+function annStamp(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return fmtDay(d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()))+' — '+z(d.getHours())+':'+z(d.getMinutes());}
+function renderAnn(){
+  const box=document.getElementById('an-list');if(!box)return;
+  const list=annList(),seen=annSeen(),on=annOnPage(),adm=isAdmin&&!viewingYear;
+  box.innerHTML=list.length?list.map(x=>{
+    const nw=x.t>seen;
+    return '<div class="an-item'+(x.pin?' pin':'')+'"><div class="an-top"><div>'+(x.pin?'📌 ':'')+(x.title?'<b>'+esc(x.title)+'</b>':'<b>إعلان</b>')+(nw?' <span class="badge bf">جديد</span>':'')+'</div>'
+      +'<div class="att-sub">'+esc(annStamp(x.t))+(x.by?' — '+esc(x.by):'')+'</div></div>'
+      +'<div class="an-text">'+esc(x.text).replace(/\n/g,'<br>')+'</div>'
+      +(adm?'<div class="btn-group" style="margin-top:8px"><button class="btn btn-sm" style="background:#fef3c7" onclick="annPin('+x.id+')">'+(x.pin?'إلغاء التثبيت':'📌 تثبيت')+'</button><button class="btn btn-sm" style="background:#dcfce7" onclick="annShare('+x.id+')">📲 مشاركة</button><button class="btn btn-red btn-sm" onclick="annDel('+x.id+')">🗑️ حذف</button></div>':'')
+      +'</div>';
+  }).join(''):'<div class="empty">لا توجد إعلانات بعد</div>';
+  if(on){const mx=list.reduce((m,x)=>Math.max(m,x.t),0);if(mx>seen){try{localStorage.setItem(ANN_SEEN,String(mx));}catch(e){}}}
+  const f=document.getElementById('an-form');if(f)f.style.display=adm?'':'none';
+  updateAnnBadge();
+}
+function annAdd(){
+  if(!isAdmin||viewingYear)return;
+  const title=$('an-title').value.trim().slice(0,80),text=$('an-text').value.trim().slice(0,1500);
+  if(!text){showToast('⚠️ اكتب نص الإعلان');return;}
+  if(!S.announce)S.announce=[];
+  let dropped=false;
+  if(S.announce.length>=ANN_MAX){
+    const old=S.announce.filter(x=>!x.pin).sort((a,b)=>a.t-b.t)[0];
+    if(!old){showToast('⚠️ بلغتَ الحد الأقصى ('+ANN_MAX+') — احذف إعلانًا أو ألغِ تثبيته');return;}
+    S.announce=S.announce.filter(x=>x!==old);dropped=true;
+  }
+  const m=meObj(),t=Date.now();
+  S.announce.push({id:t,t:t,title:title,text:text,pin:$('an-pin').checked,by:role==='admin'?'المشرف':(m?m.name:'المدير')});
+  $('an-title').value='';$('an-text').value='';$('an-pin').checked=false;
+  sv();renderAnn();
+  showToast(dropped?'✅ نُشر الإعلان (حُذف أقدم إعلان لإفساح المكان)':'✅ نُشر الإعلان للطاقم');
+}
+function annPin(id){if(!isAdmin||viewingYear)return;const x=(S.announce||[]).find(v=>v.id===id);if(!x)return;x.pin=!x.pin;sv();renderAnn();}
+function annDel(id){
+  if(!isAdmin||viewingYear)return;
+  const x=(S.announce||[]).find(v=>v.id===id);if(!x||!confirm('حذف هذا الإعلان؟'))return;
+  S.announce=S.announce.filter(v=>v.id!==id);sv();renderAnn();
+}
+function annShare(id){
+  const x=(S.announce||[]).find(v=>v.id===id);if(!x)return;
+  window.open('https://wa.me/?text='+encodeURIComponent('📢 '+(S.school||'المدرسة')+(x.title?' — '+x.title:'')+'\n\n'+x.text),'_blank');
+}
+function refreshExtra(){
+  const rp=document.getElementById('page-risk');if(rp&&rp.classList.contains('active'))renderRisk();
+  renderAnn();
+}
+
+// ---------- 6) النسخ الاحتياطي التلقائي: لقطات يومية على الجهاز + أسبوعي إلى GitHub خاص ----------
+const BK_SNAPS=7,BK_REPO='mr_bk_repo',BK_GH_TS='mr_bk_gh_ts',BK_GH_TRY='mr_bk_gh_try',BK_GH_MSG='mr_bk_gh_msg',BK_AUTO='mr_bk_auto',BK_FILE='madrassety-backup.json';
+function backupObj(){const c=clone(S);delete c.auth;(c.staff||[]).forEach(s=>{delete s.login;});return c;}
+function idbOpen(){return new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('no-idb'));return;}const r=indexedDB.open('mr_backup',1);r.onupgradeneeded=()=>{r.result.createObjectStore('snaps',{keyPath:'day'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function idbTx(mode,fn){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('snaps',mode);let out;fn(t.objectStore('snaps'),v=>{out=v;});t.oncomplete=()=>{db.close();res(out);};t.onerror=t.onabort=()=>{db.close();rej(t.error);};}));}
+const idbAll=()=>idbTx('readonly',(st,set)=>{const q=st.getAll();q.onsuccess=()=>set(q.result);});
+const idbGet=k=>idbTx('readonly',(st,set)=>{const q=st.get(k);q.onsuccess=()=>set(q.result);});
+const idbPut=rec=>idbTx('readwrite',st=>{st.put(rec);});
+const idbDel=k=>idbTx('readwrite',st=>{st.delete(k);});
+async function pruneSnaps(){
+  const all=(await idbAll()).filter(r=>r.day!=='pre').sort((a,b)=>a.day<b.day?1:-1);
+  for(const r of all.slice(BK_SNAPS))await idbDel(r.day);
+}
+async function autoSnap(key){
+  try{
+    if(!isAdmin||role==='none'||viewingYear||!srv.adminLoaded)return false;
+    if(!(S.students||[]).length&&key!=='pre')return false;   // لا نحفظ لقطة فارغة
+    const day=key||todayISO();
+    if(!key&&await idbGet(day))return false;
+    const json=JSON.stringify(backupObj());
+    await idbPut({day:day,t:Date.now(),n:(S.students||[]).length,size:json.length,json:json});
+    await pruneSnaps();
+    return true;
+  }catch(e){return false;}
+}
+async function snapNow(){
+  if(!isAdmin||viewingYear){showToast('⚠️ ارجع إلى السنة الحالية أولًا');return;}
+  if(!srv.adminLoaded){showToast('⚠️ انتظر اكتمال تحميل البيانات');return;}
+  try{
+    const json=JSON.stringify(backupObj());
+    await idbPut({day:todayISO(),t:Date.now(),n:(S.students||[]).length,size:json.length,json:json});
+    await pruneSnaps();
+    showToast('✅ حُفظت لقطة اليوم على هذا الجهاز');
+  }catch(e){showToast('⚠️ هذا المتصفح لا يسمح بحفظ اللقطات');}
+  renderBk();
+}
+async function snapDownload(day){
+  const r=await idbGet(day);if(!r){showToast('⚠️ اللقطة غير موجودة');return;}
+  dlBlob(new Blob([r.json],{type:'application/json'}),'backup_'+(day==='pre'?'before_restore':day)+'.json');
+}
+async function snapRestore(day){
+  if(!isAdmin||viewingYear){showToast('⚠️ ارجع إلى السنة الحالية أولًا');return;}
+  const r=await idbGet(day),msg=$('snap-msg');if(!r){showToast('⚠️ اللقطة غير موجودة');return;}
+  let j;try{j=JSON.parse(r.json);}catch(e){showToast('⚠️ اللقطة تالفة');return;}
+  if(!j||!Array.isArray(j.students)||!j.classes){showToast('⚠️ اللقطة غير صالحة');return;}
+  if(!confirm('سيُستبدل كل ما في المنصة الآن بلقطة '+(day==='pre'?'ما قبل الاسترجاع':fmtDay(day))+' ('+j.students.length+' تلميذ). تُحفظ نسخة من الوضع الحالي أولًا. متابعة؟'))return;
+  await autoSnap('pre');
+  await applyBackupObj(j,msg);
+  renderBk();
+}
+function ghTokenOnly(){
+  const t=prompt('الصق مفتاح GitHub (Token) الذي يسمح بالكتابة في مستودع النسخ الخاص:','');
+  if(t===null)return false;
+  const tok=(t||'').replace(/[^\x21-\x7E]/g,'');
+  if(!tok){showToast('⚠️ المفتاح غير صحيح، انسخه من GitHub مرة أخرى');return false;}
+  ghSet(GH_TOK,tok);ghRefreshState();return true;
+}
+function bkSaveRepo(){
+  let r=$('bk-repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
+  if(r&&!/^[\w.-]+\/[\w.-]+$/.test(r)){showToast('⚠️ اسم المستودع غير صحيح (اسم_الحساب/اسم_المستودع)');return false;}
+  ghSet(BK_REPO,r);$('bk-repo').value=r;renderBk();showToast(r?'✅ حُفظ مستودع النسخ':'🗑️ أُزيل مستودع النسخ');return true;
+}
+function bkAutoSet(){ghSet(BK_AUTO,$('bk-auto').checked?'1':'');renderBk();}
+function bkNote(m){ghSet(BK_GH_MSG,m);const e=document.getElementById('bk-gh-state');if(e)renderBk();}
+async function ghBackup(auto){
+  if(!isAdmin||viewingYear||!srv.adminLoaded)return false;
+  if(window._bkBusy)return false;
+  const repo=ghGet(BK_REPO),tok=ghGet(GH_TOK);
+  if(!repo){if(!auto)showToast('⚠️ اكتب اسم مستودع النسخ واحفظه أولًا');return false;}
+  if(!tok){if(auto||!ghTokenOnly())return false;}
+  if(!navigator.onLine){if(!auto)showToast('⚠️ يلزم اتصال بالإنترنت');return false;}
+  window._bkBusy=true;ghSet(BK_GH_TRY,String(Date.now()));
+  const H={'Authorization':'Bearer '+ghGet(GH_TOK),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const bad=async(r,what)=>{let m='';try{m=(await r.json()).message||'';}catch(e){}
+    if(r.status===401){ghSet(GH_TOK,'');bkNote('⚠️ رفض GitHub المفتاح (401) — أدخل مفتاحًا جديدًا عند النسخ اليدوي.');}
+    else if(r.status===403||r.status===404)bkNote('⚠️ لا صلاحية على «'+repo+'» ('+r.status+'): تأكد أن المفتاح يشمل هذا المستودع وأن Contents = Read and write.');
+    else bkNote('⚠️ خطأ من GitHub ('+r.status+') '+what+': '+m);
+    if(!auto)showToast('⚠️ تعذّر النسخ السحابي — التفاصيل في صفحة السنوات',5000);};
+  try{
+    if(!auto)showToast('⏳ جاري النسخ إلى GitHub...');
+    const rr=await fetch('https://api.github.com/repos/'+repo,{headers:H,cache:'no-store'});
+    if(!rr.ok){await bad(rr,'(فحص المستودع)');return false;}
+    const info=await rr.json();
+    if(info.private!==true){bkNote('⛔ المستودع «'+repo+'» عام! لم يُرفع أي شيء لأن النسخة فيها أسماء التلاميذ ودرجاتهم. اجعله Private من إعدادات المستودع على GitHub ثم أعد المحاولة.');if(!auto)showToast('⛔ المستودع عام — لم يُرفع شيء',6000);return false;}
+    const blob=new Blob([JSON.stringify(backupObj())],{type:'application/json'});
+    const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob);});
+    const url='https://api.github.com/repos/'+repo+'/contents/'+BK_FILE;
+    for(let attempt=0;attempt<2;attempt++){
+      let sha;
+      const g=await fetch(url,{headers:H,cache:'no-store'});
+      if(g.status===200){sha=(await g.json()).sha;}else if(g.status!==404){await bad(g,'(قراءة الملف)');return false;}
+      const body={message:'نسخة احتياطية '+todayISO()+(auto?' (تلقائية)':''),content:b64};if(sha)body.sha=sha;
+      const r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
+      if(r.ok){ghSet(BK_GH_TS,String(Date.now()));bkNote('✅ آخر نسخة سحابية: '+fmtTs(Date.now())+' ('+(S.students||[]).length+' تلميذ)');showToast('☁️ نُسخت نسخة احتياطية إلى GitHub',4000);return true;}
+      if(r.status===409||r.status===422)continue;
+      await bad(r,'(الرفع)');return false;
+    }
+    bkNote('⚠️ تعذّر الرفع بعد محاولتين، سيُعاد لاحقًا.');return false;
+  }catch(e){bkNote('⚠️ تعذّر الاتصال بـ GitHub.');return false;}
+  finally{window._bkBusy=false;}
+}
+async function bkCreateRepo(){
+  if(!isAdmin)return;
+  if(!ghGet(GH_TOK)&&!ghTokenOnly())return;
+  const nm=(prompt('اسم المستودع الخاص الجديد للنسخ الاحتياطية:','madrassety-backup')||'').trim();
+  if(!nm)return;
+  if(!/^[\w.-]+$/.test(nm)){showToast('⚠️ اسم غير صالح (حروف لاتينية وأرقام وشرطة فقط)');return;}
+  try{
+    const r=await fetch('https://api.github.com/user/repos',{method:'POST',headers:{'Authorization':'Bearer '+ghGet(GH_TOK),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify({name:nm,private:true,auto_init:true,description:'نسخ احتياطية لمنصة مدرستي — خاص'})});
+    if(r.status===201){const j=await r.json();ghSet(BK_REPO,j.full_name);renderBk();showToast('✅ أُنشئ المستودع الخاص '+j.full_name+' — اضغط «انسخ الآن»',5000);}
+    else{let m='';try{m=(await r.json()).message||'';}catch(e){}
+      alert('تعذّر إنشاء المستودع تلقائيًا ('+r.status+'): '+m+'\n\nأنشئه يدويًا: GitHub ← New repository ← اختر Private ← ثم اكتب اسمه هنا (اسم_الحساب/اسم_المستودع) واحفظ. تأكد أن المفتاح يشمله بصلاحية Contents = Read and write.');}
+  }catch(e){showToast('⚠️ تعذّر الاتصال بـ GitHub');}
+}
+function ghAutoCheck(){
+  if(ghGet(BK_AUTO)!=='1'||!ghGet(BK_REPO)||!ghGet(GH_TOK))return;
+  const now=Date.now();
+  if(now-(Number(ghGet(BK_GH_TS))||0)<7*864e5)return;
+  if(now-(Number(ghGet(BK_GH_TRY))||0)<3*36e5)return;   // لا نكرّر المحاولة الفاشلة قبل 3 ساعات
+  ghBackup(true);
+}
+async function renderBk(){
+  const el=document.getElementById('snap-list');if(!el)return;
+  const rp=document.getElementById('bk-repo');if(rp&&document.activeElement!==rp)rp.value=ghGet(BK_REPO);
+  const au=document.getElementById('bk-auto');if(au)au.checked=ghGet(BK_AUTO)==='1';
+  const st=document.getElementById('bk-gh-state');
+  if(st){const last=Number(ghGet(BK_GH_TS))||0,m=ghGet(BK_GH_MSG);st.textContent=(ghGet(BK_REPO)?'المستودع: '+ghGet(BK_REPO)+' • ':'')+(last?'آخر نسخة ناجحة: '+fmtTs(last):'لم تُرفع نسخة بعد')+(m?'\n'+m:'');st.style.whiteSpace='pre-line';}
+  let recs;
+  try{recs=await idbAll();}catch(e){el.innerHTML='<div class="empty" style="padding:8px">هذا المتصفح لا يدعم حفظ اللقطات على الجهاز.</div>';return;}
+  recs.sort((a,b)=>a.day==='pre'?-1:b.day==='pre'?1:(a.day<b.day?1:-1));
+  el.innerHTML=recs.length?recs.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eee"><div><b>'+(r.day==='pre'?'نسخة ما قبل آخر استرجاع':esc(fmtDay(r.day)))+'</b><div style="font-size:11px;color:#666">'+r.n+' تلميذ — '+Math.round(r.size/1024)+' ك.ب</div></div><div class="btn-group"><button class="btn btn-sm" style="background:#e5e7eb" onclick="snapDownload(\''+r.day+'\')">⬇️</button><button class="btn btn-gold btn-sm" onclick="snapRestore(\''+r.day+'\')">↩️ استرجاع</button></div></div>').join(''):'<div class="empty" style="padding:8px">لا توجد لقطات بعد — تُحفظ أول لقطة تلقائيًا عند فتح التطبيق بحساب المدير.</div>';
+}
+let bkTickBusy=false;
+async function autoBackupTick(){
+  if(bkTickBusy||!isAdmin||viewingYear||!srv.adminLoaded)return;
+  bkTickBusy=true;
+  try{await autoSnap();ghAutoCheck();}finally{bkTickBusy=false;}
+  if(document.getElementById('page-years').classList.contains('active'))renderBk();
 }
 
 let toastTimer=null;
