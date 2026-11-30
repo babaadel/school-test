@@ -133,6 +133,11 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .empty{text-align:center;padding:24px;color:var(--gray);font-size:13px}
 .stu-count{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tt select{width:100%;min-width:76px;padding:6px 2px;font-family:inherit;font-size:12px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
+.tt td,.tt th{padding:4px 3px;text-align:center}
+.st-tbl .st-h{margin:14px 0 6px;font-size:14px;font-weight:800;color:var(--gd)}
+.st-tbl table{margin-bottom:6px}
+.stu-q{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #e5e7eb;border-radius:10px;font-family:inherit;font-size:14px;margin-bottom:8px}
 .gov-stats{flex-wrap:wrap}
 .men-wrap{width:100%;display:flex;gap:6px;align-items:center;margin-top:2px}
 .men-wrap label{margin:0;white-space:nowrap;font-size:11px}
@@ -335,6 +340,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="tab in-menu" id="tab-schedule" onclick="showPage('schedule',this)">🗓️ دوام الطاقم</div>
     <div class="tab admin-only in-menu" id="tab-satt" onclick="showPage('satt',this)">🗂️ غياب الطاقم</div>
     <div class="tab admin-only in-menu" id="tab-years" onclick="showPage('years',this)">📅 السنوات</div>
+    <div class="tab admin-only in-menu" id="tab-stats" onclick="showPage('stats',this)">📊 المتابعة</div>
+    <div class="tab in-menu" id="tab-timetable" onclick="showPage('timetable',this)">🕒 جدول الحصص</div>
 </nav>
 <div id="dash-menu" class="dash" style="display:none" onclick="if(event.target===this)toggleMenu(false)">
   <div class="dash-box" id="dash-box">
@@ -347,6 +354,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="dash-item" data-pg="staff" onclick="goMenu('staff')"><span class="ic" style="background:#dbeafe">👨‍🏫</span><b>الطاقم</b><small>المعلمون وبياناتهم</small></div>
       <div class="dash-item" data-pg="schedule" onclick="goMenu('schedule')"><span class="ic" style="background:#fef3c7">🗓️</span><b>جدول الطاقم</b><small>جدول الأيام والأقسام</small></div>
       <div class="dash-item admin-only" data-pg="satt" onclick="goMenu('satt')"><span class="ic" style="background:#fee2e2">🗂️</span><b>غياب الطاقم</b><small>الغياب والإجازات</small></div>
+      <div class="dash-item admin-only" data-pg="stats" onclick="goMenu('stats')"><span class="ic" style="background:#e0f2fe">📊</span><b>المتابعة والإحصاء</b><small>إدخال الدرجات وإحصائية المدرسة</small></div>
+      <div class="dash-item" data-pg="timetable" onclick="goMenu('timetable')"><span class="ic" style="background:#fce7f3">🕒</span><b>جدول الحصص</b><small>الجدول الأسبوعي لكل قسم</small></div>
       <div class="dash-item admin-only" data-pg="years" onclick="goMenu('years')"><span class="ic" style="background:#ede9fe">📅</span><b>السنوات الدراسية</b><small>الأرشيف والنسخ الاحتياطي</small></div>
     </div>
   </div>
@@ -395,6 +404,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="sh-t">👥 قائمة الطلاب</div>
       <div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:#e0f2fe;color:#075985" onclick="openBulk()">📋 لصق قائمة</button><button class="btn btn-green btn-sm" onclick="addStuClick()">+ إضافة</button></div>
     </div>
+    <input class="stu-q" id="stu-q" placeholder="🔍 ابحث عن تلميذ بالاسم أو الرقم في كل الأقسام" oninput="renderStuTable()" autocomplete="off">
     <div class="ctabs" id="stu-ctabs"></div>
     <div class="stu-count" id="stu-count"></div>
     <div class="tbl-wrap">
@@ -467,6 +477,13 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="btn btn-blue btn-full" onclick="downloadPDF()">⬇️ تحميل الكشف بصيغة PDF</button>
     </div>
   </div>
+  <div class="card" style="margin-top:10px">
+    <div class="shdr"><div class="sh-t">📑 قوائم وأوراق للطباعة</div></div>
+    <div style="font-size:12px;color:#666;margin-bottom:8px">للقسم المختار في التبويبات أعلاه.</div>
+    <div class="fr"><div class="fg"><label>الورقة</label><select id="ls-kind"><option value="list">📋 قائمة تلاميذ القسم</option><option value="att">📆 ورقة الحضور الشهرية (فارغة)</option><option value="grade">✏️ ورقة تدوين الدرجات (فارغة)</option></select></div></div>
+    <div class="fr"><div class="fg"><label>الشهر (للحضور)</label><input type="month" id="ls-month"></div><div class="fg"><label>الامتحان (للدرجات)</label><select id="ls-ex"><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option></select></div></div>
+    <button class="btn btn-gold btn-full" onclick="printList()">👁️ معاينة وطباعة</button>
+  </div>
 </div>
 <div id="page-schedule" class="page">
   <div class="card">
@@ -508,6 +525,32 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div id="page-stats" class="page admin-only">
+  <div class="card">
+    <div class="shdr"><div class="sh-t">📊 المتابعة والإحصاء</div></div>
+    <div class="etabs" id="st-modes">
+      <div class="etab active" onclick="stSet('prog',this)">📋 متابعة إدخال الدرجات</div>
+      <div class="etab" onclick="stSet('stat',this)">📈 إحصائية المدرسة</div>
+    </div>
+    <div class="etabs" id="st-exams">
+      <div class="etab active" onclick="stExSet(1,this)">الامتحان الأول</div>
+      <div class="etab" onclick="stExSet(2,this)">الامتحان الثاني</div>
+      <div class="etab" onclick="stExSet(3,this)">الامتحان الثالث</div>
+    </div>
+    <div class="fr" id="st-month-wrap" style="display:none"><div class="fg"><label>شهر الحضور</label><input type="month" id="st-month" onchange="stMonthSet(this.value)"></div></div>
+    <div id="st-body"></div>
+    <button class="btn btn-gold btn-full" id="st-print" style="display:none" onclick="printStats()">🖨️ معاينة وطباعة الإحصائية</button>
+  </div>
+</div>
+<div id="page-timetable" class="page">
+  <div class="card">
+    <div class="shdr"><div class="sh-t">🕒 جدول الحصص الأسبوعي</div></div>
+    <div class="ctabs" id="tt-ctabs"></div>
+    <div id="tt-wrap"></div>
+    <div class="btn-group" id="tt-tools" style="margin-top:8px"><button class="btn btn-sm" style="background:#fee2e2;color:#991b1b" onclick="ttClear()">🗑️ مسح جدول القسم</button></div>
+    <button class="btn btn-gold btn-full" onclick="printTT()">🖨️ معاينة وطباعة الجدول</button>
+  </div>
+</div>
 <div id="page-years" class="page admin-only">
   <div class="card">
     <div class="card-title">📅 السنة الدراسية الحالية</div>
@@ -676,6 +719,14 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     </div>
     <div class="fr">
       <div class="fg"><label>الجنس</label><select id="m-gender"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select></div>
+      <div class="fg"><label>تاريخ الازدياد</label><input id="m-bdate" type="date"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>مكان الازدياد</label><input id="m-bplace" placeholder="المدينة أو القرية"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>ولي الأمر</label><input id="m-parent" placeholder="اسم ولي الأمر"></div>
+      <div class="fg"><label>هاتف ولي الأمر</label><input id="m-phone" inputmode="tel" dir="ltr" placeholder="مثال: 22123456"></div>
     </div>
     <div class="fr"><div class="fg"><label>القسم</label><select id="m-class" onchange="if(!editingStu)fillNextCall()"></select></div></div>
     <div id="m-added" style="font-size:12px;color:#166534;min-height:16px;margin-bottom:6px"></div>
@@ -683,6 +734,14 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="btn btn-green" style="flex:1" id="m-save-btn" onclick="saveStu()">✅ حفظ</button>
       <button class="btn" style="flex:1;background:#f3f4f6" id="m-cancel-btn" onclick="editingStu=null;closeModal('modal-student')">إلغاء</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-wa">
+  <div class="modal">
+    <h3 id="wa-title">📲 مراسلة ولي الأمر</h3>
+    <div id="wa-opts"></div>
+    <div class="modal-footer"><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-wa')">إغلاق</button></div>
   </div>
 </div>
 
@@ -793,7 +852,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 function pendingDirty(){const m=newDirty();mergeDirty(m,dirty);if(inflight)mergeDirty(m,inflight);return m;}
@@ -1030,7 +1089,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','motto','classes','schedule','dirPhone','examClosed','timetable'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1299,6 +1358,7 @@ function refreshAll(){
   mkAllCtabs();
   renderStuTable();renderGrades();renderRanking();renderStaff();renderSchedule();renderAtt();
   if(isAdmin)renderSAtt();
+  renderTT();if(isAdmin)renderStats();
   fillPrStu();updateStats();updateHdr();
   checkBackupReminder();
 }
@@ -1361,6 +1421,7 @@ function mkAllCtabs(){
   mk('rk-ctabs', i=>{curRkC=i;renderRanking();},curRkC);
   mk('pr-ctabs', i=>{curPrC=i;fillPrStu();},curPrC);
   mk('att-ctabs',i=>{curAC=i;renderAtt();},curAC);
+  mk('tt-ctabs',i=>{ttC=i;renderTT();},ttC);
 }
 function mk(cid,cb,active){
   const el=document.getElementById(cid);
@@ -1386,12 +1447,17 @@ function openModal(id){
         document.getElementById('m-stunni').value=s.nni||'';
         document.getElementById('m-namefr').value=s.nameFr||'';
         document.getElementById('m-gender').value=s.gender||'ذكر';
+        document.getElementById('m-bdate').value=s.bdate||'';
+        document.getElementById('m-bplace').value=s.bplace||'';
+        document.getElementById('m-parent').value=s.parent||'';
+        document.getElementById('m-phone').value=s.phone||'';
       }
     }else{
       document.getElementById('m-name').value='';
       document.getElementById('m-schoolnum').value='';
       document.getElementById('m-stunni').value='';
       document.getElementById('m-namefr').value='';
+      ['m-bdate','m-bplace','m-parent','m-phone'].forEach(k=>{document.getElementById(k).value='';});
       document.getElementById('m-added').textContent='';
       fillNextCall();
       setTimeout(()=>document.getElementById('m-name').focus(),150);
@@ -1628,6 +1694,8 @@ function saveStu(){
     nni:document.getElementById('m-stunni').value.trim(),
     nameFr:document.getElementById('m-namefr').value.trim(),
     gender:document.getElementById('m-gender').value,
+    bdate:document.getElementById('m-bdate').value,bplace:document.getElementById('m-bplace').value.trim(),
+    parent:document.getElementById('m-parent').value.trim(),phone:document.getElementById('m-phone').value.trim(),
     classIdx:ci
   };
   const wasEdit=!!editingStu;
@@ -1650,6 +1718,7 @@ function saveStu(){
   document.getElementById('m-schoolnum').value='';
   document.getElementById('m-stunni').value='';
   document.getElementById('m-namefr').value='';
+  ['m-bdate','m-bplace','m-parent','m-phone'].forEach(k=>{document.getElementById(k).value='';});
   fillNextCall();
   document.getElementById('m-name').focus();
 }
@@ -1768,18 +1837,27 @@ function deleteStu(id){
 }
 function getStuByClass(ci){return (S.students||[]).filter(s=>s.classIdx===ci).sort((a,b)=>parseInt(a.callNum||0)-parseInt(b.callNum||0));}
 function genderCounts(list){const f=list.filter(x=>x.gender==='أنثى').length;return {m:list.length-f,f,t:list.length};}
-function renderStuTable(){
-  const list=getStuByClass(curSC);
-  const gc=genderCounts(list),scEl=document.getElementById('stu-count');
-  if(scEl)scEl.innerHTML=`<span class="badge bp">ذكور ${gc.m}</span> <span class="badge" style="background:#fce7f3;color:#9d174d">إناث ${gc.f}</span> <span class="badge" style="background:#e5e7eb;color:#374151">المجموع ${gc.t}</span>`;
-  const tb=document.getElementById('stu-tbody');
-  if(!list.length){tb.innerHTML=`<tr><td colspan="7" class="empty">لا يوجد طلاب</td></tr>`;return;}
-  tb.innerHTML=list.map(s=>`<tr>
-    <td>${esc(s.callNum||'—')}</td><td class="r">${esc(s.name)}</td>
+function stuRow(s,showCls){
+  return `<tr>
+    <td>${esc(s.callNum||'—')}</td><td class="r">${esc(s.name)}${showCls?`<div class="att-sub">${esc(S.classes[s.classIdx]||'')}</div>`:''}</td>
     <td>${esc(s.schoolNum||'—')}</td><td>${esc(s.nni||'—')}</td><td>${esc(s.gender)}</td>
-    <td>${canEdit(s.classIdx)?`<button class="btn btn-blue btn-sm" onclick="editStu(${s.id})">✏️</button>`:'—'}</td>
+    <td style="white-space:nowrap">${canEdit(s.classIdx)?`<button class="btn btn-blue btn-sm" onclick="editStu(${s.id})">✏️</button>`:'—'}${(canEdit(s.classIdx)&&s.phone)?` <button class="btn btn-sm" style="background:#dcfce7" title="مراسلة ولي الأمر" onclick="waParent(${s.id})">📲</button>`:''}${isAdmin&&!viewingYear?` <button class="btn btn-sm" style="background:#fef3c7" title="شهادة مدرسية" onclick="openCert(${s.id})">📄</button>`:''}</td>
     <td class="admin-only"><button class="btn btn-red btn-sm" onclick="deleteStu(${s.id})">🗑️</button></td>
-  </tr>`).join('');
+  </tr>`;
+}
+function renderStuTable(){
+  const qEl=document.getElementById('stu-q'),q=nrmName(qEl?qEl.value:'');
+  const searching=q.length>0;
+  let list;
+  if(searching){
+    const dq=q.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    list=(S.students||[]).filter(s=>[s.name,s.nameFr,s.schoolNum,s.nni].some(v=>v&&nrmName(v).includes(dq))).sort((a,b)=>a.classIdx-b.classIdx||parseInt(a.callNum||0)-parseInt(b.callNum||0));
+  }else list=getStuByClass(curSC);
+  const gc=genderCounts(list),scEl=document.getElementById('stu-count');
+  if(scEl)scEl.innerHTML=(searching?`<span class="badge" style="background:#e0f2fe;color:#075985">نتائج البحث: ${list.length}</span> `:'')+`<span class="badge bp">ذكور ${gc.m}</span> <span class="badge" style="background:#fce7f3;color:#9d174d">إناث ${gc.f}</span> <span class="badge" style="background:#e5e7eb;color:#374151">المجموع ${gc.t}</span>`;
+  const tb=document.getElementById('stu-tbody');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="7" class="empty">${searching?'لا توجد نتائج':'لا يوجد طلاب'}</td></tr>`;return;}
+  tb.innerHTML=list.map(s=>stuRow(s,searching)).join('');
 }
 
 // ============ GRADES ============
@@ -2002,6 +2080,19 @@ const BUL_CSS=`
 .bul.kp table.bul-cls td.r.w{white-space:normal;line-height:1.2;padding:2px 5px 2px 1px}
 .bul.kp .bul-exam{margin:6px 0 4px}.bul.kp .bul-banner{margin-bottom:6px;padding:4px 0;font-size:19px}.bul.kp .bul-info{margin-bottom:5px}
 @media print{.bul.bulc.kp{height:272mm;overflow:hidden;margin:0;padding:2mm 2mm 11mm;border-width:4px;break-after:page;page-break-after:always}.bul.bulc.kp.kl{height:186mm}.bul.bulc.kp:last-child{break-after:auto;page-break-after:auto}.bul.kp table.bul-cls td{padding:0 1px}.bul.kp table.bul-cls thead tr{height:150px}.bul.kp table.bul-cls td.r{padding:0 5px 0 1px}}
+.dcp{break-after:page;page-break-after:always}.dcp:last-child{break-after:auto;page-break-after:auto}
+.bul.dc{max-width:none;padding-bottom:14px}
+.bul.dc table{table-layout:auto;margin-bottom:8px}
+.bul.dc th,.bul.dc td{border:1.6px solid #000;padding:5px 3px;font-size:13px;font-weight:800;text-align:center}
+.bul.dc td.r,.bul.dc th.r{text-align:right}
+.bul.dc thead{display:table-header-group}.bul.dc tr{break-inside:avoid;page-break-inside:avoid}
+.bul.dc .st-h{margin:12px 0 6px;font-size:15px;font-weight:800}
+.bul.dc table.atts{table-layout:fixed}.bul.dc table.atts th,.bul.dc table.atts td{font-size:11px;padding:6px 1px;height:26px}
+.bul.dc table.gs th{font-size:12px}
+.bul.dc table.gs td{height:34px;font-size:12px}.bul.dc table.gs td.r{white-space:nowrap}
+.bul.dc table.ttp td,.bul.dc table.ttp th{font-size:15px}
+.bul.dc .bul-banner{width:60%}
+.dc-p{font-size:18px;line-height:2.3;font-weight:700}
 `;
 (function(){try{if(document.head&&document.createElement){const st=document.createElement('style');st.textContent=BUL_CSS;document.head.appendChild(st);}}catch(e){}})();
 
@@ -2086,6 +2177,7 @@ function hasGr(id,ex){
   return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);
 }
 function buildPrint(){
+  if(docMode)return docMode.html;
   return prType==='class'?buildKashf(curPrC,curPrEx):buildBulletins(curPrC,curPrEx,$('pr-stu').value);
 }
 function buildBulletins(ci,exam,which){
@@ -2174,7 +2266,7 @@ function buildBulletin(stu,ci,exam,rank,pgend){
 // ============ KASHF - الكشف الرسمي العمودي ============
 function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderResSel();}
 
-function bulHeader(ci,examTitle){
+function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
       <div class="bul-side">
         <div>الجمهورية الإسلامية الموريتانية</div>
@@ -2187,11 +2279,11 @@ function bulHeader(ci,examTitle){
         <div>شرف – إخاء – عدل</div>
         <div>العام الدراسي: ${esc(S.year||'———')}</div>
         <div>المدرسة: ${esc(S.school||'———')}</div>
-        <div>القسم: ${esc(S.classes[ci])}</div>
+        ${(ci===null||ci===undefined)?'':`<div>القسم: ${esc(S.classes[ci])}</div>`}
       </div>
     </div>
     <div class="bul-exam">${examTitle}</div>
-    <div class="bul-banner">كشف الدرجات</div>`;
+    <div class="bul-banner">${ttl===undefined?'كشف الدرجات':esc(ttl)}</div>`;
 }
 
 const KP_R1=21,KP_R2=35,KPL_R1=10,KPL_R2=23;   // سعة الصفحة الأولى (مع الرأسية) وبقية الصفحات، بوحدة صف واحد
@@ -2273,7 +2365,7 @@ function buildKashf(ci,exam){
   return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
-function pageStyleCss(){return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:8mm 8mm 12mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:8mm 10mm!important;box-sizing:border-box}}';}
+function pageStyleCss(){if(docMode)return '@page{size:A4 '+(docMode.land?'landscape':'portrait')+';margin:8mm}@media print{body{padding:0!important}}';return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:8mm 8mm 12mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:8mm 10mm!important;box-sizing:border-box}}';}
 function setPageStyle(){
   let st=document.getElementById('pg-style');
   if(!st){st=document.createElement('style');st.id='pg-style';document.head.appendChild(st);}
@@ -2285,13 +2377,17 @@ function openKashf(){
   document.getElementById('print-overlay').style.display='block';
   window.scrollTo(0,0);
 }
-function closeKashf(){document.getElementById('print-overlay').style.display='none';}
+function closeKashf(){
+  document.getElementById('print-overlay').style.display='none';
+  if(docMode){docMode=null;const t=document.querySelector('#print-overlay .po-title');if(t)t.textContent='📄 كشف الدرجات الرسمي';}
+}
 
 function downloadHTML(){
   const body=buildPrint();
+  const dnm=docMode?docMode.title.replace(/\s+/g,'_'):'';
   const examLbl=curPrEx===1?'الاول':curPrEx===2?'الثاني':curPrEx===3?'الاخير':'المعدل_السنوي';
   const cls=S.classes[curPrC].replace(/ /g,'_');
-  const doc=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كشف ${esc(S.classes[curPrC])}</title><style>
+  const doc=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(docMode?docMode.title:'كشف '+S.classes[curPrC])}</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap');
 body{font-family:'Tajawal',sans-serif;margin:0;padding:10px;background:#f3f4f6}
 .tb{max-width:560px;margin:0 auto 10px;text-align:center}
@@ -2304,7 +2400,7 @@ ${pageStyleCss()}
   const blob=new Blob([doc],{type:'text/html;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download=`كشف_${cls}_${examLbl}.html`;
+  a.download=docMode?dnm+'.html':`كشف_${cls}_${examLbl}.html`;
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
 }
@@ -2627,7 +2723,7 @@ setInterval(()=>{if(document.visibilityState==='visible')refreshToday(false);},6
 
 
 // ============ القائمة الرئيسية ============
-const MENU_PAGES=['setup','staff','schedule','satt','years'];
+const MENU_PAGES=['setup','staff','schedule','satt','years','stats','timetable'];
 function toggleMenu(force){
   const m=document.getElementById('dash-menu');
   const open=force===undefined?m.style.display==='none':force;
@@ -3100,7 +3196,7 @@ function renderAtt(){
   document.getElementById('att-send-wrap').style.display=(canEdit(ci)&&taken)?'':'none';
   wrap.innerHTML=stus.map(s=>{
     const cur=nv(day[s.id]);const t=attTotals(ci,s.id);
-    return `<div class="att-row"><div class="att-name"><b>${esc(s.callNum||'—')}</b> ${esc(s.name)}<div class="att-sub">مجموع الغياب: ${t.a}</div></div>
+    return `<div class="att-row"><div class="att-name"><b>${esc(s.callNum||'—')}</b> ${esc(s.name)}<div class="att-sub">مجموع الغياب: ${t.a}${(cur==='a'&&s.phone&&canEdit(ci))?` <button type="button" class="btn btn-sm" style="background:#dcfce7;padding:2px 8px;margin-inline-start:6px" onclick="waGo(${s.id},'abs','${date}')">📲 أبلغ الولي</button>`:''}</div></div>
       <div class="att-btns">${ATT.map(o=>`<button class="att-b ${o.c} ${cur===o.k?'on':''}" ${edit?'':'disabled'} onclick="setAtt(${ci},'${date}',${s.id},'${o.k}')">${o.k==='a'?wAbs(s):(o.k===''?wPres(s):o.t)}</button>`).join('')}</div></div>`;
   }).join('')||'<div class="empty">لا يوجد طلاب في هذا القسم</div>';
 }
@@ -3208,7 +3304,249 @@ function showPage(name,el){
     if(name==='att')renderAtt();
     if(name==='satt')renderSAtt();
     if(name==='years')renderYears();
+    if(name==='stats')renderStats();
+    if(name==='timetable')renderTT();
   },50);
+}
+
+// ============ وثائق وأدوات إضافية: متابعة، إحصائية، جدول حصص، قوائم، شهادة، ولي الأمر ============
+let docMode=null;
+function openDoc(title,html,land){
+  docMode={title:title,html:html,land:!!land};
+  setPageStyle();
+  const t=document.querySelector('#print-overlay .po-title');if(t)t.textContent='📄 '+title;
+  document.getElementById('kashf-content').innerHTML=html;
+  document.getElementById('print-overlay').style.display='block';
+  window.scrollTo(0,0);
+}
+function dcHead(ci,title,sub){return bulHeader(ci,sub||'',title);}
+function dcSign(){
+  const dir=(S.staff||[]).find(isDirRec);
+  return '<div class="bul-sign"><div></div><div style="text-align:center">مدير المدرسة'+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>';
+}
+function dcPage(inner){return '<div class="bul bulc dc dcp">'+inner+'</div>';}
+const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function monthLbl(m){const p=String(m||'').split('-');return p.length===2?(MONTHS_AR[parseInt(p[1])-1]||p[1])+' '+p[0]:String(m||'');}
+function fmtDay(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(d||'');}
+function avgOf(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}
+function pc(n,d){return d?(Math.round(n*1000/d)/10)+'%':'—';}
+
+// ---------- 1) متابعة إدخال الدرجات + 2) إحصائية المدرسة ----------
+let stMode='prog',stEx=1,stMonth='';
+function stSet(m,el){stMode=m;document.querySelectorAll('#st-modes .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderStats();}
+function stExSet(n,el){stEx=n;document.querySelectorAll('#st-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderStats();}
+function stMonthSet(v){if(v){stMonth=v;renderStats();}}
+function classTeachers(ci){return (S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).includes(ci)).map(x=>x.name);}
+function hasVal(id,ex,name){const v=(((S.grades||{})[id]||{})[ex]||{})[name];return v!==undefined&&v!==''&&v!==null;}
+function progData(ex){
+  return S.classes.map((c,ci)=>{
+    const stus=getStuByClass(ci);if(!stus.length)return null;
+    const abs=stus.filter(s=>isExAbs(s.id,ex)).length,exp=stus.length-abs;
+    const subs={};
+    getSubs(ci).forEach(sb=>{subs[sb.name]={done:stus.filter(s=>!isExAbs(s.id,ex)&&hasVal(s.id,ex,sb.name)).length,exp:exp};});
+    const resDone=stus.filter(s=>!isExAbs(s.id,ex)&&getRes(s.id,ex)).length;
+    const names=Object.keys(subs),tot=names.reduce((a,k)=>a+subs[k].done,0),max=exp*names.length;
+    return {ci:ci,name:c,n:stus.length,abs:abs,exp:exp,subs:subs,resDone:resDone,pct:max?Math.round(tot*100/max):0,teachers:classTeachers(ci)};
+  }).filter(Boolean);
+}
+function progCell(done,exp){
+  if(!exp)return '<td>—</td>';
+  const bg=done>=exp?'#dcfce7':(done===0?'#fee2e2':'#fef3c7');
+  return '<td style="background:'+bg+';font-weight:800">'+done+'/'+exp+'</td>';
+}
+function progHtml(ex){
+  const rows=progData(ex);
+  if(!rows.length)return '<div class="empty">لا يوجد تلاميذ</div>';
+  const full=rows.filter(r=>r.pct>=100&&(!r.exp||r.resDone>=r.exp)).length;
+  let h='<div class="stu-count"><span class="badge bp">أقسام مكتملة '+full+' من '+rows.length+'</span>'+(examIsClosed(ex)?' <span class="badge" style="background:#e5e7eb;color:#374151">🔒 الامتحان مغلق</span>':'')+'</div>';
+  h+='<div class="tbl-wrap"><table><thead><tr><th class="r">القسم</th>'+SUBS.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'<th>النتيجة</th><th>الإنجاز</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+='<tr><td class="r"><b>'+esc(r.name)+'</b><div class="att-sub">'+r.n+' تلميذ'+(r.abs?' — لم يجلس '+r.abs:'')+'</div>'+(r.teachers.length?'<div class="att-sub" style="max-width:120px">👤 '+esc(r.teachers.join('، '))+'</div>':'')+'</td>';
+    SUBS.forEach(s=>{const x=r.subs[s.name];h+=x?progCell(x.done,x.exp):'<td style="color:#bbb">·</td>';});
+    h+=progCell(r.resDone,r.exp)+'<td style="font-weight:800">'+r.pct+'%</td></tr>';
+  });
+  return h+'</tbody></table></div><div style="font-size:11px;color:#666;margin-top:6px">الخانة تعرض «عدد من دُوِّنت درجته / عدد من جلس للامتحان». الأخضر مكتمل، الأصفر ناقص، الأحمر لم يبدأ.</div>';
+}
+function monthAtt(ci,stus,month){
+  const days=(S.att||{})[ci]||{};let d=0,a=0;
+  Object.keys(days).forEach(dt=>{if(String(dt).slice(0,7)!==month||!days[dt]._)return;d++;stus.forEach(s=>{if(nv(days[dt][s.id])==='a')a++;});});
+  return {days:d,abs:a,den:d*stus.length};
+}
+function statData(ex,month){
+  return S.classes.map((c,ci)=>{
+    const stus=getStuByClass(ci);if(!stus.length)return null;
+    const gc=genderCounts(stus),sat=stus.filter(s=>!isExAbs(s.id,ex)&&hasGr(s.id,ex));
+    const cnt={p:0,w:0,f:0,none:0};
+    sat.forEach(s=>{const r=getRes(s.id,ex);if(cnt[r]!==undefined)cnt[r]++;else cnt.none++;});
+    const avg=avgOf(sat.map(s=>parseFloat(calcAvg(s.id,ex,ci))));
+    const sub={};
+    getSubs(ci).forEach(sb=>{
+      const vs=sat.map(s=>parseFloat((((S.grades||{})[s.id]||{})[ex]||{})[sb.name])).filter(v=>!isNaN(v));
+      const m=avgOf(vs);sub[sb.name]=m===null?null:m/sb.coeff[ci]*20;
+    });
+    return {ci:ci,name:c,m:gc.m,f:gc.f,t:gc.t,sat:sat.length,absEx:stus.filter(s=>isExAbs(s.id,ex)).length,p:cnt.p,w:cnt.w,fl:cnt.f,none:cnt.none,avg:avg,sub:sub,att:monthAtt(ci,stus,month)};
+  }).filter(Boolean);
+}
+function statHtml(ex,month){
+  const rows=statData(ex,month);
+  if(!rows.length)return '<div class="empty">لا يوجد تلاميذ</div>';
+  const T=rows.reduce((o,r)=>{['m','f','t','sat','absEx','p','w','fl','none'].forEach(k=>{o[k]=(o[k]||0)+r[k];});o.ad=(o.ad||0)+r.att.abs;o.den=(o.den||0)+r.att.den;return o;},{});
+  const allAvg=avgOf(rows.filter(r=>r.avg!==null).map(r=>r.avg));
+  let h='<h4 class="st-h">1) التسجيل والنتائج — '+(ex===3?'الامتحان الثالث':ex===2?'الامتحان الثاني':'الامتحان الأول')+'</h4>';
+  h+='<table><thead><tr><th class="r">القسم</th><th>ذكور</th><th>إناث</th><th>المجموع</th><th>جلسوا</th><th>ناجح</th><th>مزيد من العمل</th><th>راسب</th><th>بلا نتيجة</th><th>نسبة النجاح</th><th>معدل القسم</th></tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr><td class="r"><b>'+esc(r.name)+'</b></td><td>'+r.m+'</td><td>'+r.f+'</td><td>'+r.t+'</td><td>'+r.sat+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.fl+'</td><td>'+r.none+'</td><td>'+pc(r.p,r.sat)+'</td><td>'+(r.avg===null?'—':r.avg.toFixed(2))+'</td></tr>';});
+  h+='<tr style="background:#f3f4f6;font-weight:800"><td class="r">المدرسة</td><td>'+T.m+'</td><td>'+T.f+'</td><td>'+T.t+'</td><td>'+T.sat+'</td><td>'+T.p+'</td><td>'+T.w+'</td><td>'+T.fl+'</td><td>'+T.none+'</td><td>'+pc(T.p,T.sat)+'</td><td>'+(allAvg===null?'—':allAvg.toFixed(2))+'</td></tr></tbody></table>';
+  h+='<h4 class="st-h">2) الحضور — '+esc(monthLbl(month))+'</h4>';
+  h+='<table><thead><tr><th class="r">القسم</th><th>أيام مسجّلة</th><th>مجموع الغياب (تلميذ/يوم)</th><th>نسبة الحضور</th></tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr><td class="r"><b>'+esc(r.name)+'</b></td><td>'+r.att.days+'</td><td>'+r.att.abs+'</td><td>'+(r.att.den?pc(r.att.den-r.att.abs,r.att.den):'—')+'</td></tr>';});
+  h+='<tr style="background:#f3f4f6;font-weight:800"><td class="r">المدرسة</td><td>—</td><td>'+T.ad+'</td><td>'+(T.den?pc(T.den-T.ad,T.den):'—')+'</td></tr></tbody></table>';
+  h+='<h4 class="st-h">3) معدلات المواد (من 20)</h4><table><thead><tr><th class="r">القسم</th>'+SUBS.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr><td class="r"><b>'+esc(r.name)+'</b></td>'+SUBS.map(s=>{const v=r.sub[s.name];return '<td>'+(v===undefined?'·':(v===null?'—':v.toFixed(2)))+'</td>';}).join('')+'</tr>';});
+  return h+'</tbody></table>';
+}
+function renderStats(){
+  const body=document.getElementById('st-body');if(!body)return;
+  if(!stMonth)stMonth=todayISO().slice(0,7);
+  const mi=document.getElementById('st-month');if(mi&&mi.value!==stMonth)mi.value=stMonth;
+  document.getElementById('st-month-wrap').style.display=stMode==='stat'?'':'none';
+  document.getElementById('st-print').style.display=stMode==='stat'?'':'none';
+  body.innerHTML=stMode==='prog'?progHtml(stEx):'<div class="tbl-wrap st-tbl">'+statHtml(stEx,stMonth)+'</div>';
+}
+function printStats(){
+  const exn=stEx===3?'الامتحان الثالث':stEx===2?'الامتحان الثاني':'الامتحان الأول';
+  openDoc('إحصائية '+monthLbl(stMonth),dcPage(dcHead(null,'إحصائية المدرسة','الشهر: '+monthLbl(stMonth)+' — النتائج: '+exn)+statHtml(stEx,stMonth)+dcSign()),true);
+}
+
+// ---------- جدول الحصص الأسبوعي ----------
+let ttC=0;const TT_P=6;
+function ttOpts(ci){return getSubs(ci).map(s=>s.name).concat(['فسحة','نشاط']);}
+function renderTT(){
+  const wrap=document.getElementById('tt-wrap');if(!wrap)return;
+  const ci=ttC,days=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]).slice().sort((a,b)=>a-b),edit=isAdmin&&!viewingYear;
+  const t=((S.timetable||{})[ci])||{},opts=ttOpts(ci);
+  let h='<div class="tbl-wrap"><table class="tt"><thead><tr><th>الحصة</th>'+days.map(d=>'<th>'+DAYS[d]+'</th>').join('')+'</tr></thead><tbody>';
+  for(let p=0;p<TT_P;p++){
+    h+='<tr><td><b>'+(p+1)+'</b></td>'+days.map(d=>{
+      const v=(t[d]||[])[p]||'';
+      return edit?'<td><select onchange="ttSet('+ci+','+d+','+p+',this.value)"><option value=""></option>'+opts.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></td>':'<td>'+(v?esc(v):'—')+'</td>';
+    }).join('')+'</tr>';
+  }
+  h+='</tbody></table></div>';
+  const cnt={};days.forEach(d=>(t[d]||[]).forEach(v=>{if(v)cnt[v]=(cnt[v]||0)+1;}));
+  const ks=Object.keys(cnt);
+  h+='<div class="stu-count" style="margin-top:8px">'+(ks.length?ks.map(k=>'<span class="badge bp">'+esc(k)+': '+cnt[k]+'</span>').join(' '):'<span style="font-size:12px;color:#666">'+(edit?'اختر المادة في كل خانة، ويُحفظ الجدول تلقائيًا.':'لم يُضبط جدول هذا القسم بعد.')+'</span>')+'</div>';
+  document.getElementById('tt-tools').style.display=edit?'':'none';
+  wrap.innerHTML=h;
+}
+function ttSet(ci,d,p,v){
+  if(!isAdmin||viewingYear)return;
+  if(!S.timetable)S.timetable={};
+  const t=S.timetable[ci]||(S.timetable[ci]={});
+  const a=t[d]||(t[d]=Array(TT_P).fill(''));
+  a[p]=v;sv();renderTT();
+}
+function ttClear(){
+  if(!isAdmin||viewingYear)return;
+  if(!confirm('مسح جدول حصص «'+S.classes[ttC]+'» كاملًا؟'))return;
+  if(S.timetable)delete S.timetable[ttC];
+  sv();renderTT();
+}
+function ttHtml(ci){
+  const days=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]).slice().sort((a,b)=>a-b),t=((S.timetable||{})[ci])||{};
+  let h='<table class="ttp"><thead><tr><th style="width:9%">الحصة</th>'+days.map(d=>'<th>'+DAYS[d]+'</th>').join('')+'</tr></thead><tbody>';
+  for(let p=0;p<TT_P;p++)h+='<tr style="height:44px"><td><b>'+(p+1)+'</b></td>'+days.map(d=>'<td>'+esc((t[d]||[])[p]||'')+'</td>').join('')+'</tr>';
+  return h+'</tbody></table>';
+}
+function printTT(){openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','')+ttHtml(ttC)+dcSign()),true);}
+
+// ---------- قوائم وأوراق فارغة ----------
+function rowsPad(n){return Math.max(n+3,12);}
+function listHtml(ci){
+  const st=getStuByClass(ci);let h='<table><thead><tr><th style="width:8%">الرقم</th><th class="r">الاسم الكامل</th><th style="width:9%">الجنس</th><th style="width:16%">الرقم المدرسي</th><th style="width:15%">تاريخ الازدياد</th><th style="width:22%">ولي الأمر / الهاتف</th></tr></thead><tbody>';
+  st.forEach(s=>{h+='<tr><td>'+esc(s.callNum||'')+'</td><td class="r">'+esc(s.name)+'</td><td>'+esc(s.gender||'')+'</td><td>'+esc(s.schoolNum||'')+'</td><td>'+esc(s.bdate?fmtDay(s.bdate):'')+'</td><td>'+esc([s.parent,s.phone].filter(Boolean).join(' — '))+'</td></tr>';});
+  return h+'</tbody></table>';
+}
+function attSheetHtml(ci,month){
+  const wd=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]),parts=String(month).split('-'),y=parseInt(parts[0]),m=parseInt(parts[1]);
+  const last=new Date(y,m,0).getDate(),cols=[];
+  for(let d=1;d<=last;d++){if(wd.includes(new Date(y,m-1,d).getDay()))cols.push(d);}
+  const st=getStuByClass(ci),n=Math.max(st.length+2,10);
+  let h='<table class="atts"><thead><tr><th style="width:4%">الرقم</th><th class="r" style="width:20%">الاسم</th>'+cols.map(d=>'<th>'+d+'</th>').join('')+'<th style="width:5%">مج</th></tr></thead><tbody>';
+  for(let i=0;i<n;i++){const s=st[i];h+='<tr><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+cols.map(()=>'<td></td>').join('')+'<td></td></tr>';}
+  return h+'</tbody></table><div style="font-size:11px;margin-top:6px">رمز الغياب: ✗ &nbsp; — الأيام المعروضة هي أيام الدوام فقط.</div>';
+}
+function gradeSheetHtml(ci){
+  const subs=getSubs(ci),st=getStuByClass(ci),n=rowsPad(st.length);
+  let h='<table class="gs"><thead><tr><th style="width:4%">الرقم</th><th class="r">الاسم الكامل</th>'+subs.map(s=>'<th>'+esc(s.name)+'<br><small>('+s.coeff[ci]+')</small></th>').join('')+'<th style="width:7%">المجموع</th><th style="width:12%">ملاحظات</th></tr></thead><tbody>';
+  for(let i=0;i<n;i++){const s=st[i];h+='<tr style="height:34px"><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+subs.map(()=>'<td></td>').join('')+'<td></td><td></td></tr>';}
+  return h+'</tbody></table>';
+}
+function printList(){
+  const kind=document.getElementById('ls-kind').value,ci=curPrC;
+  if(!getStuByClass(ci).length&&kind!=='att'){showToast('⚠️ لا يوجد تلاميذ في هذا القسم');return;}
+  if(kind==='list')openDoc('قائمة '+S.classes[ci],dcPage(dcHead(ci,'قائمة تلاميذ القسم','')+listHtml(ci)+dcSign()),false);
+  else if(kind==='att'){
+    const mo=document.getElementById('ls-month').value||todayISO().slice(0,7);
+    openDoc('ورقة الحضور '+monthLbl(mo),dcPage(dcHead(ci,'ورقة الحضور الشهرية','الشهر: '+monthLbl(mo))+attSheetHtml(ci,mo)+dcSign()),true);
+  }else{
+    const ex=parseInt(document.getElementById('ls-ex').value)||1;
+    openDoc('ورقة درجات '+S.classes[ci],dcPage(dcHead(ci,'ورقة تدوين الدرجات','الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول'))+gradeSheetHtml(ci)+dcSign()),true);
+  }
+}
+
+// ---------- الشهادة المدرسية ----------
+function certHtml(s){
+  const f=isF(s),dir=(S.staff||[]).find(isDirRec),dots='……………………';
+  const bd=s.bdate?fmtDay(s.bdate):dots,bp=s.bplace||dots;
+  const today=fmtDay(todayISO());
+  return dcPage(dcHead(s.classIdx,'شهادة مدرسية','')
+    +'<div class="dc-p" style="margin-top:18px">'
+    +'يشهد مدير مدرسة «'+esc(S.school||'—')+'» بأن '+(f?'التلميذة':'التلميذ')+': <b>'+esc(s.name)+'</b><br>'
+    +(f?'المولودة':'المولود')+' بتاريخ: <b>'+esc(bd)+'</b> &nbsp; بـ: <b>'+esc(bp)+'</b><br>'
+    +'الرقم المدرسي: <b>'+esc(s.schoolNum||dots)+'</b><br>'
+    +(f?'مسجّلة':'مسجّل')+' بهذه المدرسة في «'+esc(S.classes[s.classIdx])+'» خلال السنة الدراسية <b>'+esc(S.year||dots)+'</b>، '+(f?'وهي تتابع':'وهو يتابع')+' دراسته'+(f?'ا':'')+' بها.<br><br>'
+    +'سُلّمت هذه الشهادة '+(f?'لوليّ أمرها':'لوليّ أمره')+' بناءً على طلبه، لتُستعمل في حدود ما يسمح به القانون.'
+    +'</div>'
+    +'<div style="display:flex;justify-content:space-between;margin-top:34px;font-weight:800;font-size:15px"><div>حُرّر بتاريخ: '+today+'</div><div style="text-align:center">مدير المدرسة'+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>'
+    +'<div style="height:140px"></div>');
+}
+function openCert(id){
+  const s=(S.students||[]).find(x=>x.id===id);if(!s)return;
+  if(!isAdmin){showToast('⚠️ الشهادة يصدرها المدير أو المشرف');return;}
+  openDoc('شهادة مدرسية — '+s.name,certHtml(s),false);
+}
+
+// ---------- مراسلة ولي الأمر عبر واتساب ----------
+function parentUrl(phone,text){
+  let p=String(phone||'').replace(/\D/g,'').replace(/^00/,'');if(p.length===8)p='222'+p;
+  return 'https://wa.me/'+p+'?text='+encodeURIComponent(text);
+}
+function rankIn(s,ex){
+  const all=getStuByClass(s.classIdx),v=x=>parseFloat(calcAvg(x.id,ex,s.classIdx)),me=v(s);
+  return {r:1+all.filter(o=>v(o)>me).length,n:all.filter(o=>!isExAbs(o.id,ex)&&hasGr(o.id,ex)).length};
+}
+function waMsg(s,k,date){
+  const f=isF(s),sc=S.school||'المدرسة';
+  if(k==='abs')return 'السلام عليكم ورحمة الله،\nنُعلمكم بأن '+(f?'ابنتكم ':'ابنكم ')+s.name+(f?' غابت ':' غاب ')+'يوم '+fmtDay(date)+' عن مدرسة '+sc+'.\nنرجو الاطمئنان على '+(f?'حالتها':'حالته')+' وإبلاغ الإدارة بسبب الغياب.\nشكرًا لتعاونكم.';
+  const ex=parseInt(k.slice(3)),rk=rankIn(s,ex),res=getRes(s.id,ex);
+  return 'السلام عليكم ورحمة الله،\nنتيجة '+(f?'التلميذة ':'التلميذ ')+s.name+' في الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول')+' بمدرسة '+sc+':\n'
+    +'▪️ المعدل: '+calcAvg(s.id,ex,s.classIdx)+' من 20\n▪️ الترتيب: '+rk.r+' من '+rk.n+'\n'+(res?'▪️ النتيجة: '+resL(res,s)+'\n':'')+'شكرًا لتعاونكم.';
+}
+function waParent(id){
+  const s=(S.students||[]).find(x=>x.id===id);if(!s)return;
+  if(!canEdit(s.classIdx)){showToast('⚠️ هذا التلميذ ليس في قسمك');return;}
+  if(!s.phone){showToast('⚠️ لا يوجد رقم لولي الأمر — أضفه من زر ✏️');return;}
+  const today=todayISO(),absT=nv(dayAtt(s.classIdx,today)[s.id])==='a';
+  let h='<button class="btn btn-full" style="background:#fee2e2;color:#991b1b" '+(absT?'':'disabled')+' onclick="waGo('+id+',\'abs\')">❌ إبلاغ بغياب اليوم'+(absT?'':' (لم يُسجَّل غيابه اليوم)')+'</button>';
+  [1,2,3].forEach(ex=>{if(!isExAbs(s.id,ex)&&hasGr(s.id,ex))h+='<button class="btn btn-full" style="background:#dcfce7;color:#166534" onclick="waGo('+id+',\'ex'+ex+'\')">📊 نتيجة الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول')+'</button>';});
+  document.getElementById('wa-title').textContent='📲 مراسلة ولي أمر '+s.name;
+  document.getElementById('wa-opts').innerHTML=h;
+  openModal('modal-wa');
+}
+function waGo(id,k,date){
+  const s=(S.students||[]).find(x=>x.id===id);if(!s||!s.phone)return;
+  window.open(parentUrl(s.phone,waMsg(s,k,date||todayISO())),'_blank');
+  closeModal('modal-wa');
 }
 
 let toastTimer=null;
