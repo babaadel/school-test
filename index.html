@@ -531,7 +531,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card" style="margin-top:10px">
     <div class="shdr"><div class="sh-t">📑 قوائم وأوراق للطباعة</div></div>
     <div style="font-size:12px;color:#666;margin-bottom:8px">للقسم المختار في التبويبات أعلاه.</div>
-    <div class="fr"><div class="fg"><label>الورقة</label><select id="ls-kind"><option value="list">📋 قائمة تلاميذ القسم</option><option value="att">📆 ورقة الحضور الشهرية (فارغة)</option><option value="grade">✏️ ورقة تدوين الدرجات (فارغة)</option></select></div></div>
+    <div class="fr"><div class="fg"><label>الورقة</label><select id="ls-kind"><option value="list">📋 قائمة تلاميذ القسم</option><option value="att">📆 ورقة الحضور الشهرية (بغيابات الشهر المسجّلة)</option><option value="att0">📆 ورقة الحضور الشهرية فارغة</option><option value="grade">✏️ ورقة تدوين الدرجات (فارغة)</option></select></div></div>
     <div class="fr"><div class="fg"><label>الشهر (للحضور)</label><input type="month" id="ls-month"></div><div class="fg"><label>الامتحان (للدرجات)</label><select id="ls-ex"><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option></select></div></div>
     <button class="btn btn-gold btn-full" onclick="printList()">👁️ معاينة وطباعة</button>
   </div>
@@ -2259,7 +2259,7 @@ const BUL_CSS=`
 .bul.dc td.r,.bul.dc th.r{text-align:right}
 .bul.dc thead{display:table-header-group}.bul.dc tr{break-inside:avoid;page-break-inside:avoid}
 .bul.dc .st-h{margin:12px 0 6px;font-size:15px;font-weight:800}
-.bul.dc table.atts{table-layout:fixed}.bul.dc table.atts th,.bul.dc table.atts td{font-size:11px;padding:6px 1px;height:26px}
+.bul.dc table.atts{table-layout:fixed}.bul.dc table.atts th,.bul.dc table.atts td{font-size:var(--fs,11px);padding:0 1px;height:var(--rh,26px);line-height:1.1}.bul.dc table.atts td.r{white-space:nowrap;overflow:hidden}.bul.dc table.atts td.ab{font-weight:900;font-size:calc(var(--fs,11px) + 1px)}
 .bul.dc table.gs th{font-size:12px}
 .bul.dc table.gs td{height:34px;font-size:12px}.bul.dc table.gs td.r{white-space:nowrap}
 .bul.dc table.ttp td,.bul.dc table.ttp th{font-size:15px}
@@ -3965,14 +3965,24 @@ function listHtml(ci){
   st.forEach(s=>{h+='<tr><td>'+esc(s.callNum||'')+'</td><td class="r">'+esc(s.name)+'</td><td>'+esc(s.gender||'')+'</td><td>'+esc(s.schoolNum||'')+'</td><td>'+esc(s.bdate?fmtDay(s.bdate):'')+'</td><td>'+esc([s.parent,s.phone].filter(Boolean).join(' — '))+'</td></tr>';});
   return h+'</tbody></table>';
 }
-function attSheetHtml(ci,month){
+function attSheetHtml(ci,month,fill){
   const wd=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]),parts=String(month).split('-'),y=parseInt(parts[0]),m=parseInt(parts[1]);
-  const last=new Date(y,m,0).getDate(),cols=[];
-  for(let d=1;d<=last;d++){if(wd.includes(new Date(y,m-1,d).getDay()))cols.push(d);}
-  const st=getStuByClass(ci),n=Math.max(st.length+2,10);
-  let h='<table class="atts"><thead><tr><th style="width:4%">الرقم</th><th class="r" style="width:20%">الاسم</th>'+cols.map(d=>'<th>'+d+'</th>').join('')+'<th style="width:5%">مج</th></tr></thead><tbody>';
-  for(let i=0;i<n;i++){const s=st[i];h+='<tr><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+cols.map(()=>'<td></td>').join('')+'<td></td></tr>';}
-  return h+'</tbody></table><div style="font-size:11px;margin-top:6px">رمز الغياب: ✗ &nbsp; — الأيام المعروضة هي أيام الدوام فقط.</div>';
+  const last=new Date(y,m,0).getDate(),cols=[],pad=n=>(n<10?'0':'')+n;
+  const days=((S.att||{})[ci])||{},iso=d=>y+'-'+pad(m)+'-'+pad(d);
+  const rec=d=>{const x=days[iso(d)];return !!(x&&x._);};   // يوم سُجّل فيه الحضور
+  for(let d=1;d<=last;d++){if(wd.includes(new Date(y,m-1,d).getDay())||(fill&&rec(d)))cols.push(d);}
+  const st=getStuByClass(ci),n=fill?Math.max(st.length,1):Math.max(st.length+2,10);
+  const rh=Math.max(13,Math.min(26,Math.floor(680/(n+1)))),fs=rh>=22?11:rh>=18?10.5:rh>=15?10:9.5;   // ارتفاع السطر يتقلص لتبقى الورقة في صفحة واحدة
+  let h='<table class="atts" style="--rh:'+rh+'px;--fs:'+fs+'px"><thead><tr><th style="width:4%">الرقم</th><th class="r" style="width:22%">الاسم</th>'+cols.map(d=>'<th>'+d+'</th>').join('')+'<th style="width:5%">مج</th></tr></thead><tbody>';
+  let nrec=0;cols.forEach(d=>{if(rec(d))nrec++;});
+  for(let i=0;i<n;i++){
+    const s=st[i];let tot=0;
+    const cells=cols.map(d=>{if(fill&&s&&rec(d)&&nv(days[iso(d)][s.id])==='a'){tot++;return '<td class="ab">غ</td>';}return '<td></td>';}).join('');
+    h+='<tr><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+cells+'<td>'+(fill&&s&&nrec?tot:'')+'</td></tr>';
+  }
+  return h+'</tbody></table><div style="font-size:11px;margin-top:6px">'+(fill
+    ?(nrec?'غ = غائب (من الغيابات المسجّلة في التطبيق). الخانة الفارغة = حاضر. أيام مسجَّلة هذا الشهر: '+nrec+'.':'⚠️ لا غيابات مسجّلة في هذا الشهر بعد — الورقة فارغة.')+' الأيام المعروضة هي أيام الدوام.'
+    :'رمز الغياب: ✗ &nbsp; — الأيام المعروضة هي أيام الدوام فقط.')+'</div>';
 }
 function gradeSheetHtml(ci){
   const subs=getSubs(ci),st=getStuByClass(ci),n=rowsPad(st.length);
@@ -3982,14 +3992,14 @@ function gradeSheetHtml(ci){
 }
 function printList(){
   const kind=document.getElementById('ls-kind').value,ci=curPrC;
-  if(!getStuByClass(ci).length&&kind!=='att'){showToast('⚠️ لا يوجد تلاميذ في هذا القسم');return;}
+  if(!getStuByClass(ci).length&&kind!=='att'&&kind!=='att0'){showToast('⚠️ لا يوجد تلاميذ في هذا القسم');return;}
   if(kind==='list')openDoc('قائمة '+S.classes[ci],dcPage(dcHead(ci,'قائمة تلاميذ القسم','')+listHtml(ci)+dcSign()),false);
-  else if(kind==='att'){
+  else if(kind==='att'||kind==='att0'){
     const mo=document.getElementById('ls-month').value||todayISO().slice(0,7);
-    openDoc('ورقة الحضور '+monthLbl(mo),dcPage(dcHead(ci,'ورقة الحضور الشهرية','الشهر: '+monthLbl(mo))+attSheetHtml(ci,mo)+dcSign()),true);
+    openDoc('ورقة الحضور '+monthLbl(mo),dcPage(dcHead(ci,'ورقة الحضور الشهرية','الشهر: '+monthLbl(mo))+attSheetHtml(ci,mo,kind==='att')+dcSign()),false);
   }else{
     const ex=parseInt(document.getElementById('ls-ex').value)||1;
-    openDoc('ورقة درجات '+S.classes[ci],dcPage(dcHead(ci,'ورقة تدوين الدرجات','الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول'))+gradeSheetHtml(ci)+dcSign()),true);
+    openDoc('ورقة درجات '+S.classes[ci],dcPage(dcHead(ci,'ورقة تدوين الدرجات','الامتحان '+(ex===3?'الثالث':ex===2?'الثاني':'الأول'))+gradeSheetHtml(ci)+dcSign()),false);
   }
 }
 
