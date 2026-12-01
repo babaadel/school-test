@@ -4330,7 +4330,8 @@ function pbkListView(o,ttl,body,nav){
     +'<input class="pbk-q" id="pbk-q" type="search" placeholder="🔍 ابحث باسم الدرس أو رقم الصفحة" oninput="pbkQ(this.value)" value="'+esc(pbk.q)+'">'
     +'<div class="pbk-ch" id="pbk-ch"></div><div id="pbk-ls"></div>';
   pbkChips(o);pbkRows(o);
-  nav.innerHTML='<button class="btn" style="background:#f3f4f6" onclick="pbkClose()">إغلاق المكتبة</button>';
+  nav.innerHTML='<button class="btn btn-blue" id="pbk-pa" onclick="pbkPrint(1)"></button><button class="btn" style="background:#f3f4f6" onclick="pbkClose()">إغلاق</button>';
+  pbkRows(o);
   body.scrollTop=pbk.sc||0;
 }
 function pbkChips(o){
@@ -4344,6 +4345,7 @@ function pbkRows(o){
   const el=document.getElementById('pbk-ls');if(!el)return;
   const L=pbkFiltered(o),used=pbkUsed();
   pbk.ids=L.map(x=>x.id);
+  const pa=document.getElementById('pbk-pa');if(pa){pa.textContent='🖨️ طباعة هذه القائمة ('+L.length+')';pa.disabled=!L.length;}
   el.innerHTML=(L.length?'<div class="pbk-n">'+L.length+' درسًا'+(Object.keys(used).length?' · ✅ = حضّرتَه في دفترك':'')+'</div>':'<div class="pbk-w">لا دروس مطابقة</div>')
     +L.map((x,i)=>'<div class="pbk-r'+(used[x.id]?' u':'')+'" onclick="pbkGo('+i+')"><span class="pg">ص '+esc(x.pg)+'</span><span class="tt"><b dir="auto">'+esc(x.ti)+'</b><small>'+esc(x.dm)+'</small></span>'+(used[x.id]?'<span>✅</span>':'')+'</div>').join('');
 }
@@ -4372,7 +4374,25 @@ function pbkPageView(o,ttl,body,nav){
   });
   if(L.ev)h+='<div class="pbk-ev" dir="auto"><b>التقويم والواجب:</b> '+esc(String(L.ev).replace(/^تقويم:\s*/,''))+'</div>';
   body.innerHTML=h+'</div>';
-  nav.innerHTML='<button class="btn btn-gold" onclick="pbkStep(-1)"'+(pbk.k<=0?' disabled style="opacity:.4"':'')+'>▶ السابق</button><span class="pos">'+(pbk.k+1)+' / '+N+'</span><button class="btn btn-gold" onclick="pbkStep(1)"'+(pbk.k>=N-1?' disabled style="opacity:.4"':'')+'>التالي ◀</button>';
+  nav.innerHTML='<button class="btn btn-gold" onclick="pbkStep(-1)"'+(pbk.k<=0?' disabled style="opacity:.4"':'')+'>▶ السابق</button><button class="btn btn-blue" style="flex:none" onclick="pbkPrint(0)" aria-label="طباعة الدرس">🖨️</button><span class="pos">'+(pbk.k+1)+' / '+N+'</span><button class="btn btn-gold" onclick="pbkStep(1)"'+(pbk.k>=N-1?' disabled style="opacity:.4"':'')+'>التالي ◀</button>';
+}
+// طباعة درس (أو كل الدروس المعروضة في القائمة) بصفحة دفتر التحضير؛ التاريخ والوقت يتركان فارغين ليكتبهما المعلم
+function pbkEntry(L){
+  const st=prepStaff(),cs=(st&&st.classIdxs)||[],b=pbk.b;
+  const ci=cs.find(c=>prepLevel(c)===b.lv);
+  return {d:'',ci:ci!=null?ci:cs[0],sj:b.sj,dm:L.dm,tm:'',m:0,ti:L.ti,ob:L.ob||'',tl:L.tl||'',st:(L.st||[]).map(x=>({t:x.t||'',p:x.p||'',m:''})),ev:L.ev||''};
+}
+function pbkPrint(all){
+  const st=prepStaff(),o=pbk&&prepBkGet(pbk.b);
+  if(!st){showToast('⚠️ لا معلم محدّد');return;}
+  if(!o)return;
+  const ids=all?pbk.ids:[pbk.ids[pbk.k]];
+  if(!ids.length)return;
+  if(ids.length>40&&!confirm('ستُنشأ '+ids.length+' صفحة للطباعة. متابعة؟'))return;
+  const pages=ids.map(id=>o.L.find(x=>x.id===id)).filter(Boolean).map(L=>prepPageHtml(st,pbkEntry(L)));
+  const h=pages.join('');
+  if(prepFigWait(h))return;
+  openDoc('دفتر التحضير — '+pbk.b.sj,h,false);
 }
 // السحب: في الكتب العربية تُقلب الصفحة بالسحب نحو اليمين للتالي
 function pbkTs(e){const t=e.changedTouches[0];pbkX=t.clientX;pbkY=t.clientY;}
@@ -4671,8 +4691,8 @@ function prepTier(e){
 }
 function prepPageHtml(st,e){
   const fr=prepIsFr(e),dir=(S.staff||[]).find(isDirRec);
-  const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:"Signature de l'enseignant(e)",visa:'Visa du directeur',stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:prepFmtFr(e.d)}
-    :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع المعلم(ة)',visa:'تأشيرة المدير',stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:prepFmt(e.d)};
+  const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:"Signature de l'enseignant(e)",visa:'Visa du directeur',stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:e.d?prepFmtFr(e.d):''}
+    :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع المعلم(ة)',visa:'تأشيرة المدير',stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:e.d?prepFmt(e.d):''};
   const mw=!fr&&e.sj==='الرياضيات',W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
   let stg='';for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{},nm=fr?PREP_STF[i]:PREP_ST[i],mn=x.m?x.m+' '+T.min:'',ch=mw?prepChunks(x.t,12):[x.t||''];
     if(ch.length<2)stg+='<tr><th>'+nm+'</th><td class="c" dir="auto">'+prepFmtCell(x.t)+'</td><td class="c" dir="auto">'+prepFmtCell(x.p)+'</td><td class="m">'+mn+'</td></tr>';
@@ -4683,7 +4703,7 @@ function prepPageHtml(st,e){
   const blank=!e.ti&&!(e.st||[]).some(x=>x.t||x.p),tier=blank?' bl':prepTier(e);
   const head=fr?prepHdrFr(e.ci,st.name):dcHead(e.ci,'دفتر التحضير اليومي','المعلم(ة): '+esc(st.name));
   return '<div class="bul bulc dc dcp ppg'+(fr?' ppf':'')+tier+'">'+head
-    +'<table class="pp"><tr><th>'+T.date+'</th><td>'+esc(T.dt)+'</td><th>'+T.time+'</th><td><span dir="ltr">'+esc(e.tm)+'</span> ('+e.m+' '+T.min+')</td></tr>'
+    +'<table class="pp"><tr><th>'+T.date+'</th><td>'+esc(T.dt)+'</td><th>'+T.time+'</th><td>'+(e.tm?'<span dir="ltr">'+esc(e.tm)+'</span> ('+e.m+' '+T.min+')':'')+'</td></tr>'
     +'<tr><th>'+T.subj+'</th><td dir="auto">'+esc(T.sj)+'</td><th>'+T.dom+'</th><td dir="auto">'+esc(e.dm)+'</td></tr>'
     +R(T.title,'<b>'+esc(e.ti||'')+'</b>')+R(T.obj,esc(e.ob||T.od))+R(T.tools,esc(e.tl||''))+'</table>'
     +'<table class="pp pps"><thead><tr><th style="width:'+(mw?'11%':W)+'">'+T.stage+'</th><th'+(mw?' style="width:58%"':'')+'>'+T.te+'</th><th'+(mw?' style="width:21%"':'')+'>'+T.pu+'</th><th style="width:'+(mw?'10%':fr?'12%':'11%')+'">'+T.dur+'</th></tr></thead><tbody>'+stg+'</tbody></table>'
