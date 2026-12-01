@@ -4432,7 +4432,9 @@ function prepToday(){prepD=todayISO();renderPrep();}
 function goPrep(){prepD=todayISO();goMenu('prep');}
 
 // ---- مكتبة الدروس المحضّرة: كل مادة جاهزة باسمها، يضغط المعلم عليها فيتصفّح دروسها كأنها كتاب ----
-const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮'};
+const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮','التربية المدنية':'🤝','التاريخ والجغرافيا':'🗺️'};
+// اسم الكتاب على الزر: لكتاب الجغرافيا اسم أخصّ من مادة «التاريخ والجغرافيا» في الجدول
+function pbkT(b){return b.t||b.sj;}
 let pbk=null,pbkX=0,pbkY=0;
 // كتب مستويات أقسام المعلم؛ وإن لم يُعرف مستوى قسمه فكل الكتب
 function prepBooksFor(st){
@@ -4445,7 +4447,7 @@ function prepLibRender(){
   try{
   const bs=prepBooksFor(prepStaff()),multi=new Set(bs.map(b=>b.lv)).size>1;
   box.innerHTML='<div class="pbk-h">📚 مكتبة الدروس المحضّرة<small>اضغط على مادة لتصفّحها</small></div><div class="pbk-g">'
-    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(b.sj)+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+'</small></button>';}).join('')+'</div>';
+    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(pbkT(b))+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+'</small></button>';}).join('')+'</div>';
   }catch(e){box.innerHTML='';}
 }
 function pbkNorm(s){return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
@@ -4478,11 +4480,11 @@ function pbkFiltered(o){
 function pbkRender(){
   if(!pbk)return;
   const o=prepBkGet(pbk.b),ttl=document.getElementById('pbk-ttl'),body=document.getElementById('pbk-body'),nav=document.getElementById('pbk-nav');
-  if(!o){ttl.textContent=pbk.b.sj;body.innerHTML='<div class="pbk-w">… جارٍ تحميل الكتاب</div>';nav.innerHTML='';return;}
+  if(!o){ttl.textContent=pbkT(pbk.b);body.innerHTML='<div class="pbk-w">… جارٍ تحميل الكتاب</div>';nav.innerHTML='';return;}
   if(pbk.k<0)pbkListView(o,ttl,body,nav);else pbkPageView(o,ttl,body,nav);
 }
 function pbkListView(o,ttl,body,nav){
-  ttl.textContent=(PBK_IC[pbk.b.sj]||'📘')+' '+pbk.b.sj+' — السنة '+pbk.b.lv;
+  ttl.textContent=(PBK_IC[pbk.b.sj]||'📘')+' '+pbkT(pbk.b)+' — السنة '+pbk.b.lv;
   const doms=[];o.L.forEach(L=>{if(doms.indexOf(L.dm)<0)doms.push(L.dm);});
   pbk.doms=doms;
   body.innerHTML='<div class="pbk-bk">'+esc(o.bk||pbk.b.sj)+'</div>'
@@ -4521,7 +4523,7 @@ function pbkPageView(o,ttl,body,nav){
   const L=o.L.find(x=>x.id===pbk.ids[pbk.k]);
   if(!L){pbk.k=-1;pbkRender();return;}
   const used=pbkUsed(),N=pbk.ids.length;
-  ttl.textContent=pbk.b.sj+' — ص '+L.pg;
+  ttl.textContent=pbkT(pbk.b)+' — ص '+L.pg;
   let h='<div class="pbk-pg"><div class="pbk-meta">ص '+esc(L.pg)+' · '+esc(L.dm)+' · الدرس '+(pbk.k+1)+' من '+N+(used[L.id]?' · ✅ حضّرتَه':'')+'</div>'
     +'<h2 class="pbk-t" dir="auto">'+esc(L.ti)+'</h2>'
     +(L.ob?'<div class="pbk-ob"><b>الهدف:</b> '+esc(L.ob)+'</div>':'')
@@ -4551,7 +4553,7 @@ function pbkPrint(all){
   const pages=ids.map(id=>o.L.find(x=>x.id===id)).filter(Boolean).map(L=>prepPageHtml(st,pbkEntry(L)));
   const h=pages.join('');
   if(prepFigWait(h))return;
-  openDoc('دفتر التحضير — '+pbk.b.sj,h,false);
+  openDoc('دفتر التحضير — '+pbkT(pbk.b),h,false);
 }
 // السحب: في الكتب العربية تُقلب الصفحة بالسحب نحو اليمين للتالي
 function pbkTs(e){const t=e.changedTouches[0];pbkX=t.clientX;pbkY=t.clientY;}
@@ -4573,7 +4575,7 @@ document.addEventListener('keydown',function(e){
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
@@ -4893,8 +4895,10 @@ function prepFmtCell(t){
     return prepFmtFence(p);
   }).join('');
 }
+// مواد نصوص تحضيرها طويلة (عمليات وأسئلة وبنود كثيرة): يُسمح لها بتخطيط الصفحتين وتقسيم المراحل الطويلة إلى أجزاء
+function prepLong(sj){return sj==='الرياضيات'||sj==='التربية المدنية'||sj==='التاريخ والجغرافيا';}
 function prepTier(e){
-  const math=e.sj==='الرياضيات';
+  const math=prepLong(e.sj);
   const extra=Math.max(0,Math.ceil((e.ob||'').length/80)-1)+Math.max(0,Math.ceil((e.tl||'').length/80)-1)+Math.max(0,Math.ceil((e.ev||'').length/80)-1);
   const T=[[34,5.1,''],[39,4.4,' t1'],[44,3.9,' t2'],[50,3.5,' t3']];
   const H=k=>{let h=0;for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{};
@@ -4913,7 +4917,7 @@ function prepPageHtml(st,e){
   const fr=prepIsFr(e),dir=(S.staff||[]).find(isDirRec);
   const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:"Signature de l'enseignant(e)",visa:'Visa du directeur',stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:e.d?prepFmtFr(e.d):''}
     :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع المعلم(ة)',visa:'تأشيرة المدير',stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:e.d?prepFmt(e.d):''};
-  const mw=!fr&&e.sj==='الرياضيات',W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
+  const mw=!fr&&prepLong(e.sj),W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
   let stg='';for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{},nm=fr?PREP_STF[i]:PREP_ST[i],mn=x.m?x.m+' '+T.min:'',ch=mw?prepChunks(x.t,12):[x.t||''];
     if(ch.length<2)stg+='<tr><th>'+nm+'</th><td class="c" dir="auto">'+prepFmtCell(x.t)+'</td><td class="c" dir="auto">'+prepFmtCell(x.p)+'</td><td class="m">'+mn+'</td></tr>';
     else{
