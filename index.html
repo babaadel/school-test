@@ -357,6 +357,18 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .pbk-r{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}.pbk-r.u{background:#f0fdf4;border-color:#86efac}
 .pbk-r .pg{flex:none;min-width:46px;text-align:center;background:#fef3c7;color:#92400e;border-radius:7px;font-size:11px;font-weight:800;padding:3px 4px}
 .pbk-r .tt{flex:1;min-width:0}.pbk-r .tt b{display:block;font-size:13px;line-height:1.5}.pbk-r .tt small{font-size:10.5px;color:var(--gray)}
+.td-card{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid #bfdbfe;border-radius:12px;background:linear-gradient(#f8fbff,#eff6ff);padding:10px 12px;font-family:inherit;cursor:pointer;color:#1e3a8a;text-align:start;margin-bottom:6px}
+.td-card:active{transform:scale(.98)}.td-card .i{font-size:26px}.td-card b{display:block;font-size:13px;line-height:1.5}.td-card small{font-size:11px;color:var(--gray);line-height:1.5}
+.td-body{max-width:980px!important}
+.td-ch{position:sticky;top:-10px;z-index:3;background:#f7f3e8;padding:10px 0 6px;margin-top:-10px}
+.td-ch .pbk-ch{margin-bottom:0}
+.td-l{margin:0 auto}
+.td-p{position:relative;margin:0 auto 10px;background:#fff;border:1px solid #d6d3c4;box-shadow:0 2px 8px rgba(0,0,0,.12);aspect-ratio:612/792;scroll-margin-top:52px}
+.td-p img{display:block;width:100%;height:auto}
+.td-p .n{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:1px 7px;border-radius:8px}
+#kashf-content .tdp{max-width:640px;margin:0 auto 10px;border:1px solid #ddd}
+#kashf-content .tdp img{display:block;width:100%;height:auto}
+@media print{#kashf-content .tdp{max-width:none;margin:0;border:0;break-after:page;page-break-after:always}#kashf-content .tdp:last-child{break-after:auto;page-break-after:auto}}
 .pbk-n{font-size:11.5px;color:var(--gray);margin:2px 0 8px}
 .pbk-pg{background:#fffdf6;border:1px solid #e7dfc6;border-radius:6px 14px 14px 6px;border-right:5px solid #b8a35a;padding:14px 13px 16px;box-shadow:0 3px 10px rgba(80,60,10,.1)}
 .pbk-meta{font-size:11.5px;font-weight:700;color:#92400e;margin-bottom:6px}
@@ -701,6 +713,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="prep-who"></div>
     <div id="prep-ex"></div>
     <div id="prep-lib"></div>
+    <div id="prep-docs"></div>
     <div class="fr" style="align-items:flex-end;margin-bottom:6px"><button class="btn btn-sm" onclick="prepGo(-1)">▶ السابق</button><div class="fg"><input type="date" id="prep-date" onchange="prepD=this.value||todayISO();renderPrep()"></div><button class="btn btn-sm" onclick="prepGo(1)">التالي ◀</button><button class="btn btn-sm btn-gold" onclick="prepToday()">اليوم</button></div>
     <div id="prep-day"></div>
     <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px">
@@ -951,6 +964,25 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="pbk-top"><button onclick="pbkBack()" id="pbk-back" aria-label="رجوع">▶</button><b id="pbk-ttl"></b><button onclick="pbkClose()" aria-label="إغلاق">✕</button></div>
   <div class="pbk-body" id="pbk-body" ontouchstart="pbkTs(event)" ontouchend="pbkTe(event)"></div>
   <div class="pbk-nav" id="pbk-nav"></div>
+</div>
+
+<div class="pbk-ov" id="tdoc-ov">
+  <div class="pbk-top"><button onclick="tdClose()" aria-label="رجوع">▶</button><b id="td-ttl"></b><button onclick="tdZoom()" id="td-zm" aria-label="تكبير">🔍</button></div>
+  <div class="pbk-body td-body" id="td-body"></div>
+  <div class="pbk-nav"><span class="pos" id="td-pos"></span><a class="btn btn-sm" id="td-pdf" style="flex:none;background:#e0f2fe;color:#075985;text-decoration:none;text-align:center" target="_blank" rel="noopener">📄 PDF الأصلي</a><button class="btn btn-gold btn-sm" style="flex:none" onclick="tdPrintOpen()">🖨️ طباعة</button></div>
+</div>
+
+<div class="modal-bg" id="modal-tdp">
+  <div class="modal">
+    <h3>🖨️ طباعة من الوثيقة</h3>
+    <div class="fg" style="margin-bottom:8px"><label>القسم</label><select id="tdp-sec" onchange="tdSecPick()"></select></div>
+    <div class="fr"><div class="fg"><label>من صفحة</label><input type="number" id="tdp-a" min="1" inputmode="numeric" oninput="tdpCount()"></div><div class="fg"><label>إلى صفحة</label><input type="number" id="tdp-b" min="1" inputmode="numeric" oninput="tdpCount()"></div></div>
+    <div id="tdp-n" style="font-size:12px;color:#666;margin:4px 0"></div>
+    <div class="modal-footer">
+      <button class="btn btn-gold" style="flex:2" onclick="tdPrint()">🖨️ معاينة وطباعة</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-tdp')">إلغاء</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal-bg" id="modal-prep">
@@ -2908,7 +2940,7 @@ function openKashf(){
   window.scrollTo(0,0);
 }
 function closeKashf(){
-  document.getElementById('print-overlay').style.display='none';
+  document.getElementById('print-overlay').style.display='none';document.getElementById('print-overlay').style.zIndex='';
   if(docMode){docMode=null;const t=document.querySelector('#print-overlay .po-title');if(t)t.textContent='📄 كشف الدرجات الرسمي';}
 }
 
@@ -3938,7 +3970,7 @@ function openDoc(title,html,land){
   setPageStyle();
   const t=document.querySelector('#print-overlay .po-title');if(t)t.textContent='📄 '+title;
   document.getElementById('kashf-content').innerHTML=html;
-  document.getElementById('print-overlay').style.display='block';
+  const po=document.getElementById('print-overlay');po.style.zIndex='2500';po.style.display='block';
   window.scrollTo(0,0);
 }
 function dcHead(ci,title,sub){return bulHeader(ci,sub||'',title);}
@@ -4370,7 +4402,7 @@ function renderPrep(){
     const all=(S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).length);
     who.innerHTML='<div class="fr"><div class="fg"><label>المعلم</label><select onchange="prepT=Number(this.value);renderPrep()">'+all.map(x=>'<option value="'+x.id+'"'+(st&&x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div></div>';
   }
-  prepLibRender();exBanner();
+  prepLibRender();exBanner();tdocRender();
   const dn=document.getElementById('prep-date');if(dn)dn.value=prepD;
   const ab=document.getElementById('prep-all-btn');if(ab)ab.textContent='📚 طباعة الدفتر كاملًا ('+(st?Object.keys(prepAll()[st.id]||{}).length:0)+' تحضير)';
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
@@ -5123,6 +5155,82 @@ function exqPrint(){
   if(prepFigWait(h))return;
   closeModal('modal-exq');
   openDoc('نموذج امتحان — '+sj,h,false);
+}
+// ============ وثائق المعلم: وثائق رسمية مصوَّرة صفحةً صفحة (تصفّح + طباعة) ============
+const TDOCS=[{id:'p4',ti:'برنامج التعليم الابتدائي 2023 — السنة الرابعة',sub:'التدرج السنوي ووضعيات التقويم لكل المواد · المفتشية المكلفة بالتعليم الأساسي',
+  dir:'docs/p4/',pdf:'docs/p4-2023.pdf',last:108,skip:[2,44,58,86,104],letter:[[1,1],[3,43],[45,45]],
+  secs:[['التربية الإسلامية',3,26],['اللغة العربية',27,43],['الرياضيات',45,57],['التاريخ والجغرافيا',59,66],['العلوم الطبيعية',67,85],['التربية المدنية',87,92],['التربية الفنية',93,103],['التربية البدنية',105,108]]}];
+let tdoc=null;
+function tdPages(d,a,b){const o=[];for(let p=a;p<=b;p++)if(d.skip.indexOf(p)<0)o.push(p);return o;}
+function tdSrc(d,p){return d.dir+String(p).padStart(3,'0')+'.webp';}
+function tdRatio(d,p){return d.letter.some(r=>p>=r[0]&&p<=r[1])?'1275/1650':'1241/1754';}
+function tdSecOf(d,p){const s=d.secs.find(x=>p>=x[1]&&p<=x[2]);return s?s[0]:'';}
+function tdocRender(){
+  const box=document.getElementById('prep-docs');if(!box)return;
+  box.innerHTML='<div class="pbk-h">📁 وثائق المعلم<small>تصفّح وطباعة</small></div>'
+    +TDOCS.map((d,i)=>'<button class="td-card" onclick="tdOpen('+i+')"><span class="i">📘</span><span><b>'+esc(d.ti)+'</b><small>'+esc(d.sub)+' · '+tdPages(d,1,d.last).length+' صفحة</small></span></button>').join('');
+}
+function tdOpen(i,p){
+  const d=TDOCS[i];if(!d)return;
+  tdoc={i:i,d:d,z:0,cur:p||1};
+  document.getElementById('td-ttl').textContent=d.ti;
+  document.getElementById('td-pdf').href=d.pdf;
+  document.getElementById('td-zm').textContent='🔍';
+  const pg=tdPages(d,1,d.last);
+  document.getElementById('td-body').innerHTML='<div class="td-ch"><div class="pbk-ch">'
+    +d.secs.map(s=>'<button class="pbk-c" onclick="tdGo('+s[1]+')">'+esc(s[0])+'</button>').join('')+'</div></div><div class="td-l" id="td-l">'
+    +pg.map(n=>'<div class="td-p" id="tdp-'+n+'" data-p="'+n+'" style="aspect-ratio:'+tdRatio(d,n)+'"><img loading="lazy" decoding="async" src="'+tdSrc(d,n)+'" alt="صفحة '+n+'"><span class="n">'+n+'</span></div>').join('')+'</div>';
+  document.getElementById('tdoc-ov').classList.add('open');
+  document.body.style.overflow='hidden';
+  tdPos(1);
+  if('IntersectionObserver' in window){
+    const body=document.getElementById('td-body');
+    tdoc.io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)tdPos(Number(e.target.dataset.p));});},{root:body,rootMargin:'-35% 0px -55% 0px'});
+    body.querySelectorAll('.td-p').forEach(x=>tdoc.io.observe(x));
+  }
+}
+function tdPos(n){if(!tdoc)return;tdoc.cur=n;document.getElementById('td-pos').textContent='ص '+n+' / '+tdoc.d.last+(tdSecOf(tdoc.d,n)?' · '+tdSecOf(tdoc.d,n):'');}
+function tdGo(p){const e=document.getElementById('tdp-'+p);if(e)e.scrollIntoView({block:'start'});}
+function tdClose(){
+  if(tdoc&&tdoc.io)tdoc.io.disconnect();
+  document.getElementById('tdoc-ov').classList.remove('open');
+  document.body.style.overflow='';tdoc=null;
+}
+// تكبير: 100% ← 170% ← 250% (يمرَّر أفقيًا)
+function tdZoom(){
+  if(!tdoc)return;
+  tdoc.z=(tdoc.z+1)%3;
+  const l=document.getElementById('td-l');
+  l.style.width=['100%','170%','250%'][tdoc.z];
+  document.getElementById('td-body').style.overflowX=tdoc.z?'auto':'';
+  document.getElementById('td-zm').textContent=['🔍','🔎','↩️'][tdoc.z];
+  tdGo(tdoc.cur);
+}
+function tdPrintOpen(){
+  if(!tdoc)return;
+  const d=tdoc.d,cur=tdSecOf(d,tdoc.cur);
+  document.getElementById('tdp-sec').innerHTML='<option value="all">كل الوثيقة</option>'
+    +d.secs.map((s,i)=>'<option value="'+i+'"'+(s[0]===cur?' selected':'')+'>'+esc(s[0])+' (ص '+s[1]+'–'+s[2]+')</option>').join('');
+  tdSecPick();openModal('modal-tdp');
+}
+function tdSecPick(){
+  const d=tdoc.d,v=document.getElementById('tdp-sec').value,s=v==='all'?[0,1,d.last]:d.secs[Number(v)];
+  document.getElementById('tdp-a').value=s[1];document.getElementById('tdp-b').value=s[2];
+  tdpCount();
+}
+function tdpCount(){
+  const d=tdoc.d,a=Number(document.getElementById('tdp-a').value),b=Number(document.getElementById('tdp-b').value);
+  document.getElementById('tdp-n').textContent=(a>=1&&b>=a)?'عدد الصفحات المطبوعة: '+tdPages(d,a,Math.min(b,d.last)).length:'';
+}
+function tdPrint(){
+  if(!tdoc)return;
+  const d=tdoc.d,a=Math.max(1,Number(document.getElementById('tdp-a').value)||1),b=Math.min(d.last,Number(document.getElementById('tdp-b').value)||d.last);
+  if(b<a){showToast('⚠️ نطاق الصفحات غير صحيح');return;}
+  const pg=tdPages(d,a,b);
+  if(!pg.length){showToast('⚠️ لا صفحات في هذا النطاق');return;}
+  const lbl=tdSecOf(d,a)&&tdSecOf(d,a)===tdSecOf(d,b)?tdSecOf(d,a):'ص '+a+'–'+b;
+  closeModal('modal-tdp');
+  openDoc(d.ti+' — '+lbl,pg.map(n=>'<div class="tdp"><img src="'+tdSrc(d,n)+'" alt="صفحة '+n+'"></div>').join(''),false);
 }
 function ttOpts(cur){
   let known=false,h='<option value="">— اختر المجال —</option>';
