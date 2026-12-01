@@ -526,6 +526,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="etab" onclick="selExam(2,this)">الامتحان الثاني</div>
       <div class="etab" onclick="selExam(3,this)">الامتحان الثالث</div>
     </div>
+    <div id="grd-exd"></div>
     <div class="ctabs" id="gr-ctabs"></div>
     <div class="tbl-wrap" id="grades-wrap"></div>
   </div>
@@ -696,6 +697,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card">
     <div class="shdr"><div class="sh-t">📓 دفتر التحضير اليومي</div></div>
     <div id="prep-who"></div>
+    <div id="prep-ex"></div>
     <div id="prep-lib"></div>
     <div class="fr" style="align-items:flex-end;margin-bottom:6px"><button class="btn btn-sm" onclick="prepGo(-1)">▶ السابق</button><div class="fg"><input type="date" id="prep-date" onchange="prepD=this.value||todayISO();renderPrep()"></div><button class="btn btn-sm" onclick="prepGo(1)">التالي ◀</button><button class="btn btn-sm btn-gold" onclick="prepToday()">اليوم</button></div>
     <div id="prep-day"></div>
@@ -967,6 +969,36 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="modal-bg" id="modal-exd">
+  <div class="modal">
+    <h3>📅 تواريخ الامتحانات</h3>
+    <div style="font-size:11.5px;color:#666;margin-bottom:6px">اترك الخانتين فارغتين إن لم يُحدَّد الموعد بعد. «إلى» اختياري إن كان الامتحان في يوم واحد.</div>
+    <div id="exd-rows"></div>
+    <div class="modal-footer">
+      <button class="btn btn-gold" style="flex:2" onclick="exdSave()">💾 حفظ</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-exd')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-exq">
+  <div class="modal" style="max-width:560px">
+    <h3>📝 نموذج امتحان من دروسي المحضّرة</h3>
+    <div style="font-size:11.5px;color:#666;margin-bottom:6px">الأسئلة مأخوذة من مرحلة «التطبيق» في دروسك المحضّرة. اختر ما تريد أو اطلب اقتراحًا ثم اطبع الورقة.</div>
+    <div class="fr"><div class="fg"><label>الامتحان</label><select id="exq-ex" onchange="exqRender()"></select></div><div class="fg"><label>المادة</label><select id="exq-sj" onchange="exqSjChange()"></select></div></div>
+    <div class="fr" id="exq-r2"><div class="fg" id="exq-cw"><label>القسم</label><select id="exq-ci" onchange="exqRender()"></select></div><div class="fg" id="exq-pw"><label>الدروس</label><select id="exq-per" onchange="exqRender()"><option value="p">دروس هذه الفترة</option><option value="a">كل الدروس المحضَّرة</option></select></div></div>
+    <div class="fr" style="align-items:flex-end"><div class="fg"><label>عدد الأسئلة</label><input type="number" id="exq-n" min="1" max="40" value="5" inputmode="numeric"></div><button class="btn btn-sm" style="flex:none" onclick="exqSuggest()">🎲 اقترح لي</button><button class="btn btn-sm" style="flex:none;background:#f3f4f6" onclick="exqClear()">مسح</button></div>
+    <div id="exq-sum" style="font-size:12px;font-weight:700;margin:6px 0 0"></div>
+    <div style="font-size:11px;color:#854d0e;margin-top:2px">راجع قبل الطباعة الأسئلة التي تُحيل إلى الكتاب (مثل «في الجدول»).</div>
+    <div class="exq-l" id="exq-list"></div>
+    <div class="fr"><div class="fg"><label>الدرجة الكاملة</label><input type="number" id="exq-max" min="1" max="100" value="20" inputmode="numeric"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-gold" style="flex:2" onclick="exqPrint()">🖨️ معاينة وطباعة الورقة</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-exq')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-move">
   <div class="modal">
     <h3>🔀 نقل تلميذ إلى قسم آخر</h3>
@@ -1094,7 +1126,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','timetable','sweep','library','announce'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 let syncing=false;   // أثناء التحديث الأول من الخادم تُعرض النسخة المخزَّنة للقراءة فقط
@@ -1353,7 +1385,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','timetable','sweep','library','announce'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','examDates','timetable','sweep','library','announce'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1598,6 +1630,7 @@ function normalizeState(){
   if(!S.att)S.att={};
   if(!S.satt)S.satt={};
   if(!S.examClosed||typeof S.examClosed!=='object')S.examClosed={};
+  if(!S.examDates||typeof S.examDates!=='object')S.examDates={};
   if(!S.archive||typeof S.archive!=='object')S.archive={};
   if(S.regLine===undefined)S.regLine='الإدارة الجهوية بولاية لعصابة';
   if(S.distLine===undefined)S.distLine='مفتشية التعليم بمقاطعة كنكوصة';
@@ -2306,6 +2339,7 @@ function renderGrades(){
   const cb=document.getElementById('btn-close-exam');
   if(cb){cb.style.display=isAdmin?'':'none';cb.textContent=examIsClosed(curEx)?'🔓 فتح الامتحان':'🔒 إغلاق الامتحان';}
   document.querySelectorAll('#exam-tabs .etab').forEach((e,i)=>{e.textContent=['الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][i]+(examIsClosed(i+1)?' 🔒':'');});
+  exNote();
   const cbn=document.getElementById('exam-closed-note');
   if(cbn)cbn.style.display=examIsClosed(curEx)?'block':'none';
   const sbtn=document.getElementById('btn-save-grades');if(sbtn)sbtn.style.display=(canGrade(curGC)&&!examIsClosed(curEx))?'':'none';
@@ -2477,6 +2511,21 @@ textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-fami
 .bul.dc.ppg table.pp table.pt th{background:#e5e7eb;font-weight:800;font-size:1em}
 .bul.dc.ppg table.pp table.pt.pw td,.bul.dc.ppg table.pp table.pt.pw th{padding:0 3px}
 .bul.dc.ppg.mth table.pp table.pt tr{break-inside:avoid;page-break-inside:avoid}
+.exr{display:flex;align-items:center;gap:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 9px;margin-bottom:5px;background:#fff;font-size:12.5px}
+.exr.soon,.exr.now{border-color:#4ade80;background:#f0fdf4}.exr.done{opacity:.55}
+.exr .ex-n{font-weight:800;min-width:92px}.exr .ex-d{flex:1;min-width:0}.exr .ex-s{font-weight:800;color:#166534;white-space:nowrap;font-size:12px}.exr.done .ex-s{color:#6b7280}
+.exq-l{max-height:42vh;overflow:auto;border:1px solid #e5e7eb;border-radius:9px;padding:4px 6px;margin:6px 0;background:#fafafa}
+.exq-h{font-weight:800;font-size:12px;color:var(--gd);margin:7px 0 2px}.exq-h small{font-weight:600;color:#6b7280}
+.exq-i{display:flex;gap:7px;align-items:flex-start;padding:5px 3px;border-bottom:1px dashed #e5e7eb;font-size:12.5px;line-height:1.55;cursor:pointer}.exq-i input{width:auto;margin-top:4px;flex:none}.exq-i small{color:#6b7280}
+.bul.dc.exq .bul-banner{width:60%}
+.exq-inf{display:flex;justify-content:space-between;gap:6px;border:1.2px solid #000;padding:6px 10px;margin:8px 0 12px;font-size:13.5px;font-weight:700}
+.exq-q{margin:0 0 12px;break-inside:avoid;page-break-inside:avoid;font-size:14.5px;line-height:1.8}
+.exq-qh{font-weight:800;margin-bottom:2px}.exq-qh span{font-weight:600;font-size:12.5px;margin-inline-start:8px}
+.exq-qb{white-space:pre-wrap;padding-inline-start:10px;min-height:14mm}
+.bul.dc.exq .ptw{display:block;margin:4px 0;white-space:normal;text-align:center;direction:rtl}
+.bul.dc.exq table.pt{table-layout:auto;width:auto;max-width:100%;margin:0 auto;border-collapse:collapse;font-size:13.5px}
+.bul.dc.exq table.pt td,.bul.dc.exq table.pt th{border:1.2px solid #000;padding:0 7px;height:1.9em;width:auto;text-align:center;vertical-align:middle;font-weight:600;line-height:1.3}
+.bul.dc.exq table.pt th{background:#e5e7eb;font-weight:800}
 .mt-e{border:1px solid #e5e7eb;border-radius:8px;padding:4px 6px;margin-bottom:4px;background:#f9fafb;font-size:12.5px}.mt-e b{display:block}.mt-e small{display:block;font-size:11px;color:#555}.mt-e.now{background:#dcfce7;border-color:#16a34a}.mt-e.nxt{background:#fef9c3;border-color:#eab308}.mt-e.mt-c{outline:2px solid #dc2626}
 .rem-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;padding-top:5px;border-top:1px dashed #e5d98a}
 .bul.dc{max-width:none;padding-bottom:14px}
@@ -4254,7 +4303,7 @@ function renderPrep(){
     const all=(S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).length);
     who.innerHTML='<div class="fr"><div class="fg"><label>المعلم</label><select onchange="prepT=Number(this.value);renderPrep()">'+all.map(x=>'<option value="'+x.id+'"'+(st&&x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div></div>';
   }
-  prepLibRender();
+  prepLibRender();exBanner();
   const dn=document.getElementById('prep-date');if(dn)dn.value=prepD;
   const ab=document.getElementById('prep-all-btn');if(ab)ab.textContent='📚 طباعة الدفتر كاملًا ('+(st?Object.keys(prepAll()[st.id]||{}).length:0)+' تحضير)';
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
@@ -4831,6 +4880,182 @@ function prepPrintAll(){
   const h=prepCoverHtml(st,L)+L.map(e=>prepPageHtml(st,e)).join('');
   if(prepFigWait(h))return;
   openDoc('دفتر التحضير كاملًا — '+st.name,h,false);
+}
+// ============ تواريخ الامتحانات ونماذج الأسئلة من الدروس المحضّرة ============
+function exRange(n){const x=(S.examDates&&S.examDates[n])||null;if(!x||!x.a)return null;return {a:x.a,b:(x.b&&x.b>x.a)?x.b:x.a};}
+function exDiff(d){return Math.round((prepDate(d)-prepDate(todayISO()))/864e5);}
+function exShort(d){const dt=prepDate(d);return dt.getDate()+' '+MONTHS_AR[dt.getMonth()];}
+function exSpan(r){
+  if(r.a===r.b)return prepFmt(r.a);
+  const x=prepDate(r.a),y=prepDate(r.b);
+  if(x.getMonth()===y.getMonth()&&x.getFullYear()===y.getFullYear())return x.getDate()+' – '+y.getDate()+' '+MONTHS_AR[y.getMonth()]+' '+y.getFullYear();
+  return exShort(r.a)+' – '+exShort(r.b)+' '+y.getFullYear();
+}
+function exDaysTxt(k){return k===1?'غدًا':k===2?'بعد يومين':k<=10?'بعد '+k+' أيام':'بعد '+k+' يومًا';}
+function exState(n){
+  const r=exRange(n);if(!r)return null;
+  const s=exDiff(r.a),e=exDiff(r.b);
+  if(e<0)return {k:'done',t:'انتهى'};
+  if(s<=0)return {k:'now',t:r.a===r.b?'اليوم':'جارٍ الآن'};
+  return {k:'soon',t:exDaysTxt(s)};
+}
+function exNext(){for(let n=1;n<=3;n++){const s=exState(n);if(s&&s.k!=='done')return n;}return 0;}
+function exBanner(){
+  const box=document.getElementById('prep-ex');if(!box)return;
+  const nx=exNext();let h='';
+  [1,2,3].forEach(n=>{
+    const r=exRange(n),s=exState(n);if(!r)return;
+    h+='<div class="exr '+(n===nx?s.k:(s.k==='done'?'done':''))+'"><span class="ex-n">'+esc(exName(n))+'</span><span class="ex-d">'+esc(exSpan(r))+'</span><span class="ex-s">'+(n===nx||s.k==='done'?s.t:'')+'</span></div>';
+  });
+  if(!h)h=isAdmin?'<div class="exr"><span class="ex-d">📅 لم تُحدَّد تواريخ الامتحانات بعد.</span></div>':'';
+  h='<div style="margin-bottom:8px">'+(h?'<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">📅 مواعيد الامتحانات</div>'+h:'')
+    +'<div class="fr" style="gap:6px;margin-top:4px">'+(isAdmin?'<button class="btn btn-sm" style="background:#e0f2fe;color:#075985" onclick="exdOpen()">📅 تواريخ الامتحانات</button>':'')
+    +'<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="exqOpen()">📝 نموذج امتحان من دروسي</button></div></div>';
+  box.innerHTML=h;
+}
+function exNote(){
+  const b=document.getElementById('grd-exd');if(!b)return;
+  const r=exRange(curEx),s=exState(curEx);
+  b.innerHTML=r?'<div class="exr '+s.k+'" style="margin-bottom:8px"><span class="ex-d">📅 '+esc(exSpan(r))+'</span><span class="ex-s">'+s.t+'</span></div>':'';
+}
+function exdOpen(){
+  if(!isAdmin){showToast('⚠️ التواريخ يضبطها المدير');return;}
+  document.getElementById('exd-rows').innerHTML=[1,2,3].map(n=>{const r=exRange(n)||{a:'',b:''};
+    return '<div style="font-weight:800;margin:8px 0 3px">'+esc(exName(n))+'</div><div class="fr"><div class="fg"><label>من</label><input type="date" id="exd-a'+n+'" value="'+esc(r.a)+'"></div><div class="fg"><label>إلى</label><input type="date" id="exd-b'+n+'" value="'+(r.b&&r.b!==r.a?esc(r.b):'')+'"></div></div>';}).join('');
+  openModal('modal-exd');
+}
+function exdSave(){
+  if(!isAdmin)return;
+  const o={};let prevEnd='';
+  for(let n=1;n<=3;n++){
+    const a=document.getElementById('exd-a'+n).value,b=document.getElementById('exd-b'+n).value;
+    if(!a){if(b){showToast('⚠️ أدخل تاريخ بداية '+exName(n));return;}continue;}
+    if(b&&b<a){showToast('⚠️ «إلى» قبل «من» في '+exName(n));return;}
+    if(prevEnd&&a<=prevEnd){showToast('⚠️ '+exName(n)+' يبدأ قبل انتهاء الامتحان السابق');return;}
+    o[n]=b&&b>a?{a:a,b:b}:{a:a};prevEnd=b&&b>a?b:a;
+  }
+  S.examDates=o;sv();closeModal('modal-exd');
+  exBanner();exNote();showToast('✅ حُفظت تواريخ الامتحانات');
+}
+// ---- أسئلة مقترحة من مرحلة «التطبيق» في الدروس المحضَّرة ----
+let exq=null;
+// يحذف من نص التطبيق ما يخص المعلم: عنوان «أتمرّن»، عبارة «يعرض…:»، وفقرة التحقق من بلوغ الهدف
+function exqClean(t){
+  t=String(t||'').replace(/\r/g,'');
+  const i=t.search(/(?:^|\s)(?:ثم\s+)?يتحقق من بلوغ الهدف/);
+  if(i>=0)t=t.slice(0,i);
+  t=t.replace(/^\s*«[^»\n]{1,40}»[ \t]*\n/,'').replace(/^\s*يعرض[^:：\n]*[:：]\s*/,'');
+  t=t.replace(/\s*(?:ثم\s+)?يطلب\s+من\s+(?:كل\s+)?(?:تلميذ|التلاميذ)[^.؟\n]*[.؟]?/g,'');
+  return t.trim();
+}
+// تقسيم إلى أسئلة عند علامات: «1)» «1-» «•» «-» «التمرين الأول:» «تمرين 2:»؛ وما بينها (جداول، عمليات) يتبع سؤاله
+const EXQ_MK=/^(?:\d{1,2}[\)\-]\s+|[•\-–]\s+|(?:التمرين\s+\S+|تمرين\s+\d+)\s*[:：]\s*)/;
+function exqSplit(t){
+  const out=[];let cur=null,fence=false;
+  t.split('\n').forEach(l=>{
+    if(/^\s*```/.test(l)){fence=!fence;if(cur)cur.push(l);else cur=[l];return;}
+    const m=fence?null:EXQ_MK.exec(l);
+    if(m&&l.indexOf(' | ')<0){if(cur)out.push(cur.join('\n'));cur=[l.slice(m[0].length)];}
+    else if(cur)cur.push(l);else cur=[l];
+  });
+  if(cur)out.push(cur.join('\n'));
+  // عناوين الأقسام «شفهيًا:» «كتابيًا:» ليست أسئلة
+  return out.map(x=>x.split('\n').filter(l=>!/^\s*(?:شفهيًا|شفويًا|كتابيًا|كتابةً)\s*[:：]?\s*$/.test(l)).join('\n').trim()).filter(Boolean);
+}
+function exqPrev(q){
+  let t=q.replace(/\[\[رسم:[A-Za-z0-9_]+\]\]/g,' [رسم] ').replace(/```[\s\S]*?```/g,' [عملية] ');
+  t=t.split('\n').map(l=>l.indexOf(' | ')>=0&&!/^\s*[•\-–]\s/.test(l)?'[جدول]':l).join(' ').replace(/(\[جدول\]\s*)+/g,'[جدول] ').replace(/\s+/g,' ').trim();
+  return t.length>120?t.slice(0,118)+'…':t;
+}
+// الدروس المحضَّرة لمعلّم: [{k,e,items:[{id,q}]}] لمادة وقسم وفترة
+function exqLessons(){
+  if(!exq)return [];
+  const mine=prepAll()[exq.sid]||{},sj=document.getElementById('exq-sj').value,ci=document.getElementById('exq-ci').value;
+  const per=document.getElementById('exq-per').value,n=Number(document.getElementById('exq-ex').value),rg=exqPeriod(n);
+  const out=[];
+  Object.keys(mine).forEach(k=>{
+    const e=mine[k];if(!e||!e.d||(e.sj||'أخرى')!==sj||String(e.ci)!==ci)return;
+    if(per==='p'&&rg&&((rg.from&&e.d<rg.from)||(rg.to&&e.d>rg.to)))return;
+    const q=exqSplit(exqClean(((e.st||[])[2]||{}).t));
+    if(!q.length)return;
+    out.push({k:k,e:e,items:q.map((x,i)=>({id:k+'#'+i,q:x}))});
+  });
+  out.sort((a,b)=>a.e.d<b.e.d?-1:a.e.d>b.e.d?1:(a.e.tm||'')<(b.e.tm||'')?-1:1);
+  return out;
+}
+// فترة الامتحان: من نهاية الامتحان السابق إلى بداية هذا الامتحان (حيثما عُرفت التواريخ)
+function exqPeriod(n){
+  const cur=exRange(n),pv=n>1?exRange(n-1):null;
+  const from=pv?prepShift(pv.b,1):'',to=cur?cur.a:'';
+  return (from||to)?{from:from,to:to}:null;
+}
+function exqOpen(){
+  const st=prepStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
+  const mine=prepAll()[st.id]||{},cnt={};
+  Object.keys(mine).forEach(k=>{const e=mine[k];if(!e||!e.d)return;
+    if(exqSplit(exqClean(((e.st||[])[2]||{}).t)).length){const sj=e.sj||'أخرى',c=cnt[sj]||(cnt[sj]={});c[e.ci]=(c[e.ci]||0)+1;}});
+  const sjs=Object.keys(cnt);
+  if(!sjs.length){showToast('⚠️ لا دروس محضَّرة فيها مرحلة «التطبيق» بعد');return;}
+  exq={sid:st.id,cnt:cnt,sel:{}};
+  const nx=exNext()||1;
+  document.getElementById('exq-ex').innerHTML=[1,2,3].map(n=>'<option value="'+n+'"'+(n===nx?' selected':'')+'>'+esc(exName(n))+'</option>').join('');
+  document.getElementById('exq-sj').innerHTML=sjs.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  document.getElementById('exq-max').value=MAXV;
+  exqSjChange();
+  openModal('modal-exq');
+}
+function exqSjChange(){
+  const sj=document.getElementById('exq-sj').value,c=exq.cnt[sj]||{},cis=Object.keys(c);
+  document.getElementById('exq-ci').innerHTML=cis.map(i=>'<option value="'+i+'">'+esc(S.classes[i]||('القسم '+(Number(i)+1)))+' ('+c[i]+' درسًا)</option>').join('');
+  document.getElementById('exq-cw').style.display=cis.length>1?'':'none';
+  exq.sel={};exqRender();
+}
+function exqRender(){
+  if(!exq)return;
+  const n=Number(document.getElementById('exq-ex').value),rg=exqPeriod(n),pw=document.getElementById('exq-pw');
+  pw.style.display=rg?'':'none';
+  const pe=document.getElementById('exq-per');
+  if(!rg){pe.value='a';exq.noRg=1;}else if(exq.noRg){pe.value='p';exq.noRg=0;}
+  const L=exqLessons();let h='',tot=0;
+  L.forEach(l=>{
+    h+='<div class="exq-h" dir="auto">'+esc(l.e.ti||'درس')+' <small>· '+esc(prepFmt(l.e.d))+'</small></div>';
+    l.items.forEach(it=>{tot++;
+      h+='<label class="exq-i"><input type="checkbox" '+(exq.sel[it.id]?'checked ':'')+'onchange="exqTick(\''+it.id.replace(/'/g,'')+'\',this.checked)"><span dir="auto">'+esc(exqPrev(it.q))+'</span></label>';});
+  });
+  document.getElementById('exq-list').innerHTML=h||'<div class="empty">لا أسئلة في هذه الفترة. اختر «كل الدروس المحضَّرة».</div>';
+  exqSum(L);
+}
+function exqTick(id,on){if(on)exq.sel[id]=1;else delete exq.sel[id];exqSum(exqLessons());}
+function exqSum(L){
+  let n=0,t=0;L.forEach(l=>l.items.forEach(it=>{t++;if(exq.sel[it.id])n++;}));
+  document.getElementById('exq-sum').textContent='المحدَّد: '+n+' من '+t+' سؤالًا في '+L.length+' درسًا';
+}
+function exqClear(){if(!exq)return;exq.sel={};exqRender();}
+// اقتراح: سؤال من كل درس موزَّعة الدروس على الفترة، وإن زاد العدد على الدروس أُخذ سؤال ثانٍ فثالث
+function exqSuggest(){
+  if(!exq)return;
+  const L=exqLessons(),n=Math.max(1,Math.min(40,parseInt(document.getElementById('exq-n').value)||5));
+  if(!L.length){showToast('⚠️ لا دروس في هذه الفترة');return;}
+  exq.sel={};
+  if(n<L.length){for(let i=0;i<n;i++)exq.sel[L[Math.floor((i+0.5)*L.length/n)].items[0].id]=1;}
+  else{let c=0;for(let r=0;c<n;r++){let any=false;L.forEach(l=>{if(c<n&&l.items[r]){exq.sel[l.items[r].id]=1;c++;any=true;}});if(!any)break;}}
+  exqRender();
+}
+function exqPts(i,n,total){const u=Math.round(total*2),b=Math.floor(u/n),r=u%n;return (b+(i<r?1:0))/2;}
+function exqPrint(){
+  if(!exq)return;
+  const st=prepStaff(),L=exqLessons(),picked=[];
+  L.forEach(l=>l.items.forEach(it=>{if(exq.sel[it.id])picked.push(it.q);}));
+  if(!picked.length){showToast('⚠️ اختر سؤالًا واحدًا على الأقل');return;}
+  const n=Number(document.getElementById('exq-ex').value),sj=document.getElementById('exq-sj').value,ci=Number(document.getElementById('exq-ci').value);
+  const total=Math.max(1,Math.min(100,Number(document.getElementById('exq-max').value)||MAXV)),rg=exRange(n);
+  const qs=picked.map((q,i)=>'<div class="exq-q"><div class="exq-qh">السؤال '+(i+1)+'<span>('+exqPts(i,picked.length,total)+' ن)</span></div><div class="exq-qb" dir="auto">'+prepFmtCell(q)+'</div></div>').join('');
+  const h='<div class="bul bulc dc dcp exq">'+dcHead(ci,'ورقة امتحان — '+sj,exName(n)+(rg?' — '+exSpan(rg):''))
+    +'<div class="exq-inf"><span>الاسم واللقب: ……………………………</span><span>رقم النداء: ……</span><span>الدرجة: …… / '+total+'</span></div>'+qs
+    +'<div class="bul-sign"><div></div><div style="text-align:center">المعلم(ة)'+(st?'<br>'+esc(st.name):'')+'</div></div></div>';
+  if(prepFigWait(h))return;
+  closeModal('modal-exq');
+  openDoc('نموذج امتحان — '+sj,h,false);
 }
 function ttOpts(cur){
   let known=false,h='<option value="">— اختر المجال —</option>';
