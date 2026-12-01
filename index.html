@@ -3075,7 +3075,7 @@ function attRemind(id){
   const P=attPend(),r=P.by.find(x=>x.st.id===id);
   if(!r){showToast('✅ لا شيء معلّق لهذا المعلم');renderToday();return;}
   if(!r.st.phone){showToast('⚠️ لا رقم هاتف لهذا المعلم');return;}
-  const msg='السلام عليكم أستاذ(ة) '+r.st.name+' 🌿\nتذكير من إدارة '+(S.school||'المدرسة')+': لم يُسجَّل بعد غياب اليوم ('+fmtDay(todayISO())+') في: '+r.cls.map(ci=>S.classes[ci]).join('، ')+'.\nالمرجو تسجيله من التطبيق (الحضور والغياب). شكرًا.';
+  const msg='السلام عليكم معلم(ة) '+r.st.name+' 🌿\nتذكير من إدارة '+(S.school||'المدرسة')+': لم يُسجَّل بعد غياب اليوم ('+fmtDay(todayISO())+') في: '+r.cls.map(ci=>S.classes[ci]).join('، ')+'.\nالمرجو تسجيله من التطبيق (الحضور والغياب). شكرًا.';
   try{const o=JSON.parse(localStorage.getItem(REM_KEY)||'null'),t=todayISO(),ids=(o&&o.d===t)?o.ids:[];if(!ids.includes(id))ids.push(id);localStorage.setItem(REM_KEY,JSON.stringify({d:t,ids:ids}));}catch(e){}
   window.open(waTo(r.st.phone,msg),'_blank');
   renderToday();
@@ -4116,7 +4116,7 @@ function printMyTT(){
   const cfg=ttCfg();
   const pages=(st.classIdxs||[]).filter(ci=>S.classes[ci]!=null).map(ci=>{
     const g=myClassGrid(st,ci,true);if(!g)return '';
-    return dcPage(dcHead(ci,'جدول الحصص الأسبوعي','الأستاذ(ة): '+esc(st.name)+' — بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ci,true)+dcSign());
+    return dcPage(dcHead(ci,'جدول الحصص الأسبوعي','المعلم(ة): '+esc(st.name)+' — بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ci,true)+dcSign());
   }).filter(Boolean);
   if(!pages.length){showToast('⚠️ لم تُضبط جداول أقسام هذا المعلم بعد');return;}
   openDoc('جدول المعلم — '+st.name,pages.join(''),false);   // عمودي: صفحة A4 لكل قسم
@@ -4302,8 +4302,11 @@ function prepPlanNote(ctx){
 }
 function prepPlanApply(L){
   if(!prepEd||!L)return;
-  const sp=prepSplit(prepEd.s.m);
-  prepFill({ti:L.ti,ob:L.ob,tl:L.tl||'',st:(L.st||[]).map((x,i)=>({t:x.t,p:x.p,m:sp[i]})),ev:L.ev||'',pl:L.id});
+  const sp=prepSplit(prepEd.s.m),stg=L.st||[];
+  // إن لم يكن للدرس إدماج فوقتُه يضاف إلى التطبيق
+  const noInt=stg.length>3&&!(stg[3].t||'').trim()&&!(stg[3].p||'').trim();
+  if(noInt){sp[2]+=sp[3];}
+  prepFill({ti:L.ti,ob:L.ob,tl:L.tl||'',st:stg.map((x,i)=>({t:x.t,p:x.p,m:(i===3&&noInt)?'':sp[i]})),ev:L.ev||'',pl:L.id});
   prepGrowAll();
   const sel=document.getElementById('pp-plan');if(sel)sel.value=L.id;
   prepPlanNote();
@@ -4418,7 +4421,7 @@ function prepPageHtml(st,e){
   let stg='';for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{};
     stg+='<tr><th>'+(fr?PREP_STF[i]:PREP_ST[i])+'</th><td class="c" dir="auto">'+esc(x.t||'')+'</td><td class="c" dir="auto">'+esc(x.p||'')+'</td><td class="m">'+(x.m?x.m+' '+T.min:'')+'</td></tr>';}
   const blank=!e.ti&&!(e.st||[]).some(x=>x.t||x.p),tier=blank?' bl':prepTier(e);
-  const head=fr?prepHdrFr(e.ci,st.name):dcHead(e.ci,'دفتر التحضير اليومي','الأستاذ(ة): '+esc(st.name));
+  const head=fr?prepHdrFr(e.ci,st.name):dcHead(e.ci,'دفتر التحضير اليومي','المعلم(ة): '+esc(st.name));
   return '<div class="bul bulc dc dcp ppg'+(fr?' ppf':'')+tier+'">'+head
     +'<table class="pp"><tr><th>'+T.date+'</th><td>'+esc(T.dt)+'</td><th>'+T.time+'</th><td><span dir="ltr">'+esc(e.tm)+'</span> ('+e.m+' '+T.min+')</td></tr>'
     +'<tr><th>'+T.subj+'</th><td dir="auto">'+esc(T.sj)+'</td><th>'+T.dom+'</th><td dir="auto">'+esc(e.dm)+'</td></tr>'
@@ -4455,7 +4458,7 @@ function prepPrintOne(){
 function prepCoverHtml(st,L){
   const cls=(st.classIdxs||[]).map(i=>esc(S.classes[i]||'')).join('، ');
   return '<div class="bul bulc dc dcp ppg ppc">'+dcHead(null,'دفتر التحضير اليومي','')
-    +'<div class="cv"><div>الأستاذ(ة): '+esc(st.name)+'</div><div>الأقسام: '+cls+'</div><div>المدرسة: '+esc(S.school||'———')+'</div><div>العام الدراسي: '+esc(S.year||'———')+'</div>'
+    +'<div class="cv"><div>المعلم(ة): '+esc(st.name)+'</div><div>الأقسام: '+cls+'</div><div>المدرسة: '+esc(S.school||'———')+'</div><div>العام الدراسي: '+esc(S.year||'———')+'</div>'
     +'<div class="cv2">من '+esc(prepFmt(L[0].d))+'<br>إلى '+esc(prepFmt(L[L.length-1].d))+'<br>عدد التحضيرات: '+L.length+'</div></div></div>';
 }
 function prepPrintAll(){
