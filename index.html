@@ -18,9 +18,6 @@ try{
   window.__fbDone(window.FB);
 }catch(e){console.log('Firebase load failed',e);window.__fbDone(null);}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap"></noscript>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,7 +34,7 @@ try{
   --red:#dc2626;--orange:#ea580c;--blue:#1d4ed8;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+body{font-family:Arial,Tahoma,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
 
 .main-header{background:linear-gradient(135deg,var(--gd),var(--gm));color:white;box-shadow:0 3px 12px rgba(0,0,0,.3)}
 .mauritania-banner{background:linear-gradient(90deg,#006233 33%,#FFD700 33%,#FFD700 66%,#006233 66%);height:7px}
@@ -67,13 +64,13 @@ main{padding:12px;max-width:1000px;margin:0 auto}
 .card{background:white;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .card-title{font-size:14px;font-weight:800;color:var(--gd);margin-bottom:12px}
 
-input,select{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-family:'Tajawal',sans-serif;font-size:13px;background:#f0fdf4;color:var(--text);outline:none;transition:border .2s;width:100%}
+input,select{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-family:Arial,Tahoma,sans-serif;font-size:13px;background:#f0fdf4;color:var(--text);outline:none;transition:border .2s;width:100%}
 input:focus,select:focus{border-color:var(--ga);background:#fff}
 label{font-size:11px;font-weight:700;color:var(--gd);margin-bottom:3px;display:block}
 .fg{display:flex;flex-direction:column;gap:3px;flex:1;min-width:110px}
 .fr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 
-.btn{border:none;border-radius:9px;padding:9px 16px;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn{border:none;border-radius:9px;padding:9px 16px;font-family:Arial,Tahoma,sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
 .btn-green{background:var(--gm);color:white}.btn-green:hover{background:var(--gd)}
 .btn-gold{background:var(--gold);color:var(--gd)}
 .btn-red{background:#fee2e2;color:var(--red)}
@@ -82,11 +79,11 @@ label{font-size:11px;font-weight:700;color:var(--gd);margin-bottom:3px;display:b
 .btn-full{width:100%;padding:12px;margin-top:8px;font-size:14px}
 
 .ctabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.ctab{padding:7px 13px;border-radius:20px;border:2px solid var(--gl);font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:white;color:var(--gm);transition:all .2s}
+.ctab{padding:7px 13px;border-radius:20px;border:2px solid var(--gl);font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:white;color:var(--gm);transition:all .2s}
 .ctab.active{background:var(--gm);color:white;border-color:var(--gm)}
 
 .etabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.etab{padding:7px 14px;border-radius:20px;border:2px solid #e5e7eb;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:white;color:var(--gray);transition:all .2s}
+.etab{padding:7px 14px;border-radius:20px;border:2px solid #e5e7eb;font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;cursor:pointer;background:white;color:var(--gray);transition:all .2s}
 .etab.active{background:var(--gold);color:var(--gd);border-color:var(--gold)}
 
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -96,7 +93,7 @@ th.r{text-align:right}
 td{padding:6px 6px;text-align:center;border:1px solid #e5e7eb;vertical-align:middle}
 td.r{text-align:right;font-weight:600}
 tr:nth-child(even) td{background:#f9fffe}
-.gi{width:46px;border:1.5px solid #d1fae5;border-radius:7px;padding:4px;font-family:'Tajawal',sans-serif;font-size:12px;background:#f0fdf4;text-align:center;outline:none}
+.gi{width:46px;border:1.5px solid #d1fae5;border-radius:7px;padding:4px;font-family:Arial,Tahoma,sans-serif;font-size:12px;background:#f0fdf4;text-align:center;outline:none}
 .gi:focus{border-color:var(--ga);background:white}
 .gg{color:#006233;font-weight:800}.gok{color:var(--blue);font-weight:700}
 .gw{color:var(--orange);font-weight:700}.gf{color:var(--red);font-weight:700}
@@ -197,7 +194,7 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .po-actions{display:flex;gap:8px}
 
 /* KASHF */
-.kashf{font-family:'Tajawal',sans-serif;direction:rtl;background:white;color:black;padding:16px;max-width:100%;font-size:11px}
+.kashf{font-family:Arial,Tahoma,sans-serif;direction:rtl;background:white;color:black;padding:16px;max-width:100%;font-size:11px}
 .kashf-header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #006233;padding-bottom:10px;margin-bottom:10px}
 .kashf-logo{width:65px;height:65px;border-radius:50%;object-fit:cover}
 .kashf-center{text-align:center;flex:1;padding:0 10px}
@@ -247,7 +244,7 @@ body{background:var(--bg)}
 .gov-header .sync-ok{background:#e7f5ec;color:#166534;border-color:#b7dfc4}
 .gov-header .sync-err{background:#fde8e8;color:#991b1b;border-color:#f5b5b5}
 .gov-header .sync-loading{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
-.user-chip{background:var(--gm);color:#fff;border:none;border-radius:4px;padding:6px 12px;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.user-chip{background:var(--gm);color:#fff;border:none;border-radius:4px;padding:6px 12px;font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;cursor:pointer}
 .tabs{background:var(--gm);border-bottom:0;padding:0 6px}
 .tab{color:#dcecE2;color:#dcece2;padding:12px 14px;font-size:13px;border-bottom:3px solid transparent}
 .tab.active{color:#fff;background:rgba(255,255,255,.12);border-bottom-color:var(--gold)}
@@ -273,7 +270,7 @@ body.syncing main .dash-item,body.syncing main .ctab{pointer-events:auto}
 .att-name{font-weight:700;font-size:13px;min-width:150px;flex:1}
 .att-sub{font-size:10px;color:var(--gray);font-weight:500}
 .att-btns{display:flex;gap:4px}
-.att-b{border:1.5px solid #cbd5cf;background:#fff;border-radius:4px;padding:6px 8px;font-family:'Tajawal',sans-serif;font-size:11px;font-weight:700;cursor:pointer;color:#374151}
+.att-b{border:1.5px solid #cbd5cf;background:#fff;border-radius:4px;padding:6px 8px;font-family:Arial,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer;color:#374151}
 .att-b:disabled{opacity:.55;cursor:not-allowed}
 .att-b.on.ok{background:#16a34a;color:#fff;border-color:#16a34a}
 .att-b.on.no{background:#dc2626;color:#fff;border-color:#dc2626}
@@ -292,7 +289,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .auth-title{font-size:17px;font-weight:800;color:var(--gd);text-align:center;margin-bottom:6px}
 .auth-sub{font-size:12px;color:var(--gray);text-align:center;margin-bottom:14px;line-height:1.8}
 .auth-err{color:var(--red);font-size:12px;font-weight:700;min-height:16px;margin-top:4px;text-align:center}
-.auth-btn{background:rgba(255,255,255,.2);color:white;border:none;border-radius:20px;padding:3px 10px;font-family:'Tajawal',sans-serif;font-size:10px;font-weight:700;cursor:pointer;margin-top:4px}
+.auth-btn{background:rgba(255,255,255,.2);color:white;border:none;border-radius:20px;padding:3px 10px;font-family:Arial,Tahoma,sans-serif;font-size:10px;font-weight:700;cursor:pointer;margin-top:4px}
 .bfr{background:#dbeafe;color:#1e40af}.bdu{background:#fef3c7;color:#92400e}
 /* SCHEDULE */
 .sch-row{display:flex;align-items:center;gap:10px;background:#f0fdf4;border:1.5px solid var(--gl);border-radius:11px;padding:10px 12px;margin-bottom:7px}
@@ -2441,7 +2438,7 @@ function renderRanking(){
 
 // ============ الكشف الفردي (النموذج) ============
 const BUL_CSS=`
-.bul{font-family:'Tajawal',sans-serif;direction:rtl;color:#000;background:#fff;width:100%;max-width:560px;margin:0 auto 18px;padding:14px;border:5px double #006233;outline:2px solid #c9a227;outline-offset:2px;font-size:12px;box-sizing:border-box}
+.bul{font-family:Arial,Tahoma,sans-serif;direction:rtl;color:#000;background:#fff;width:100%;max-width:560px;margin:0 auto 18px;padding:14px;border:5px double #006233;outline:2px solid #c9a227;outline-offset:2px;font-size:12px;box-sizing:border-box}
 .bul *{box-sizing:border-box}
 .bul-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .bul-side{flex:1;font-size:16px;font-weight:800;line-height:1.4}
@@ -2489,7 +2486,7 @@ const BUL_CSS=`
 .bul.kp .bul-exam{margin:6px 0 4px}.bul.kp .bul-banner{margin-bottom:6px;padding:4px 0;font-size:19px}.bul.kp .bul-info{margin-bottom:5px}
 @media print{.bul.bulc.kp{height:272mm;overflow:hidden;margin:0;padding:2mm 2mm 11mm;border-width:4px;break-after:page;page-break-after:always}.bul.bulc.kp.kl{height:186mm}.bul.bulc.kp:last-child{break-after:auto;page-break-after:auto}.bul.kp table.bul-cls td{padding:0 1px}.bul.kp table.bul-cls thead tr{height:150px}.bul.kp table.bul-cls td.r{padding:0 5px 0 1px}}
 .dcp{break-after:page;page-break-after:always}.dcp:last-child{break-after:auto;page-break-after:auto}
-textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-family:'Tajawal',sans-serif;font-size:13px;background:#f0fdf4;color:var(--text);outline:none;width:100%;resize:vertical;line-height:1.6}textarea:focus{border-color:var(--ga);background:#fff}
+textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-family:Arial,Tahoma,sans-serif;font-size:13px;background:#f0fdf4;color:var(--text);outline:none;width:100%;resize:vertical;line-height:1.6}textarea:focus{border-color:var(--ga);background:#fff}
 .pp-row{display:flex;align-items:center;gap:8px;border:1px solid #e5e7eb;border-radius:10px;padding:7px 9px;margin-bottom:6px;background:#fff;cursor:pointer}.pp-row.done{background:#f0fdf4;border-color:#86efac}
 .pp-t{font-size:11.5px;font-weight:800;color:#475569;min-width:76px;text-align:center}.pp-m{flex:1;min-width:0}.pp-m b{display:block;font-size:13px}.pp-m small{display:block;font-size:11px;color:#6b7280}
 .pp-s{display:block;font-size:11px;color:#9ca3af;margin-top:1px}.pp-s.ok{color:#166534;font-weight:700}
@@ -2764,7 +2761,7 @@ function buildKashf(ci,exam){
   const total=data.length,pass=data.filter(d=>d.res==='p').length,fail=data.filter(d=>d.res==='f').length,work=data.filter(d=>d.res==='w').length,gc=genderCounts(stus);
   const rt=t=>`<th><div class="rt">${t}</div></th>`;
   // ===== عرض الأعمدة: عمود الاسم على قدر أطول اسم، والباقي على قدر محتواه =====
-  const F="800 14px Tajawal,'Segoe UI',Arial,sans-serif",W=prOrient==='l'?1030:710;   // عرض الجدول المطبوع بالبكسل
+  const F="800 14px Arial,Tahoma,sans-serif",W=prOrient==='l'?1030:710;   // عرض الجدول المطبوع بالبكسل
   const mw=(arr,min)=>Math.max(min||0,...arr.map(t=>_tw(t,F)));
   const nameNeed=Math.ceil(mw(data.map(d=>d.s.name)))+12;
   const wRank=Math.ceil(mw(data.map(d=>d.rank),0))+5,wCall=Math.ceil(mw(data.map(d=>d.s.callNum||'—'),0))+5;
@@ -2850,8 +2847,7 @@ function downloadHTML(){
   const examLbl=curPrEx===1?'الاول':curPrEx===2?'الثاني':curPrEx===3?'الاخير':'المعدل_السنوي';
   const cls=S.classes[curPrC].replace(/ /g,'_');
   const doc=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(docMode?docMode.title:'كشف '+S.classes[curPrC])}</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap');
-body{font-family:'Tajawal',sans-serif;margin:0;padding:10px;background:#f3f4f6}
+body{font-family:Arial,Tahoma,sans-serif;margin:0;padding:10px;background:#f3f4f6}
 .tb{max-width:560px;margin:0 auto 10px;text-align:center}
 .tb button{font-family:inherit;font-size:14px;font-weight:700;padding:9px 18px;border:none;border-radius:6px;background:#006233;color:#fff;cursor:pointer}
 .empty{text-align:center;padding:20px}
