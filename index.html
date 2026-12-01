@@ -4232,7 +4232,7 @@ function goPrep(){prepD=todayISO();goMenu('prep');}
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
