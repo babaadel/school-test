@@ -365,6 +365,11 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .pbk-sp{margin-top:6px;border-radius:9px;background:#eff6ff;padding:7px 10px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.pbk-sp b{display:block;color:#1e40af;font-size:11.5px}
 .pbk-ev{margin-top:10px;border-top:2px dashed #d6c98f;padding-top:8px;font-size:13px;line-height:1.9;white-space:pre-wrap}.pbk-ev b{color:#92400e}
 .pbk-st .fg,.pbk-sp .fg{display:block;flex:none;min-width:0;width:max-content;max-width:100%;direction:ltr;unicode-bidi:bidi-override;text-align:left;font-family:'Courier New',monospace;font-size:.9em;font-weight:600;line-height:1.35;white-space:pre;overflow-x:auto;margin:4px 0;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;padding:4px 9px}
+.ptw{display:block;overflow-x:auto;direction:rtl;margin:6px 0;white-space:normal;text-align:center;line-height:1.5}
+.ptw table.pt{border-collapse:collapse;margin:0 auto;font-size:.92em}
+.ptw table.pt td,.ptw table.pt th{border:1.5px solid #6b7f73;padding:2px 9px;text-align:center;min-width:32px;height:30px;font-weight:600;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.ptw table.pt th{background:#e8f3ec;font-weight:800;color:#14532d}
+.ptw table.pt.pw td,.ptw table.pt.pw th{padding:2px 4px;font-size:.86em}
 .pbk-st .fgs,.pbk-sp .fgs{background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin:6px 0;padding:6px}
 .pp-fl{font-size:12px;font-weight:800;color:var(--gd);margin:4px 0 2px}.pp-fn{font-size:11px;color:var(--gray);margin-bottom:6px}
 #pp-figs .fgs{border:1px solid #d1fae5;border-radius:8px;background:#fff;margin:4px 0;padding:4px}
@@ -2466,6 +2471,12 @@ textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-fami
 .bul.ppf{direction:ltr}.bul.ppf .bul-side{text-align:left}.bul.ppf .bul-side.l{text-align:right}.bul.ppf .bul-sign{flex-direction:row}
 .bul.ppc .cv{margin:34mm auto 0;text-align:center;font-size:20px;font-weight:800;line-height:2.5}.bul.ppc .cv2{margin-top:12mm;font-size:17px;line-height:2.1;color:#1a3a2a}.bul.ppc{min-height:262mm}
 .bul.dc table.pps th{width:auto}
+.bul.dc.ppg .ptw{display:block;overflow:visible;margin:3px 0;white-space:normal;text-align:center;direction:rtl}
+.bul.dc.ppg table.pp table.pt{table-layout:auto;width:auto;max-width:100%;margin:0 auto;border-collapse:collapse}
+.bul.dc.ppg table.pp table.pt td,.bul.dc.ppg table.pp table.pt th{border:1.2px solid #000;padding:0 5px;height:1.75em;width:auto;font-weight:600;line-height:1.3;text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.bul.dc.ppg table.pp table.pt th{background:#e5e7eb;font-weight:800;font-size:1em}
+.bul.dc.ppg table.pp table.pt.pw td,.bul.dc.ppg table.pp table.pt.pw th{padding:0 3px}
+.bul.dc.ppg.mth table.pp table.pt tr{break-inside:avoid;page-break-inside:avoid}
 .mt-e{border:1px solid #e5e7eb;border-radius:8px;padding:4px 6px;margin-bottom:4px;background:#f9fafb;font-size:12.5px}.mt-e b{display:block}.mt-e small{display:block;font-size:11px;color:#555}.mt-e.now{background:#dcfce7;border-color:#16a34a}.mt-e.nxt{background:#fef9c3;border-color:#eab308}.mt-e.mt-c{outline:2px solid #dc2626}
 .rem-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;padding-top:5px;border-top:1px dashed #e5d98a}
 .bul.dc{max-width:none;padding-bottom:14px}
@@ -4621,24 +4632,71 @@ function prepFigHtml(id){
 function prepFigH(id){const m=prepFig(id).match(/viewBox="0 0 \d+ (\d+)"/);return m?+m[1]:70;}
 // ارتفاع الرسم بعدد الأسطر (lh = ارتفاع السطر بالمليمتر)
 function prepFigLines(id,lh){return Math.max(1,Math.ceil(prepFigH(id)*0.2646/lh+0.3));}
-// عدد أسطر نص في خلية: يحسب كل سطر مستقلًا، وأسطر الأشكال (داخل ```) أعرض لأن خطّها ثابت العرض، والرسم يُحسب بارتفاعه
+// جداول النص: أسطر متتالية (سطران فأكثر) تفصل بين خلاياها « | »؛ والسطر الفاصل --- | --- بعد الأول يجعله رأس الجدول.
+// الخلية الأولى في السطر هي أقصى اليمين، فنكتب الأعمدة كما تُقرأ في الكتاب (من اليمين إلى اليسار).
+function prepIsTr(l){return l.indexOf('|')>=0&&!/^\s*[•\-–]\s/.test(l)&&!PREP_FIG_T.test(l);}
+function prepTblRuns(L){
+  const out=[];
+  for(let i=0;i<L.length;i++){if(!prepIsTr(L[i]))continue;let j=i;while(j+1<L.length&&prepIsTr(L[j+1]))j++;if(j>i)out.push([i,j]);i=j;}
+  return out;
+}
+function prepTblData(L){
+  const edge=L.every(l=>/^\s*\|/.test(l)&&/\|\s*$/.test(l));
+  const rows=L.map(l=>{let c=l.split('|').map(x=>x.trim());if(edge)c=c.slice(1,-1);return c;});
+  let hd=0,fr=false;
+  // سطر فاصل --- | --- بعد الصف الأول (أو الثاني أو الثالث) ينهي صفوف الرأس؛ و :--- في أوله يجعل العمود الأول عناوين صفوف
+  for(let i=1;i<rows.length&&i<=3;i++)if(rows[i].every(c=>/^:?-{2,}:?$/.test(c))){hd=i;fr=/^:/.test(rows[i][0]);rows.splice(i,1);break;}
+  const n=Math.max.apply(null,rows.map(r=>r.length));rows.forEach(r=>{while(r.length<n)r.push('');});
+  // الرمز ~ يدمج الخلية مع التي قبلها (colspan)
+  const rs=rows.map(r=>{const o=[];r.forEach(c=>{if(c==='~'&&o.length)o[o.length-1].s++;else o.push({t:c,s:1});});return o;});
+  const body=rows.slice(hd);
+  // عمود أول من عناوين الصفوف (نصوص بلا أرقام ولا خانات فارغة): يُظلَّل
+  const rh=n>1&&(fr||(body.length>0&&body.every(r=>r[0]&&!/[0-9٠-٩؟_]/.test(r[0]))));
+  return {rows:rs,hd:hd,rh:rh,n:n};
+}
+// ارتفاع الجدول بعدد الأسطر العادية (cpl = عدد الأحرف في سطر عرضه عرض الخلية كلها)
+function prepTblLines(tb,cpl){
+  const cc=Math.max(6,cpl/(tb.n||1)*0.85);let h=0;
+  tb.rows.forEach(r=>{const k=Math.max.apply(null,r.map(c=>Math.max(1,Math.ceil(c.t.length/(cc*c.s)))));h+=k>1?k*0.85+0.35:1.15;});
+  return h+0.5;
+}
+function prepTblHtml(tb){
+  const cell=(c,tag,cl)=>{const x=c.t||' ',ltr=c.t&&!/[\u0600-\u06FF]/.test(c.t);return '<'+tag+(cl?' class="'+cl+'"':'')+(c.s>1?' colspan="'+c.s+'"':'')+(ltr?' dir="ltr"':'')+'>'+esc(x)+'</'+tag+'>';};
+  let h='<div class="ptw"><table class="pt'+(tb.n>=6?' pw':'')+'" dir="rtl">';
+  tb.rows.forEach((r,i)=>{
+    h+='<tr>'+r.map((c,j)=>i<tb.hd?cell(c,'th'):tb.rh&&j===0?cell(c,'th','rh'):cell(c,'td')).join('')+'</tr>';
+  });
+  return h+'</table></div>';
+}
+// وحدات النص بالترتيب: كتل ``` (f) ورسوم (g) وجداول (t) وأسطر عادية (l)
+function prepUnits(t){
+  const L=String(t||'').split('\n'),u=[];
+  let i=0;
+  while(i<L.length){
+    if(L[i].trim().indexOf('```')===0){let j=i+1;while(j<L.length&&L[j].trim().indexOf('```')!==0)j++;u.push({k:'f',s:L.slice(i,j+1).join('\n'),inn:L.slice(i+1,j)});i=j+1;continue;}
+    let j=i;while(j<L.length&&L[j].trim().indexOf('```')!==0)j++;
+    const seg=L.slice(i,j),runs=prepTblRuns(seg);let p=0;
+    const plain=(a,b)=>{for(let q=a;q<b;q++){const m=seg[q].match(PREP_FIG_T);u.push(m?{k:'g',s:seg[q],id:m[1],r:seg[q].replace(m[0],'').trim()}:{k:'l',s:seg[q]});}};
+    runs.forEach(r=>{plain(p,r[0]);const ls=seg.slice(r[0],r[1]+1);u.push({k:'t',s:ls.join('\n'),tb:prepTblData(ls)});p=r[1]+1;});
+    plain(p,seg.length);
+    i=j;
+  }
+  return u;
+}
+// عدد أسطر نص في خلية: يحسب كل سطر مستقلًا، وأسطر الأشكال (داخل ```) أعرض لأن خطّها ثابت العرض، والرسم والجدول يُحسبان بارتفاعهما
 function prepLines(t,cpl,lh){
-  let n=0,fence=false;
-  String(t||'').split('\n').forEach(l=>{
-    if(l.trim().indexOf('```')===0){fence=!fence;return;}
-    const m=fence?null:l.match(PREP_FIG_T);
-    if(m){n+=prepFigLines(m[1],lh||5);const r=l.replace(m[0],'').trim();if(r)n+=Math.ceil(r.length/cpl);return;}
-    n+=Math.max(1,Math.ceil(l.length/(fence?cpl*0.8:cpl)));
+  let n=0;
+  prepUnits(t).forEach(u=>{
+    if(u.k==='f')u.inn.forEach(l=>{n+=Math.max(1,Math.ceil(l.length/(cpl*0.8)));});
+    else if(u.k==='g'){n+=prepFigLines(u.id,lh||5);if(u.r)n+=Math.ceil(u.r.length/cpl);}
+    else if(u.k==='t')n+=prepTblLines(u.tb,cpl);
+    else n+=Math.max(1,Math.ceil(u.s.length/cpl));
   });
   return n;
 }
-// تقسيم نص مرحلة طويلة إلى أجزاء (كل جزء صف مستقل) كي يستطيع المتصفح قطع الصفحة بين الأجزاء؛ وتبقى كتل ``` (العمليات والرسوم) غير مجزّأة
+// تقسيم نص مرحلة طويلة إلى أجزاء (كل جزء صف مستقل) كي يستطيع المتصفح قطع الصفحة بين الأجزاء؛ وتبقى كتل ``` (العمليات والرسوم) والجداول غير مجزّأة
 function prepChunks(t,lim){
-  const L=String(t||'').split('\n'),units=[];
-  for(let i=0;i<L.length;i++){
-    if(L[i].trim().indexOf('```')===0){let j=i+1;while(j<L.length&&L[j].trim().indexOf('```')!==0)j++;units.push({s:L.slice(i,j+1).join('\n'),w:j-i-1});i=j;}
-    else{const m=L[i].match(PREP_FIG_T);units.push({s:L[i],w:m?prepFigLines(m[1],5.1):Math.max(1,Math.ceil(L[i].length/50))});}
-  }
+  const units=prepUnits(t).map(u=>({s:u.s,w:u.k==='f'?u.inn.length:u.k==='g'?prepFigLines(u.id,5.1):u.k==='t'?prepTblLines(u.tb,50):Math.max(1,Math.ceil(u.s.length/50))}));
   const out=[];let cur=[],n=0;
   units.forEach(u=>{
     if(!cur.length&&!u.s.trim())return;
@@ -4648,15 +4706,29 @@ function prepChunks(t,lim){
   if(cur.length)out.push(cur.join('\n').replace(/\n+$/,''));
   return out.length?out:[''];
 }
+// نص عادي (خارج ``` ) إلى HTML: يُهرَّب، وتتحول الجداول إلى <table>
+function prepFmtTbl(t){
+  if(t.indexOf('|')<0)return esc(t);
+  const L=t.split('\n'),runs=prepTblRuns(L);
+  if(!runs.length)return esc(t);
+  let out='',pos=0;
+  runs.forEach(r=>{
+    const before=L.slice(pos,r[0]).join('\n');
+    out+=esc(before)+prepTblHtml(prepTblData(L.slice(r[0],r[1]+1)));
+    pos=r[1]+1;
+  });
+  if(pos<L.length)out+=esc(L.slice(pos).join('\n').replace(/^\n/,''));
+  return out;
+}
 // مقاطع ``` (عمليات ورسوم نصية) إلى كتل ثابتة العرض من اليسار إلى اليمين
 function prepFmtFence(t){
-  if(t.indexOf('```')<0)return esc(t);
+  if(t.indexOf('```')<0)return prepFmtTbl(t);
   const parts=t.split('```');let out='';
   parts.forEach((p,i)=>{
     if(i%2===0){
       if(i>0)p=p.replace(/^\n/,'');
       if(i<parts.length-1)p=p.replace(/\n$/,'');
-      out+=esc(p);
+      out+=prepFmtTbl(p);
     }else out+='<span class="fg" dir="ltr">'+esc(p.replace(/^\n/,'').replace(/\n$/,''))+'</span>';
   });
   return out;
