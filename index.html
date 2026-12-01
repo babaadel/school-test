@@ -154,6 +154,8 @@ th.avg-cell{background:#b7e4c7;color:#1a3a2a}
 .ttg td.e{color:#cbd5e1}
 .ttg tr.sep td{background:#f1f5f9;font-weight:800;font-size:11px;color:#475569;padding:3px}
 .ttg tr.rec td{background:#fef9c3;font-size:10.5px;color:#854d0e;padding:3px}
+.ttg th.rs{background:#6b7280}
+.ttg td.rest{background:repeating-linear-gradient(135deg,#f3f4f6,#f3f4f6 6px,#e5e7eb 6px,#e5e7eb 7px);color:#4b5563;vertical-align:top}.ttg td.rest b{font-size:12px;color:#374151}.ttg td.rest small{color:#4b5563}
 .tt-ed{margin-top:14px;border-top:2px dashed #e5e7eb;padding-top:6px}
 .tt-h{font-weight:800;font-size:13px;margin:12px 0 6px;color:var(--gm)}
 .tt-cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
@@ -2383,6 +2385,7 @@ const BUL_CSS=`
 .bul.dc table.ttgp td small{display:block;font-size:10.5px;font-weight:600;color:#333}
 .bul.dc table.ttgp tr.sep td{background:#f3f4f6;font-size:12px;padding:2px}
 .bul.dc table.ttgp tr.rec td{background:#fff7d6;font-size:11px}
+.bul.dc table.ttgp th.rs{background:#9ca3af}.bul.dc table.ttgp td.rest{background:repeating-linear-gradient(135deg,#fff,#fff 5px,#d1d5db 5px,#d1d5db 6px);vertical-align:top;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bul.dc table.ttgp.tts td{padding:2px 2px;line-height:1.2;font-size:12px}.bul.dc table.ttgp.tts td b{font-size:12px}.bul.dc table.ttgp.tts td small{font-size:9.5px}
 .bul.dc table.ttgp.tts2 td{padding:1px 2px;line-height:1.1;font-size:10.5px}.bul.dc table.ttgp.tts2 td b{font-size:10.5px}.bul.dc table.ttgp.tts2 td small{font-size:8.5px}
 .bul.dc .mn-info{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;margin:4px 0}
@@ -3908,15 +3911,18 @@ function ttLay(day,cfg){
   day.c.forEach(s=>{o.c.push([x,x+s.m]);x+=s.m;});
   return o;
 }
-function ttGridHtml(ci,print){
+function ttGridHtml(ci,print,rest){
+  rest=rest||{};
   const cfg=ttCfg(),t=ttNorm(ci),days=ttDays(),DD={},LL={};
   let any=false;
   days.forEach(d=>{DD[d]=t.d[d]||{a:[],b:[],c:[]};LL[d]=ttLay(DD[d],cfg);if(DD[d].a.length+DD[d].b.length+DD[d].c.length)any=true;});
   if(!any)return '';
   const nr=b=>Math.max.apply(null,[0].concat(days.map(d=>DD[d][b].length))),N=days.length,today=new Date().getDay();
   const rows=nr('a')+nr('b')+nr('c')+(nr('a')&&nr('b')?1:0)+['a','b','c'].filter(nr).length;   // عدد الأسطر لضغط الجدول في صفحة واحدة
-  let h='<table class="ttg'+(print?' ttgp'+(rows>20?' tts2':rows>16?' tts':''):'')+'"><thead><tr>'+days.map(d=>'<th'+(!print&&d===today?' class="today"':'')+'>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody>';
+  let h='<table class="ttg'+(print?' ttgp'+(rows>20?' tts2':rows>16?' tts':''):'')+'"><thead><tr>'+days.map(d=>'<th'+(rest[d]?' class="rs"':(!print&&d===today?' class="today"':''))+'>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody>';
+  let lbl=false;   // تسمية الراحة تظهر مرة واحدة في أول سطر
   const slot=(d,b,i)=>{
+    if(rest[d]){const f=!lbl;return '<td class="rest">'+(f?rest[d]:'')+'</td>';}
     const s=DD[d][b][i];if(!s)return '<td class="e">—</td>';
     const w=LL[d][b][i];
     const tm='<span dir="ltr">'+ttFmt(w[0])+'–'+ttFmt(w[1])+'</span>';
@@ -3925,10 +3931,10 @@ function ttGridHtml(ci,print){
   const blk=(b,title)=>{
     const n=nr(b);if(!n)return;
     h+='<tr class="sep"><td colspan="'+N+'">'+title+'</td></tr>';
-    for(let i=0;i<n;i++)h+='<tr>'+days.map(d=>slot(d,b,i)).join('')+'</tr>';
+    for(let i=0;i<n;i++){h+='<tr>'+days.map(d=>slot(d,b,i)).join('')+'</tr>';lbl=true;}
   };
   blk('a','قبل الراحة');
-  if(nr('a')&&nr('b'))h+='<tr class="rec">'+days.map(d=>{const r=LL[d].rec;return '<td>'+(r?'☕ راحة '+cfg.rec+' د<br><span dir="ltr">'+ttFmt(r[0])+'–'+ttFmt(r[1])+'</span>':'')+'</td>';}).join('')+'</tr>';
+  if(nr('a')&&nr('b'))h+='<tr class="rec">'+days.map(d=>{const r=LL[d].rec;if(rest[d])return '<td class="rest"></td>';return '<td>'+(r?'☕ راحة '+cfg.rec+' د<br><span dir="ltr">'+ttFmt(r[0])+'–'+ttFmt(r[1])+'</span>':'')+'</td>';}).join('')+'</tr>';
   blk('b','بعد الراحة');blk('c','بعد الظهر');
   return h+'</tbody></table>';
 }
@@ -3957,7 +3963,7 @@ function renderTT(){
   const ed=document.getElementById('tt-edit');if(ed)ed.innerHTML=edit?ttEditHtml(ci):'';
 }
 // ---------- جدول المعلم الشخصي و«حصصي اليوم» ----------
-// يُشتق من جداول الأقسام: المعلم المسؤول عن حصة = معلم القسم في ذلك اليوم (المتنقّل: يوم قسمه)، وعند تعدّد المعلمين تُحسم باللغة (الفرنسية ↔ معلم فرنسي أو مزدوج).
+// جدول المعلم = الجدول الكامل لكل قسم من أقسامه (بما فيه حصص ما بعد الظهر)، وتُعلَّم أيام راحته (حسب «دوام الطاقم» أو يوم تنقّله) بدل عرض حصص فيها.
 let ttM=null,ttT=null;
 function ttDefaultMode(){return ttM||(role==='teacher'&&myClasses().length?'my':'class');}
 function ttModeUi(){
@@ -3969,28 +3975,32 @@ function ttModeUi(){
   b.textContent=(role==='teacher'&&!isAdmin)?'👤 جدولي':'👤 جدول معلم';
 }
 function ttMode(m){ttM=m;ttModeUi();renderTT();}
-function slotTeachers(ci,dow,dom){
-  const cand=(S.staff||[]).filter(x=>!isDirRec(x)&&teachesOn(x,ci,dow));
-  if(cand.length<=1)return cand;
-  const fr=TT_D2S[dom]==='اللغة الفرنسية';
-  let m=cand.filter(x=>fr?(x.lang==='فرنسي'||x.lang==='مزدوج'):(x.lang!=='فرنسي'));
-  if(!m.length)m=cand;
-  if(m.length>1){const on=m.filter(x=>!getEntry(x.id,dow).off);if(on.length)m=on;}
-  return m;
+// حالة يوم المعلم: off/rest = راحة، work = يدرّس الأقسام cl في هذا اليوم
+function myDayInfo(st,d){
+  if(getEntry(st.id,d).off)return {k:'off',cl:[]};
+  const cl=(st.classIdxs||[]).filter(ci=>teachesOn(st,ci,d));
+  return {k:cl.length?'work':'rest',cl:cl};
 }
-// حصص المعلم لكل يوم: [{ci,n,m,w:[بداية,نهاية],bad}] مرتبة زمنيًا، مع علامة التعارض
-function myTT(st){
-  const cfg=ttCfg(),out={};
+// خريطة أيام الراحة/القسم الآخر لشبكة قسم معيّن: يوم → HTML الخلية
+function myRest(st,ci){
+  const r={};
   ttDays().forEach(d=>{
-    const list=[];
-    (st.classIdxs||[]).forEach(ci=>{
-      const day=ttNorm(ci).d[d];if(!day)return;
-      const L=ttLay(day,cfg);
-      ['a','b','c'].forEach(b=>day[b].forEach((s,i)=>{if(slotTeachers(ci,d,s.n).some(x=>x.id===st.id))list.push({ci:ci,n:s.n,m:s.m,w:L[b][i]});}));
-    });
-    list.sort((x,y)=>x.w[0]-y.w[0]||x.ci-y.ci);
-    list.forEach((e,i)=>{list.forEach((f,j)=>{if(i!==j&&e.w[0]<f.w[1]&&f.w[0]<e.w[1])e.bad=true;});});
-    out[d]=list;
+    const I=myDayInfo(st,d);
+    if(I.k!=='work')r[d]='<b>🛌 راحة</b>';
+    else if(!I.cl.includes(ci))r[d]='<b>↻ قسم آخر</b><small>'+I.cl.map(i=>esc(S.classes[i]||'')).join('، ')+'</small>';
+  });
+  return r;
+}
+// كل حصص يوم معيّن لأقسام المعلم التي يعمل فيها ذلك اليوم: [{ci,items:[{n,m,w}]}]
+function myTodayList(st,dow){
+  const cfg=ttCfg(),out=[];
+  if(!st||myDayInfo(st,dow).k!=='work')return out;
+  (st.classIdxs||[]).forEach(ci=>{
+    if(!teachesOn(st,ci,dow))return;
+    const day=ttNorm(ci).d[dow];if(!day)return;
+    const L=ttLay(day,cfg),items=[];
+    ['a','b','c'].forEach(b=>day[b].forEach((s,i)=>items.push({ci:ci,n:s.n,m:s.m,w:L[b][i]})));
+    if(items.length)out.push({ci:ci,items:items});
   });
   return out;
 }
@@ -4000,22 +4010,21 @@ function myStaff(){
   if(ttT===null||!all.some(x=>x.id===ttT))ttT=all.length?all[0].id:null;
   return all.find(x=>x.id===ttT)||null;
 }
-function myEntryHtml(e,cur,print,compact,multi){
-  const nm=e.n?esc(e.n):'—',tm='<span dir="ltr">'+ttFmt(e.w[0])+'–'+ttFmt(e.w[1])+'</span>';
-  if(compact)return '<div class="mt-e'+(e.bad?' mt-c':'')+'"><b dir="auto">'+nm+'</b><small>'+tm+(e.bad?' ⚠️':'')+'</small>'+(multi?'<small>'+esc(S.classes[e.ci]||'')+'</small>':'')+'</div>';
-  if(print)return '<div style="margin-bottom:3px"><b dir="auto">'+nm+'</b><small>'+tm+' · '+e.m+' د · '+esc(S.classes[e.ci]||'')+(e.bad?' ⚠️':'')+'</small></div>';
-  return '<div class="mt-e'+(cur===2?' now':cur===1?' nxt':'')+(e.bad?' mt-c':'')+'"><b dir="auto">'+nm+'</b><small>'+tm+' · '+e.m+' د</small><small>'+esc(S.classes[e.ci]||'')+(e.bad?' ⚠️ تعارض مع حصة أخرى':'')+(cur===2?' — الآن':cur===1?' — التالية':'')+'</small></div>';
-}
 function myNow(){const d=new Date();return d.getHours()*60+d.getMinutes();}
-function myWeekHtml(st,print){
-  const T=myTT(st),days=ttDays(),multi=(st.classIdxs||[]).length>1;let tot=0,n=0,bad=0;
-  days.forEach(d=>T[d].forEach(e=>{tot+=e.m;n++;if(e.bad)bad++;}));
-  if(!n)return {h:'',n:0,tot:0,bad:0};
-  const rows=Math.max.apply(null,days.map(d=>T[d].length));
-  let h='<table class="ttg'+(print?' ttgp':'')+'"><thead><tr>'+days.map(d=>'<th>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody><tr>'
-    +days.map(d=>'<td style="vertical-align:top">'+(T[d].length?T[d].map(e=>myEntryHtml(e,0,print,!print,multi)).join(''):'<span style="color:#9ca3af">—</span>')+'</td>').join('')+'</tr></tbody></table>';
-  return {h:h,n:n,tot:tot,bad:bad};
+function myEntryHtml(e,cur){
+  const nm=e.n?esc(e.n):'—',tm='<span dir="ltr">'+ttFmt(e.w[0])+'–'+ttFmt(e.w[1])+'</span>';
+  return '<div class="mt-e'+(cur===2?' now':cur===1?' nxt':'')+'"><b dir="auto">'+nm+'</b><small>'+tm+' · '+e.m+' د'+(cur===2?' — الآن':cur===1?' — التالية':'')+'</small></div>';
 }
+// حصص اليوم مجمّعة حسب القسم، مع تعليم الحصة الحالية والتالية
+function myTodayHtml(G,multi){
+  const now=myNow();
+  return G.map(g=>{
+    const cur=g.items.findIndex(e=>now>=e.w[0]&&now<e.w[1]),nx=cur>=0?-1:g.items.findIndex(e=>e.w[0]>now);
+    return (multi?'<div style="font-weight:700;font-size:12.5px;margin:6px 0 3px">'+esc(S.classes[g.ci]||'')+'</div>':'')
+      +g.items.map((e,i)=>myEntryHtml(e,i===cur?2:i===nx?1:0)).join('');
+  }).join('');
+}
+function myClassGrid(st,ci,print){return ttGridHtml(ci,print,myRest(st,ci));}
 function renderMyTT(){
   const who=document.getElementById('tt-who'),box=document.getElementById('tt-my');if(!who||!box)return;
   const st=myStaff();
@@ -4025,38 +4034,42 @@ function renderMyTT(){
     who.innerHTML='<div class="fr"><div class="fg"><label>المعلم</label><select id="tt-tsel" onchange="ttT=Number(this.value);renderMyTT()">'+all.map(x=>'<option value="'+x.id+'"'+(st&&x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div></div>';
   }
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
-  const W=myWeekHtml(st,false);
-  if(!W.n){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا حصص لك بعد: لم تُضبط جداول أقسامك. يضبطها المدير من تبويب «جدول القسم».</span></div>';return;}
-  const dow=new Date().getDay(),T=myTT(st),now=myNow();
-  let h='';
+  const cls=(st.classIdxs||[]).filter(ci=>S.classes[ci]!=null),multi=cls.length>1;
+  const grids=cls.map(ci=>({ci:ci,g:myClassGrid(st,ci,false)}));
+  if(!grids.some(x=>x.g)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لم تُضبط جداول أقسامك بعد. يضبطها المدير من تبويب «جدول القسم».</span></div>';return;}
+  const dow=new Date().getDay();let h='';
   if(ttDays().includes(dow)){
-    const lst=T[dow]||[],off=getEntry(st.id,dow).off;
+    const I=myDayInfo(st,dow),G=myTodayList(st,dow);
     h+='<div style="font-weight:800;margin:6px 0">📅 حصص اليوم — '+esc(DAYS[dow])+'</div>';
-    if(off)h+='<div class="stu-count"><span style="font-size:12px;color:#854d0e">لا دوام لك اليوم حسب «دوام الطاقم».</span></div>';
-    else if(!lst.length)h+='<div class="stu-count"><span style="font-size:12px;color:#666">لا حصص لك اليوم.</span></div>';
-    else{const nx=lst.findIndex(e=>e.w[0]>now);h+=lst.map((e,i)=>myEntryHtml(e,(now>=e.w[0]&&now<e.w[1])?2:(i===nx&&!lst.some(x=>now>=x.w[0]&&now<x.w[1])?1:0),false)).join('');}
+    if(I.k!=='work')h+='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🛌 يوم راحة — لا دوام لك اليوم.</span></div>';
+    else if(!G.length)h+='<div class="stu-count"><span style="font-size:12px;color:#666">لا حصص مسجّلة لك اليوم.</span></div>';
+    else h+=myTodayHtml(G,multi);
   }
-  h+='<div style="font-weight:800;margin:10px 0 6px">🗓️ الأسبوع</div><div class="tbl-wrap">'+W.h+'</div>'
-    +'<div class="stu-count" style="margin-top:8px"><span class="badge bp">'+W.n+' حصة</span> <span class="badge bp">'+ttDur(W.tot)+' في الأسبوع</span>'+(W.bad?' <span class="badge" style="background:#fee2e2;color:#991b1b">⚠️ '+W.bad+' حصة متعارضة</span>':'')+'</div>'
-    +'<div style="font-size:11px;color:#666;margin-top:6px">تُشتق الحصص من جداول الأقسام: لكل حصة معلم القسم في ذلك اليوم، وتُحسم بين الفرنسية والعربية حسب نوع المعلم.</div>';
+  h+='<div style="font-weight:800;margin:10px 0 6px">🗓️ الجدول الأسبوعي</div>'
+    +grids.map(x=>(multi?'<div style="font-weight:800;margin:8px 0 4px">'+esc(S.classes[x.ci]||'')+'</div>':'')
+      +(x.g?'<div class="tbl-wrap">'+x.g+'</div>'+ttTotalsHtml(x.ci,false):'<div class="stu-count"><span style="font-size:12px;color:#666">لم يُضبط جدول هذا القسم بعد.</span></div>')).join('')
+    +'<div style="font-size:11px;color:#666;margin-top:6px">هذا هو الجدول الكامل لقسمك؛ الأيام المظلّلة 🛌 هي أيام راحتك حسب «دوام الطاقم»'+(cls.some(ci=>st.assign==='rot')?'، و«قسم آخر» يعني يوم تدريسك لقسم غير هذا':'')+'.</div>';
   box.innerHTML=h;
 }
 function printMyTT(){
   const st=myStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
-  const W=myWeekHtml(st,true);if(!W.n){showToast('⚠️ لا حصص لهذا المعلم بعد');return;}
-  openDoc('جدول المعلم — '+st.name,dcPage(dcHead(null,'جدول حصص المعلم','الأستاذ(ة): '+esc(st.name)+' — '+(st.classIdxs||[]).map(i=>esc(S.classes[i]||'')).join('، '))+W.h
-    +'<div style="margin-top:8px;font-size:13px;font-weight:700">المجموع: '+W.n+' حصة — '+ttDur(W.tot)+' في الأسبوع'+(W.bad?' — ⚠️ '+W.bad+' حصة متعارضة':'')+'</div>'+dcSign()),false);
+  const cfg=ttCfg();
+  const pages=(st.classIdxs||[]).filter(ci=>S.classes[ci]!=null).map(ci=>{
+    const g=myClassGrid(st,ci,true);if(!g)return '';
+    return dcPage(dcHead(ci,'جدول الحصص الأسبوعي','الأستاذ(ة): '+esc(st.name)+' — بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ci,true)+dcSign());
+  }).filter(Boolean);
+  if(!pages.length){showToast('⚠️ لم تُضبط جداول أقسام هذا المعلم بعد');return;}
+  openDoc('جدول المعلم — '+st.name,pages.join(''),false);   // عمودي: صفحة A4 لكل قسم
 }
-// بطاقة «حصصي اليوم» في صفحة الحضور للمعلم
+// بطاقة «حصصي اليوم» في صفحة الحضور للمعلم: كل حصص يومه (قبل الظهر وبعده)، وتختفي في يوم الراحة
 function renderMyToday(){
   const c=document.getElementById('my-today');if(!c)return;
   const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null,dow=new Date().getDay();
-  if(!st||!(st.classIdxs||[]).length||!ttDays().includes(dow)||getEntry(st.id,dow).off){c.style.display='none';return;}
-  const lst=(myTT(st)[dow]||[]);if(!lst.length){c.style.display='none';return;}
-  const now=myNow(),cur=lst.findIndex(e=>now>=e.w[0]&&now<e.w[1]),nx=cur>=0?-1:lst.findIndex(e=>e.w[0]>now);
+  if(!st||!(st.classIdxs||[]).length||!ttDays().includes(dow)){c.style.display='none';return;}
+  const G=myTodayList(st,dow);if(!G.length){c.style.display='none';return;}
   c.style.display='';
   c.innerHTML='<div class="card-title">🕒 حصصي اليوم <span style="font-size:12px;font-weight:600;color:#555">'+esc(DAYS[dow])+'</span></div>'
-    +lst.map((e,i)=>myEntryHtml(e,i===cur?2:i===nx?1:0,false)).join('')
+    +myTodayHtml(G,G.length>1)
     +'<button class="btn btn-sm" style="margin-top:6px" onclick="goMyTT()">🗓️ جدولي الأسبوعي</button>';
 }
 function goMyTT(){ttM='my';goMenu('timetable');}
