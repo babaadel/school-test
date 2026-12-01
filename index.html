@@ -5168,7 +5168,15 @@ function tdSecOf(d,p){const s=d.secs.find(x=>p>=x[1]&&p<=x[2]);return s?s[0]:'';
 function tdocRender(){
   const box=document.getElementById('prep-docs');if(!box)return;
   box.innerHTML='<div class="pbk-h">📁 وثائق المعلم<small>تصفّح وطباعة</small></div>'
+    +'<button class="td-card" onclick="tdLink(\'timetable\')"><span class="i">🕒</span><span><b>الجدول الزمني</b><small>حصصك الأسبوعية في أقسامك · معاينة وطباعة</small></span></button>'
+    +'<button class="td-card" onclick="tdLink(\'sweep\')"><span class="i">🧹</span><span><b>فرق الكناسة</b><small>توزيع فرق الكناسة على أيام الدوام لقسمك · معاينة وطباعة</small></span></button>'
     +TDOCS.map((d,i)=>'<button class="td-card" onclick="tdOpen('+i+')"><span class="i">📘</span><span><b>'+esc(d.ti)+'</b><small>'+esc(d.sub)+' · '+tdPages(d,1,d.last).length+' صفحة</small></span></button>').join('');
+}
+// اختصارات إلى صفحتَي الجدول الزمني وفرق الكناسة على معلّم دفتر التحضير الحالي
+function tdLink(pg){
+  const st=prepStaff();
+  if(pg==='timetable'){if(st)ttT=st.id;showPage('timetable',document.getElementById('tab-timetable'));ttMode('my');}
+  else{if(st&&(st.classIdxs||[]).length)swC=st.classIdxs[0];showPage('sweep',document.getElementById('tab-sweep'));}
 }
 function tdOpen(i,p){
   const d=TDOCS[i];if(!d)return;
