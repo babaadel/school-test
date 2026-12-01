@@ -4432,7 +4432,7 @@ function prepToday(){prepD=todayISO();renderPrep();}
 function goPrep(){prepD=todayISO();goMenu('prep');}
 
 // ---- مكتبة الدروس المحضّرة: كل مادة جاهزة باسمها، يضغط المعلم عليها فيتصفّح دروسها كأنها كتاب ----
-const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮','التربية المدنية':'🤝','التاريخ والجغرافيا':'🗺️'};
+const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮','التربية المدنية':'🤝','التاريخ والجغرافيا':'🗺️','العلوم':'🔬'};
 // اسم الكتاب على الزر: لكتاب الجغرافيا اسم أخصّ من مادة «التاريخ والجغرافيا» في الجدول
 function pbkT(b){return b.t||b.sj;}
 let pbk=null,pbkX=0,pbkY=0;
@@ -4575,7 +4575,7 @@ document.addEventListener('keydown',function(e){
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
@@ -4896,7 +4896,7 @@ function prepFmtCell(t){
   }).join('');
 }
 // مواد نصوص تحضيرها طويلة (عمليات وأسئلة وبنود كثيرة): يُسمح لها بتخطيط الصفحتين وتقسيم المراحل الطويلة إلى أجزاء
-function prepLong(sj){return sj==='الرياضيات'||sj==='التربية المدنية'||sj==='التاريخ والجغرافيا';}
+function prepLong(sj){return sj==='الرياضيات'||sj==='التربية المدنية'||sj==='التاريخ والجغرافيا'||sj==='العلوم';}
 function prepTier(e){
   const math=prepLong(e.sj);
   const extra=Math.max(0,Math.ceil((e.ob||'').length/80)-1)+Math.max(0,Math.ceil((e.tl||'').length/80)-1)+Math.max(0,Math.ceil((e.ev||'').length/80)-1);
