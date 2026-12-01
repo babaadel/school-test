@@ -2270,6 +2270,8 @@ const BUL_CSS=`
 .bul.dc table.ttgp td small{display:block;font-size:10.5px;font-weight:600;color:#333}
 .bul.dc table.ttgp tr.sep td{background:#f3f4f6;font-size:12px;padding:2px}
 .bul.dc table.ttgp tr.rec td{background:#fff7d6;font-size:11px}
+.bul.dc table.ttgp.tts td{padding:2px 2px;line-height:1.2;font-size:12px}.bul.dc table.ttgp.tts td b{font-size:12px}.bul.dc table.ttgp.tts td small{font-size:9.5px}
+.bul.dc table.ttgp.tts2 td{padding:1px 2px;line-height:1.1;font-size:10.5px}.bul.dc table.ttgp.tts2 td b{font-size:10.5px}.bul.dc table.ttgp.tts2 td small{font-size:8.5px}
 .bul.dc table.swp{table-layout:fixed;width:100%}.bul.dc table.swp th{background:#e5e7eb;font-size:15px}.bul.dc table.swp td{font-size:14px;height:32px;padding:3px 6px}.bul.dc table.swp td.r{text-align:right}
 .bul.dc .bul-banner{width:60%}
 .dc-p{font-size:18px;line-height:2.3;font-weight:700}
@@ -3733,11 +3735,13 @@ function ttGridHtml(ci,print){
   days.forEach(d=>{DD[d]=t.d[d]||{a:[],b:[],c:[]};LL[d]=ttLay(DD[d],cfg);if(DD[d].a.length+DD[d].b.length+DD[d].c.length)any=true;});
   if(!any)return '';
   const nr=b=>Math.max.apply(null,[0].concat(days.map(d=>DD[d][b].length))),N=days.length,today=new Date().getDay();
-  let h='<table class="ttg'+(print?' ttgp':'')+'"><thead><tr>'+days.map(d=>'<th'+(!print&&d===today?' class="today"':'')+'>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody>';
+  const rows=nr('a')+nr('b')+nr('c')+(nr('a')&&nr('b')?1:0)+['a','b','c'].filter(nr).length;   // عدد الأسطر لضغط الجدول في صفحة واحدة
+  let h='<table class="ttg'+(print?' ttgp'+(rows>20?' tts2':rows>16?' tts':''):'')+'"><thead><tr>'+days.map(d=>'<th'+(!print&&d===today?' class="today"':'')+'>'+esc(DAYS[d])+'</th>').join('')+'</tr></thead><tbody>';
   const slot=(d,b,i)=>{
     const s=DD[d][b][i];if(!s)return '<td class="e">—</td>';
     const w=LL[d][b][i];
-    return '<td><b dir="auto">'+(s.n?esc(s.n):'—')+'</b><small><span dir="ltr">'+ttFmt(w[0])+'–'+ttFmt(w[1])+'</span></small><small>'+s.m+' د</small></td>';
+    const tm='<span dir="ltr">'+ttFmt(w[0])+'–'+ttFmt(w[1])+'</span>';
+    return '<td><b dir="auto">'+(s.n?esc(s.n):'—')+'</b>'+(print?'<small>'+tm+' · '+s.m+' د</small>':'<small>'+tm+'</small><small>'+s.m+' د</small>')+'</td>';
   };
   const blk=(b,title)=>{
     const n=nr(b);if(!n)return;
@@ -3871,7 +3875,7 @@ function ttClear(){
 function printTT(){
   const cfg=ttCfg(),g=ttGridHtml(ttC,true);
   if(!g){showToast('⚠️ لم يُضبط جدول هذا القسم بعد');return;}
-  openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ttC,true)+dcSign()),true);
+  openDoc('جدول حصص '+S.classes[ttC],dcPage(dcHead(ttC,'جدول الحصص الأسبوعي','بداية الدوام: '+esc(cfg.am))+g+ttTotalsHtml(ttC,true)+dcSign()),false);   // عمودي: صفحة A4 واحدة
 }
 
 // ---------- فرق الكناسة ----------
