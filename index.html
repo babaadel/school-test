@@ -335,6 +335,39 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 @keyframes dslide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 .res-box{margin-top:10px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px}.res-box summary{cursor:pointer;font-weight:800;font-size:14px}.res-box summary small{font-weight:600;color:#555}
 .dev-sign{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;color:#e0b100}.dev-sign b{font-weight:800;color:#fff}
+/* مكتبة الدروس المحضّرة: تصفّح كتاب المادة */
+.pbk-h{font-weight:800;font-size:13px;margin:2px 0 6px;color:var(--gd)}.pbk-h small{font-weight:500;font-size:11px;color:var(--gray);margin-inline-start:6px}
+.pbk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:10px}
+.pbk-b{display:flex;flex-direction:column;align-items:center;gap:1px;border:1.5px solid #bbf7d0;border-radius:12px;background:linear-gradient(#f7fef9,#ecfdf5);padding:9px 6px;font-family:inherit;cursor:pointer;color:var(--gd)}
+.pbk-b:active{transform:scale(.97)}.pbk-b .i{font-size:24px;line-height:1.3}.pbk-b b{font-size:12.5px;text-align:center}.pbk-b small{font-size:10.5px;color:var(--gray)}
+.pbk-ov{position:fixed;inset:0;z-index:1500;background:#f7f3e8;display:none;flex-direction:column}.pbk-ov.open{display:flex}
+.pbk-top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(135deg,var(--gd),var(--gm));color:#fff}
+.pbk-top b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbk-top button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:9px;width:36px;height:34px;font-size:15px;cursor:pointer;font-family:inherit}
+.pbk-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px;max-width:760px;width:100%;margin:0 auto}
+.pbk-nav{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e5e7eb}
+.pbk-nav .btn{flex:1}.pbk-nav .pos{font-size:11.5px;font-weight:700;color:var(--gray);white-space:nowrap}
+.pbk-w{text-align:center;color:var(--gray);padding:30px 10px;font-size:13px}
+.pbk-bk{font-weight:800;font-size:15px;color:var(--gd);margin-bottom:8px}
+.pbk-q{width:100%;margin-bottom:8px}
+.pbk-ch{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.pbk-c{flex:none;border:1.5px solid #d1fae5;background:#fff;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--gd);font-family:inherit;cursor:pointer}.pbk-c.on{background:var(--gm);border-color:var(--gm);color:#fff}
+.pbk-r{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}.pbk-r.u{background:#f0fdf4;border-color:#86efac}
+.pbk-r .pg{flex:none;min-width:46px;text-align:center;background:#fef3c7;color:#92400e;border-radius:7px;font-size:11px;font-weight:800;padding:3px 4px}
+.pbk-r .tt{flex:1;min-width:0}.pbk-r .tt b{display:block;font-size:13px;line-height:1.5}.pbk-r .tt small{font-size:10.5px;color:var(--gray)}
+.pbk-n{font-size:11.5px;color:var(--gray);margin:2px 0 8px}
+.pbk-pg{background:#fffdf6;border:1px solid #e7dfc6;border-radius:6px 14px 14px 6px;border-right:5px solid #b8a35a;padding:14px 13px 16px;box-shadow:0 3px 10px rgba(80,60,10,.1)}
+.pbk-meta{font-size:11.5px;font-weight:700;color:#92400e;margin-bottom:6px}
+.pbk-t{font-size:18px;line-height:1.6;color:var(--gd);margin-bottom:8px}
+.pbk-ob,.pbk-tl{font-size:13px;line-height:1.8;margin-bottom:6px}.pbk-ob{background:#ecfdf5;border-radius:9px;padding:7px 10px}
+.pbk-s{margin-top:10px}.pbk-sh{display:inline-block;background:var(--gm);color:#fff;font-size:12px;font-weight:800;border-radius:8px 8px 0 0;padding:3px 12px}
+.pbk-st{border:1.5px solid var(--gm);border-radius:0 9px 9px 9px;padding:8px 10px;font-size:13.5px;line-height:1.95;white-space:pre-wrap;background:#fff;overflow-wrap:anywhere}
+.pbk-sp{margin-top:6px;border-radius:9px;background:#eff6ff;padding:7px 10px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.pbk-sp b{display:block;color:#1e40af;font-size:11.5px}
+.pbk-ev{margin-top:10px;border-top:2px dashed #d6c98f;padding-top:8px;font-size:13px;line-height:1.9;white-space:pre-wrap}.pbk-ev b{color:#92400e}
+.pbk-st .fg,.pbk-sp .fg{display:block;flex:none;min-width:0;width:max-content;max-width:100%;direction:ltr;unicode-bidi:bidi-override;text-align:left;font-family:'Courier New',monospace;font-size:.9em;font-weight:600;line-height:1.35;white-space:pre;overflow-x:auto;margin:4px 0;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;padding:4px 9px}
+.pbk-st .fgs,.pbk-sp .fgs{background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin:6px 0;padding:6px}
+.pp-fl{font-size:12px;font-weight:800;color:var(--gd);margin:4px 0 2px}.pp-fn{font-size:11px;color:var(--gray);margin-bottom:6px}
+#pp-figs .fgs{border:1px solid #d1fae5;border-radius:8px;background:#fff;margin:4px 0;padding:4px}
 </style>
 </head>
 <body>
@@ -658,6 +691,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card">
     <div class="shdr"><div class="sh-t">📓 دفتر التحضير اليومي</div></div>
     <div id="prep-who"></div>
+    <div id="prep-lib"></div>
     <div class="fr" style="align-items:flex-end;margin-bottom:6px"><button class="btn btn-sm" onclick="prepGo(-1)">▶ السابق</button><div class="fg"><input type="date" id="prep-date" onchange="prepD=this.value||todayISO();renderPrep()"></div><button class="btn btn-sm" onclick="prepGo(1)">التالي ◀</button><button class="btn btn-sm btn-gold" onclick="prepToday()">اليوم</button></div>
     <div id="prep-day"></div>
     <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px">
@@ -904,6 +938,12 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="pbk-ov" id="pbk-ov">
+  <div class="pbk-top"><button onclick="pbkBack()" id="pbk-back" aria-label="رجوع">▶</button><b id="pbk-ttl"></b><button onclick="pbkClose()" aria-label="إغلاق">✕</button></div>
+  <div class="pbk-body" id="pbk-body" ontouchstart="pbkTs(event)" ontouchend="pbkTe(event)"></div>
+  <div class="pbk-nav" id="pbk-nav"></div>
+</div>
+
 <div class="modal-bg" id="modal-prep">
   <div class="modal" style="max-width:560px">
     <h3>📝 تحضير حصة</h3>
@@ -915,6 +955,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fg" style="margin-bottom:8px"><label>الوسائل</label><input id="pp-tools" dir="auto"></div>
     <div id="pp-stages"><div style="font-weight:800;font-size:12.5px;margin:2px 0 6px;color:var(--gd)">سير الدرس</div><div class="pp-st"><div class="pp-sh"><b id="pp-sl0">التقديم</b><span>المدة <input type="number" min="0" inputmode="numeric" id="pp-m0" oninput="prepSum()"> د</span></div><textarea oninput="prepGrow(this)" id="pp-t0" rows="2" dir="auto" placeholder="نشاط المعلم"></textarea><textarea oninput="prepGrow(this)" id="pp-p0" rows="2" dir="auto" placeholder="نشاط التلميذ"></textarea></div><div class="pp-st"><div class="pp-sh"><b id="pp-sl1">تنمية التعلم</b><span>المدة <input type="number" min="0" inputmode="numeric" id="pp-m1" oninput="prepSum()"> د</span></div><textarea oninput="prepGrow(this)" id="pp-t1" rows="2" dir="auto" placeholder="نشاط المعلم"></textarea><textarea oninput="prepGrow(this)" id="pp-p1" rows="2" dir="auto" placeholder="نشاط التلميذ"></textarea></div><div class="pp-st"><div class="pp-sh"><b id="pp-sl2">التطبيق</b><span>المدة <input type="number" min="0" inputmode="numeric" id="pp-m2" oninput="prepSum()"> د</span></div><textarea oninput="prepGrow(this)" id="pp-t2" rows="2" dir="auto" placeholder="نشاط المعلم"></textarea><textarea oninput="prepGrow(this)" id="pp-p2" rows="2" dir="auto" placeholder="نشاط التلميذ"></textarea></div><div class="pp-st"><div class="pp-sh"><b id="pp-sl3">الإدماج</b><span>المدة <input type="number" min="0" inputmode="numeric" id="pp-m3" oninput="prepSum()"> د</span></div><textarea oninput="prepGrow(this)" id="pp-t3" rows="2" dir="auto" placeholder="نشاط المعلم"></textarea><textarea oninput="prepGrow(this)" id="pp-p3" rows="2" dir="auto" placeholder="نشاط التلميذ"></textarea></div></div>
     <div id="pp-sum" style="font-size:12px;font-weight:700;margin:4px 0 8px"></div>
+    <div id="pp-figs"></div>
     <div class="fg" style="margin-bottom:8px"><label>التقويم والواجب</label><textarea oninput="prepGrow(this)" id="pp-ev" rows="2" dir="auto"></textarea></div>
     <div class="fg" id="pp-copy-w" style="margin-bottom:8px"><label>نسخ من تحضير سابق (نفس المجال)</label><select id="pp-copy" onchange="prepCopy(this.value)"></select></div>
     <div class="modal-footer"><button class="btn btn-gold" style="flex:2" id="pp-save" onclick="prepSave()">💾 حفظ</button><button class="btn btn-blue" style="flex:1" onclick="prepPrintOne()">🖨️</button><button class="btn btn-red" style="flex:1" id="pp-del" onclick="prepDel()">🗑️</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-prep')">إغلاق</button></div>
@@ -2421,7 +2462,7 @@ textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-fami
 .bul.dc table.pp td.c{text-align:start;vertical-align:top;white-space:pre-wrap;line-height:1.55;height:33mm}.bul.dc table.pp td.m{font-size:12px}.bul.dc table.pp td.ev{height:20mm}
 .bul.ppg .bul-side{font-size:11.5px;line-height:1.35}.bul.ppg .bul-logo{width:50px;height:50px}.bul.ppg .bul-exam{font-size:13px;margin:3px 0 3px}.bul.ppg .bul-banner{width:46%;font-size:16px;padding:3px 0;margin:0 auto 6px}.bul.ppg{padding:10px 12px}
 .bul.dc.ppg.bl table.pp td.c{height:36mm}.bul.dc.ppg.bl table.pp td.ev{height:22mm}.bul.dc.ppg.bl table.pp td.r{height:8mm}
-.bul.dc.ppg .fg{display:block;width:max-content;max-width:100%;direction:ltr;unicode-bidi:bidi-override;text-align:left;font-family:'Courier New',monospace;font-size:.92em;font-weight:600;line-height:1.25;white-space:pre;overflow:hidden;margin:2px 0}.bul.dc.ppg.mth{-webkit-box-decoration-break:clone;box-decoration-break:clone}.bul.dc.ppg.mth tr{break-inside:auto;page-break-inside:auto}.bul.dc.ppg.mth table.pp td.c{height:auto}.bul.dc.ppg.mth table.pp td.c:empty{height:15mm}.bul.dc.ppg.mth table.pp td.cm{border-bottom-style:hidden}.bul.dc.ppg.mth table.pps th[rowspan],.bul.dc.ppg.mth table.pps td.m[rowspan]{vertical-align:top}.bul.dc.ppg.t1 table.pp td{font-size:11.5px}.bul.dc.ppg.t1 table.pp td.c{line-height:1.42}.bul.dc.ppg.t2 table.pp td{font-size:10.5px}.bul.dc.ppg.t2 table.pp td.c{line-height:1.32}.bul.dc.ppg.t3 table.pp td{font-size:9.5px}.bul.dc.ppg.t3 table.pp td.c{line-height:1.25}
+.fgs{display:block;text-align:center;margin:3px 0;direction:ltr}.fgs svg{max-width:100%;height:auto;display:inline-block;vertical-align:top}.fgs.fgl,.fgs.fgx{font-size:11px;color:#9ca3af;border:1px dashed #d1d5db;border-radius:6px;padding:6px}.bul.dc.ppg .fg{display:block;width:max-content;max-width:100%;direction:ltr;unicode-bidi:bidi-override;text-align:left;font-family:'Courier New',monospace;font-size:.92em;font-weight:600;line-height:1.25;white-space:pre;overflow:hidden;margin:2px 0}.bul.dc.ppg.mth{-webkit-box-decoration-break:clone;box-decoration-break:clone}.bul.dc.ppg.mth tr{break-inside:auto;page-break-inside:auto}.bul.dc.ppg.mth table.pp td.c{height:auto}.bul.dc.ppg.mth table.pp td.c:empty{height:15mm}.bul.dc.ppg.mth table.pp td.cm{border-bottom-style:hidden}.bul.dc.ppg.mth table.pps th[rowspan],.bul.dc.ppg.mth table.pps td.m[rowspan]{vertical-align:top}.bul.dc.ppg.t1 table.pp td{font-size:11.5px}.bul.dc.ppg.t1 table.pp td.c{line-height:1.42}.bul.dc.ppg.t2 table.pp td{font-size:10.5px}.bul.dc.ppg.t2 table.pp td.c{line-height:1.32}.bul.dc.ppg.t3 table.pp td{font-size:9.5px}.bul.dc.ppg.t3 table.pp td.c{line-height:1.25}
 .bul.ppf{direction:ltr}.bul.ppf .bul-side{text-align:left}.bul.ppf .bul-side.l{text-align:right}.bul.ppf .bul-sign{flex-direction:row}
 .bul.ppc .cv{margin:34mm auto 0;text-align:center;font-size:20px;font-weight:800;line-height:2.5}.bul.ppc .cv2{margin-top:12mm;font-size:17px;line-height:2.1;color:#1a3a2a}.bul.ppc{min-height:262mm}
 .bul.dc table.pps th{width:auto}
@@ -4202,6 +4243,7 @@ function renderPrep(){
     const all=(S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).length);
     who.innerHTML='<div class="fr"><div class="fg"><label>المعلم</label><select onchange="prepT=Number(this.value);renderPrep()">'+all.map(x=>'<option value="'+x.id+'"'+(st&&x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div></div>';
   }
+  prepLibRender();
   const dn=document.getElementById('prep-date');if(dn)dn.value=prepD;
   const ab=document.getElementById('prep-all-btn');if(ab)ab.textContent='📚 طباعة الدفتر كاملًا ('+(st?Object.keys(prepAll()[st.id]||{}).length:0)+' تحضير)';
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
@@ -4229,6 +4271,126 @@ function prepTodayCount(st){const d=todayISO(),L=prepSessions(st,d).list,mine=pr
 function prepGo(n){prepD=prepShift(prepD||todayISO(),n);renderPrep();}
 function prepToday(){prepD=todayISO();renderPrep();}
 function goPrep(){prepD=todayISO();goMenu('prep');}
+
+// ---- مكتبة الدروس المحضّرة: كل مادة جاهزة باسمها، يضغط المعلم عليها فيتصفّح دروسها كأنها كتاب ----
+const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮'};
+let pbk=null,pbkX=0,pbkY=0;
+// كتب مستويات أقسام المعلم؛ وإن لم يُعرف مستوى قسمه فكل الكتب
+function prepBooksFor(st){
+  const lv={};((st&&st.classIdxs)||[]).forEach(ci=>{const l=prepLevel(ci);if(l)lv[l]=1;});
+  const L=PREP_BOOKS.filter(b=>lv[b.lv]);
+  return L.length?L:PREP_BOOKS.slice();
+}
+function prepLibRender(){
+  const box=document.getElementById('prep-lib');if(!box)return;
+  try{
+  const bs=prepBooksFor(prepStaff()),multi=new Set(bs.map(b=>b.lv)).size>1;
+  box.innerHTML='<div class="pbk-h">📚 مكتبة الدروس المحضّرة<small>اضغط على مادة لتصفّحها</small></div><div class="pbk-g">'
+    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(b.sj)+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+'</small></button>';}).join('')+'</div>';
+  }catch(e){box.innerHTML='';}
+}
+function pbkNorm(s){return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
+// الدروس التي استعملها المعلم في دفتره
+function pbkUsed(){
+  const st=prepStaff(),mine=st?(prepAll()[st.id]||{}):{},u={};
+  Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.pl)u[e.pl]=1;});
+  return u;
+}
+function pbkOpen(bi){
+  const b=PREP_BOOKS[bi];if(!b)return;
+  pbk={b:b,k:-1,dm:'',q:'',ids:[],sc:0};
+  document.getElementById('pbk-ov').classList.add('open');
+  document.body.style.overflow='hidden';
+  prepBkGet(b);pbkRender();
+}
+function pbkClose(){
+  document.getElementById('pbk-ov').classList.remove('open');
+  document.body.style.overflow='';pbk=null;
+  prepLibRender();
+}
+function pbkBack(){
+  if(!pbk)return;
+  if(pbk.k>=0){pbk.k=-1;pbkRender();}else pbkClose();
+}
+function pbkFiltered(o){
+  const q=pbkNorm(pbk.q).trim();
+  return o.L.filter(L=>(!pbk.dm||L.dm===pbk.dm)&&(!q||pbkNorm(L.ti+' '+L.pg+' '+L.dm).indexOf(q)>=0));
+}
+function pbkRender(){
+  if(!pbk)return;
+  const o=prepBkGet(pbk.b),ttl=document.getElementById('pbk-ttl'),body=document.getElementById('pbk-body'),nav=document.getElementById('pbk-nav');
+  if(!o){ttl.textContent=pbk.b.sj;body.innerHTML='<div class="pbk-w">… جارٍ تحميل الكتاب</div>';nav.innerHTML='';return;}
+  if(pbk.k<0)pbkListView(o,ttl,body,nav);else pbkPageView(o,ttl,body,nav);
+}
+function pbkListView(o,ttl,body,nav){
+  ttl.textContent=(PBK_IC[pbk.b.sj]||'📘')+' '+pbk.b.sj+' — السنة '+pbk.b.lv;
+  const doms=[];o.L.forEach(L=>{if(doms.indexOf(L.dm)<0)doms.push(L.dm);});
+  pbk.doms=doms;
+  body.innerHTML='<div class="pbk-bk">'+esc(o.bk||pbk.b.sj)+'</div>'
+    +'<input class="pbk-q" id="pbk-q" type="search" placeholder="🔍 ابحث باسم الدرس أو رقم الصفحة" oninput="pbkQ(this.value)" value="'+esc(pbk.q)+'">'
+    +'<div class="pbk-ch" id="pbk-ch"></div><div id="pbk-ls"></div>';
+  pbkChips(o);pbkRows(o);
+  nav.innerHTML='<button class="btn" style="background:#f3f4f6" onclick="pbkClose()">إغلاق المكتبة</button>';
+  body.scrollTop=pbk.sc||0;
+}
+function pbkChips(o){
+  const el=document.getElementById('pbk-ch');if(!el)return;
+  el.innerHTML=['الكل'].concat(pbk.doms).map((d,i)=>{
+    const n=i?o.L.filter(L=>L.dm===d).length:o.L.length;
+    return '<button class="pbk-c'+((i?d:'')===pbk.dm?' on':'')+'" onclick="pbkDm('+i+')">'+esc(d)+' ('+n+')</button>';
+  }).join('');
+}
+function pbkRows(o){
+  const el=document.getElementById('pbk-ls');if(!el)return;
+  const L=pbkFiltered(o),used=pbkUsed();
+  pbk.ids=L.map(x=>x.id);
+  el.innerHTML=(L.length?'<div class="pbk-n">'+L.length+' درسًا'+(Object.keys(used).length?' · ✅ = حضّرتَه في دفترك':'')+'</div>':'<div class="pbk-w">لا دروس مطابقة</div>')
+    +L.map((x,i)=>'<div class="pbk-r'+(used[x.id]?' u':'')+'" onclick="pbkGo('+i+')"><span class="pg">ص '+esc(x.pg)+'</span><span class="tt"><b dir="auto">'+esc(x.ti)+'</b><small>'+esc(x.dm)+'</small></span>'+(used[x.id]?'<span>✅</span>':'')+'</div>').join('');
+}
+function pbkQ(v){if(!pbk)return;pbk.q=v;const o=prepBkGet(pbk.b);if(o)pbkRows(o);}
+function pbkDm(i){if(!pbk)return;pbk.dm=i?pbk.doms[i-1]:'';const o=prepBkGet(pbk.b);if(o){pbkChips(o);pbkRows(o);}}
+function pbkGo(k){
+  if(!pbk||k<0||k>=pbk.ids.length)return;
+  if(pbk.k<0)pbk.sc=document.getElementById('pbk-body').scrollTop;
+  pbk.k=k;pbkRender();
+  document.getElementById('pbk-body').scrollTop=0;
+}
+function pbkStep(d){if(pbk&&pbk.k>=0)pbkGo(pbk.k+d);}
+function pbkPageView(o,ttl,body,nav){
+  const L=o.L.find(x=>x.id===pbk.ids[pbk.k]);
+  if(!L){pbk.k=-1;pbkRender();return;}
+  const used=pbkUsed(),N=pbk.ids.length;
+  ttl.textContent=pbk.b.sj+' — ص '+L.pg;
+  let h='<div class="pbk-pg"><div class="pbk-meta">ص '+esc(L.pg)+' · '+esc(L.dm)+' · الدرس '+(pbk.k+1)+' من '+N+(used[L.id]?' · ✅ حضّرتَه':'')+'</div>'
+    +'<h2 class="pbk-t" dir="auto">'+esc(L.ti)+'</h2>'
+    +(L.ob?'<div class="pbk-ob"><b>الهدف:</b> '+esc(L.ob)+'</div>':'')
+    +(L.tl?'<div class="pbk-tl"><b>الوسائل:</b> '+esc(L.tl)+'</div>':'');
+  PREP_ST.forEach((nm,i)=>{
+    const x=(L.st||[])[i]||{};if(!(x.t||'').trim()&&!(x.p||'').trim())return;
+    h+='<div class="pbk-s"><div class="pbk-sh">'+esc(nm)+'</div><div class="pbk-st" dir="auto">'+prepFmtCell(x.t)+'</div>'
+      +((x.p||'').trim()?'<div class="pbk-sp" dir="auto"><b>نشاط التلميذ</b>'+prepFmtCell(x.p)+'</div>':'')+'</div>';
+  });
+  if(L.ev)h+='<div class="pbk-ev" dir="auto"><b>التقويم والواجب:</b> '+esc(String(L.ev).replace(/^تقويم:\s*/,''))+'</div>';
+  body.innerHTML=h+'</div>';
+  nav.innerHTML='<button class="btn btn-gold" onclick="pbkStep(-1)"'+(pbk.k<=0?' disabled style="opacity:.4"':'')+'>▶ السابق</button><span class="pos">'+(pbk.k+1)+' / '+N+'</span><button class="btn btn-gold" onclick="pbkStep(1)"'+(pbk.k>=N-1?' disabled style="opacity:.4"':'')+'>التالي ◀</button>';
+}
+// السحب: في الكتب العربية تُقلب الصفحة بالسحب نحو اليمين للتالي
+function pbkTs(e){const t=e.changedTouches[0];pbkX=t.clientX;pbkY=t.clientY;}
+function pbkTe(e){
+  if(!pbk||pbk.k<0)return;
+  const t=e.changedTouches[0],dx=t.clientX-pbkX,dy=t.clientY-pbkY;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){
+    const el=e.target&&e.target.closest?e.target.closest('.fg'):null;
+    if(el&&el.scrollWidth>el.clientWidth)return;
+    pbkStep(dx>0?1:-1);
+  }
+}
+document.addEventListener('keydown',function(e){
+  if(!pbk||!document.getElementById('pbk-ov').classList.contains('open'))return;
+  if(e.key==='Escape')pbkBack();
+  else if(pbk.k>=0&&e.key==='ArrowLeft')pbkStep(1);
+  else if(pbk.k>=0&&e.key==='ArrowRight')pbkStep(-1);
+});
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
@@ -4252,7 +4414,8 @@ function prepBkGet(b){
 }
 function prepBkReady(){
   try{if(document.getElementById('prep-day')&&document.getElementById('prep-day').offsetParent)renderPrep();}catch(e){}
-  try{if(prepEd&&document.getElementById('modal-prep').classList.contains('open'))prepPlanUi();}catch(e){}
+  try{if(prepEd&&document.getElementById('modal-prep').classList.contains('open')){prepPlanUi();prepFigsUi();}}catch(e){}
+  try{prepLibRender();if(pbk&&document.getElementById('pbk-ov').classList.contains('open'))pbkRender();}catch(e){}
 }
 // الدروس المرشّحة لحصة: من كتاب مستوى القسم والمادة، وبحسب مجال الحصة (مجالان معًا مثل «العقيدة / الأخلاق» يُفصلان)
 function prepPlanCtx(st,s){
@@ -4273,7 +4436,18 @@ function prepPlanCtx(st,s){
   return {b:b,o:o,c:c,done:done,sug:sug};
 }
 // عرض اختيار الدرس في نافذة التحضير، وملء الدرس المقترح تلقائيًا لحصة جديدة
-document.addEventListener('input',function(ev){if(prepEd&&ev.target&&ev.target.closest&&ev.target.closest('#modal-prep'))prepEd.dirty=true;});
+document.addEventListener('input',function(ev){if(prepEd&&ev.target&&ev.target.closest&&ev.target.closest('#modal-prep')){prepEd.dirty=true;prepFigsUi();}});
+// معاينة الرسوم المشار إليها برموز [[رسم:..]] في نصوص التحضير المفتوح
+function prepFigsUi(){
+  const w=document.getElementById('pp-figs');if(!w)return;
+  const seen={},h=[];
+  for(let i=0;i<PREP_N;i++)['pp-t','pp-p'].forEach(p=>{
+    const el=document.getElementById(p+i);if(!el)return;
+    const re=/\[\[رسم:([A-Za-z0-9_]+)\]\]/g;let m;
+    while((m=re.exec(el.value))){if(!seen[m[1]]){seen[m[1]]=1;h.push(prepFigHtml(m[1]));}}
+  });
+  w.innerHTML=h.length?'<div class="pp-fl">📐 رسوم هذا التحضير</div><div class="pp-fn">يبقى الرمز [[رسم:…]] في خانة النشاط ليُطبع الرسم في موضعه — احذفه إن لم ترده.</div>'+h.join(''):'';
+}
 function prepWarm(st){((st&&st.classIdxs)||[]).forEach(ci=>{const lv=prepLevel(ci);PREP_BOOKS.forEach(b=>{if(b.lv===lv)prepBkGet(b);});});}
 function prepPlanUi(){
   const w=document.getElementById('pp-plan-w'),sel=document.getElementById('pp-plan'),n=document.getElementById('pp-pn');
@@ -4341,7 +4515,7 @@ function prepFill(e){
     document.getElementById('pp-m'+i).value=x.m!=null?x.m:'';}
   document.getElementById('pp-ev').value=e.ev||'';
   if(prepEd){prepEd.pl=e.pl||'';prepEd.dirty=false;}
-  prepSum();
+  prepSum();prepFigsUi();
 }
 function prepOpen(i){
   const st=prepStaff(),s=prepList[i];if(!st||!s)return;
@@ -4403,11 +4577,37 @@ function prepHdrFr(ci,teacher){
     +'<div class="bul-exam">Enseignant(e) : '+esc(teacher)+'</div><div class="bul-banner">Cahier de préparation journalier</div>';
 }
 // مستوى تصغير الخط حسب كمية النص ليبقى التحضير في صفحة واحدة
-// عدد أسطر نص في خلية: يحسب كل سطر مستقلًا، وأسطر الأشكال (داخل ```) أعرض لأن خطّها ثابت العرض
-function prepLines(t,cpl){
+// الرسوم الهندسية SVG: يحمل الدرس في ملف الكتاب قاموس figs، ويشير النص إلى الرسم بالرمز [[رسم:معرّف]]
+const PREP_FIG_T=/\[\[رسم:([A-Za-z0-9_]+)\]\]/;
+function prepFig(id){
+  for(const f in prepBk){const d=prepBk[f]&&prepBk[f].d;if(d&&d.figs&&d.figs[id])return d.figs[id];}
+  return '';
+}
+// حارس: رسوم الكتب ملفات التطبيق نفسه، ومع ذلك لا يُقبل إلا SVG بعناصر رسم بسيطة
+function prepFigOk(s){
+  if(!/^<svg [^>]*>[\s\S]*<\/svg>$/.test(s)||/\son[a-z]+\s*=|javascript:|href|xlink|data:|<!/i.test(s))return false;
+  const ok={svg:1,g:1,line:1,polyline:1,polygon:1,rect:1,circle:1,ellipse:1,path:1,text:1,tspan:1};
+  const m=s.match(/<\/?[a-zA-Z][a-zA-Z0-9]*/g)||[];
+  return m.every(x=>ok[x.replace(/^<\/?/,'').toLowerCase()]);
+}
+function prepFigHtml(id){
+  const s=prepFig(id);
+  if(!s){
+    const loading=PREP_BOOKS.some(b=>!prepBk[b.f]||!prepBk[b.f].d);
+    return loading?'<span class="fgs fgl">⏳ الرسم قيد التحميل…</span>':'<span class="fgs fgx">[رسم غير متوفر]</span>';
+  }
+  return prepFigOk(s)?'<span class="fgs">'+s+'</span>':'';
+}
+function prepFigH(id){const m=prepFig(id).match(/viewBox="0 0 \d+ (\d+)"/);return m?+m[1]:70;}
+// ارتفاع الرسم بعدد الأسطر (lh = ارتفاع السطر بالمليمتر)
+function prepFigLines(id,lh){return Math.max(1,Math.ceil(prepFigH(id)*0.2646/lh+0.3));}
+// عدد أسطر نص في خلية: يحسب كل سطر مستقلًا، وأسطر الأشكال (داخل ```) أعرض لأن خطّها ثابت العرض، والرسم يُحسب بارتفاعه
+function prepLines(t,cpl,lh){
   let n=0,fence=false;
   String(t||'').split('\n').forEach(l=>{
     if(l.trim().indexOf('```')===0){fence=!fence;return;}
+    const m=fence?null:l.match(PREP_FIG_T);
+    if(m){n+=prepFigLines(m[1],lh||5);const r=l.replace(m[0],'').trim();if(r)n+=Math.ceil(r.length/cpl);return;}
     n+=Math.max(1,Math.ceil(l.length/(fence?cpl*0.8:cpl)));
   });
   return n;
@@ -4417,7 +4617,7 @@ function prepChunks(t,lim){
   const L=String(t||'').split('\n'),units=[];
   for(let i=0;i<L.length;i++){
     if(L[i].trim().indexOf('```')===0){let j=i+1;while(j<L.length&&L[j].trim().indexOf('```')!==0)j++;units.push({s:L.slice(i,j+1).join('\n'),w:j-i-1});i=j;}
-    else units.push({s:L[i],w:Math.max(1,Math.ceil(L[i].length/50))});
+    else{const m=L[i].match(PREP_FIG_T);units.push({s:L[i],w:m?prepFigLines(m[1],5.1):Math.max(1,Math.ceil(L[i].length/50))});}
   }
   const out=[];let cur=[],n=0;
   units.forEach(u=>{
@@ -4428,9 +4628,8 @@ function prepChunks(t,lim){
   if(cur.length)out.push(cur.join('\n').replace(/\n+$/,''));
   return out.length?out:[''];
 }
-// نص الخلية: يُهرَّب ثم تُحوَّل مقاطع ``` (عمليات ورسوم) إلى كتل ثابتة العرض من اليسار إلى اليمين
-function prepFmtCell(t){
-  t=String(t||'');
+// مقاطع ``` (عمليات ورسوم نصية) إلى كتل ثابتة العرض من اليسار إلى اليمين
+function prepFmtFence(t){
   if(t.indexOf('```')<0)return esc(t);
   const parts=t.split('```');let out='';
   parts.forEach((p,i)=>{
@@ -4442,12 +4641,24 @@ function prepFmtCell(t){
   });
   return out;
 }
+// نص الخلية: يُهرَّب، وتُحوَّل كتل ``` إلى كتل ثابتة العرض، ورموز [[رسم:..]] إلى رسوم SVG
+function prepFmtCell(t){
+  t=String(t||'');
+  if(t.indexOf('[[رسم:')<0)return prepFmtFence(t);
+  const segs=t.split(/(\[\[رسم:[A-Za-z0-9_]+\]\])/);
+  return segs.map((p,i)=>{
+    if(i%2)return prepFigHtml(p.slice(6,-2));
+    if(i>0)p=p.replace(/^\n/,'');
+    if(i<segs.length-1)p=p.replace(/\n$/,'');
+    return prepFmtFence(p);
+  }).join('');
+}
 function prepTier(e){
   const math=e.sj==='الرياضيات';
   const extra=Math.max(0,Math.ceil((e.ob||'').length/80)-1)+Math.max(0,Math.ceil((e.tl||'').length/80)-1)+Math.max(0,Math.ceil((e.ev||'').length/80)-1);
   const T=[[34,5.1,''],[39,4.4,' t1'],[44,3.9,' t2'],[50,3.5,' t3']];
   const H=k=>{let h=0;for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{};
-    const n=math?Math.max(prepLines(x.t,T[k][0]*1.53),prepLines(x.p,T[k][0]*0.55)):Math.ceil(Math.max((x.t||'').length,(x.p||'').length)/T[k][0]);
+    const n=math?Math.max(prepLines(x.t,T[k][0]*1.53,T[k][1]),prepLines(x.p,T[k][0]*0.55,T[k][1])):Math.ceil(Math.max((x.t||'').length,(x.p||'').length)/T[k][0]);
     h+=Math.max(math?15:33,n*T[k][1]+3);}
     return h+extra*4.5;};
   if(!math){for(let k=0;k<T.length;k++)if(H(k)<=158)return T[k][2];return ' t3';}
@@ -4488,6 +4699,13 @@ function prepRange(d,kind){
   for(let i=1;i<=last;i++)out.push(prepIso(new Date(dt.getFullYear(),dt.getMonth(),i)));
   return out;
 }
+// إن لم تُحمَّل رسوم الكتاب بعد: نبدأ تحميلها ونطلب إعادة الطباعة بدل طباعة صفحات بلا رسوم
+function prepFigWait(html){
+  if(html.indexOf('fgs fgl')<0)return false;
+  PREP_BOOKS.forEach(prepBkGet);
+  showToast('⏳ جارٍ تحميل رسوم الدروس… أعد الطباعة بعد لحظة');
+  return true;
+}
 function prepPrint(){
   const st=prepStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
   const kind=document.getElementById('prep-range').value,blank=document.getElementById('prep-blank').checked,mine=prepAll()[st.id]||{};
@@ -4497,11 +4715,14 @@ function prepPrint(){
     if(e)pages.push(prepPageHtml(st,e));else if(blank)pages.push(prepPageHtml(st,prepBlank(s,prepSplit(s.m))));
   }));
   if(!pages.length){showToast(blank?'⚠️ لا حصص في هذه الفترة':'⚠️ لا تحضير محفوظ في هذه الفترة');return;}
+  if(prepFigWait(pages.join('')))return;
   openDoc('دفتر التحضير — '+st.name,pages.join(''),false);
 }
 function prepPrintOne(){
   if(!prepEd)return;
-  openDoc('تحضير — '+(prepRead().ti||prepEd.s.n),prepPageHtml(prepEd.st,prepRead()),false);
+  const h=prepPageHtml(prepEd.st,prepRead());
+  if(prepFigWait(h))return;
+  openDoc('تحضير — '+(prepRead().ti||prepEd.s.n),h,false);
 }
 // الدفتر كاملًا: غلاف ثم كل التحضيرات المحفوظة مرتبة بالتاريخ والوقت
 function prepCoverHtml(st,L){
@@ -4515,7 +4736,9 @@ function prepPrintAll(){
   const mine=prepAll()[st.id]||{};
   const L=Object.keys(mine).map(k=>mine[k]).filter(e=>e&&e.d).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.tm||'')<(b.tm||'')?-1:(a.tm||'')>(b.tm||'')?1:0);
   if(!L.length){showToast('⚠️ لا تحضير محفوظ بعد');return;}
-  openDoc('دفتر التحضير كاملًا — '+st.name,prepCoverHtml(st,L)+L.map(e=>prepPageHtml(st,e)).join(''),false);
+  const h=prepCoverHtml(st,L)+L.map(e=>prepPageHtml(st,e)).join('');
+  if(prepFigWait(h))return;
+  openDoc('دفتر التحضير كاملًا — '+st.name,h,false);
 }
 function ttOpts(cur){
   let known=false,h='<option value="">— اختر المجال —</option>';
