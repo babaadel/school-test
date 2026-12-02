@@ -4451,7 +4451,7 @@ function prepToday(){prepD=todayISO();renderPrep();}
 function goPrep(){prepD=todayISO();goMenu('prep');}
 
 // ---- مكتبة الدروس المحضّرة: كل مادة جاهزة باسمها، يضغط المعلم عليها فيتصفّح دروسها كأنها كتاب ----
-const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮','التربية المدنية':'🤝','التاريخ والجغرافيا':'🗺️','العلوم':'🔬'};
+const PBK_IC={'التربية الإسلامية':'🕌','اللغة العربية':'📖','الرياضيات':'🧮','التربية المدنية':'🤝','التاريخ والجغرافيا':'🗺️','العلوم':'🔬','اللغة الفرنسية':'🇫🇷'};
 // اسم الكتاب على الزر: لكتاب الجغرافيا اسم أخصّ من مادة «التاريخ والجغرافيا» في الجدول
 function pbkT(b){return b.t||b.sj;}
 let pbk=null,pbkX=0,pbkY=0;
@@ -4543,20 +4543,20 @@ function pbkStep(d){if(pbk&&pbk.k>=0)pbkGo(pbk.k+d);}
 function pbkPageView(o,ttl,body,nav){
   const L=o.L.find(x=>x.id===pbk.ids[pbk.k]);
   if(!L){pbk.k=-1;pbkRender();return;}
-  const used=pbkUsed(),N=pbk.ids.length;
+  const used=pbkUsed(),N=pbk.ids.length,fr=prepIsFr({sj:pbk.b.sj});prepTblLtr=fr;
   ttl.textContent=pbkT(pbk.b)+' — ص '+L.pg;
   let h='<div class="pbk-pg"><div class="pbk-meta">ص '+esc(L.pg)+' · '+esc(L.dm)+' · الدرس '+(pbk.k+1)+' من '+N+(used[L.id]?' · ✅ حضّرتَه':'')+'</div>'
     +'<h2 class="pbk-t" dir="auto">'+esc(L.ti)+'</h2>'
-    +(L.ob?'<div class="pbk-ob"><b>الهدف:</b> '+esc(L.ob)+'</div>':'')
-    +(L.tl?'<div class="pbk-tl"><b>الوسائل:</b> '+esc(L.tl)+'</div>':'')
+    +(L.ob?'<div class="pbk-ob"><b>الهدف:</b> '+(fr?'<span dir="ltr">'+esc(L.ob)+'</span>':esc(L.ob))+'</div>':'')
+    +(L.tl?'<div class="pbk-tl"><b>الوسائل:</b> '+(fr?'<span dir="ltr">'+esc(L.tl)+'</span>':esc(L.tl))+'</div>':'')
     +bkLessonBtn(L);
-  PREP_ST.forEach((nm,i)=>{
+  (fr?PREP_STF:PREP_ST).forEach((nm,i)=>{
     const x=(L.st||[])[i]||{};if(!(x.t||'').trim()&&!(x.p||'').trim())return;
     h+='<div class="pbk-s"><div class="pbk-sh">'+esc(nm)+'</div><div class="pbk-st" dir="auto">'+prepFmtCell(x.t)+'</div>'
       +((x.p||'').trim()?'<div class="pbk-sp" dir="auto"><b>نشاط التلميذ</b>'+prepFmtCell(x.p)+'</div>':'')+'</div>';
   });
   if(L.ev)h+='<div class="pbk-ev" dir="auto"><b>التقويم والواجب:</b> '+esc(String(L.ev).replace(/^تقويم:\s*/,''))+'</div>';
-  body.innerHTML=h+'</div>';
+  body.innerHTML=h+'</div>';prepTblLtr=false;
   nav.innerHTML='<button class="btn btn-gold" onclick="pbkStep(-1)"'+(pbk.k<=0?' disabled style="opacity:.4"':'')+'>▶ السابق</button><button class="btn btn-blue" style="flex:none" onclick="pbkPrint(0)" aria-label="طباعة الدرس">🖨️</button><span class="pos">'+(pbk.k+1)+' / '+N+'</span><button class="btn btn-gold" onclick="pbkStep(1)"'+(pbk.k>=N-1?' disabled style="opacity:.4"':'')+'>التالي ◀</button>';
 }
 // طباعة درس (أو كل الدروس المعروضة في القائمة) بصفحة دفتر التحضير؛ التاريخ والوقت يتركان فارغين ليكتبهما المعلم
@@ -4769,7 +4769,7 @@ document.addEventListener('keydown',function(e){
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
@@ -5004,9 +5004,11 @@ function prepTblLines(tb,cpl){
   tb.rows.forEach(r=>{const k=Math.max.apply(null,r.map(c=>Math.max(1,Math.ceil(c.t.length/(cc*c.s)))));h+=k>1?k*0.85+0.35:1.15;});
   return h+0.5;
 }
+// جداول الدفتر الفرنسي تُقرأ من اليسار إلى اليمين (العمود الأول في أقصى اليسار)
+let prepTblLtr=false;
 function prepTblHtml(tb){
   const cell=(c,tag,cl)=>{const x=c.t||' ',ltr=c.t&&!/[\u0600-\u06FF]/.test(c.t);return '<'+tag+(cl?' class="'+cl+'"':'')+(c.s>1?' colspan="'+c.s+'"':'')+(ltr?' dir="ltr"':'')+'>'+esc(x)+'</'+tag+'>';};
-  let h='<div class="ptw"><table class="pt'+(tb.n>=6?' pw':'')+'" dir="rtl">';
+  let h='<div class="ptw"><table class="pt'+(tb.n>=6?' pw':'')+'" dir="'+(prepTblLtr?'ltr':'rtl')+'">';
   tb.rows.forEach((r,i)=>{
     h+='<tr>'+r.map((c,j)=>i<tb.hd?cell(c,'th'):tb.rh&&j===0?cell(c,'th','rh'):cell(c,'td')).join('')+'</tr>';
   });
@@ -5090,7 +5092,7 @@ function prepFmtCell(t){
   }).join('');
 }
 // مواد نصوص تحضيرها طويلة (عمليات وأسئلة وبنود كثيرة): يُسمح لها بتخطيط الصفحتين وتقسيم المراحل الطويلة إلى أجزاء
-function prepLong(sj){return sj==='الرياضيات'||sj==='التربية المدنية'||sj==='التاريخ والجغرافيا'||sj==='العلوم';}
+function prepLong(sj){return sj==='الرياضيات'||sj==='التربية المدنية'||sj==='التاريخ والجغرافيا'||sj==='العلوم'||sj==='اللغة الفرنسية';}
 function prepTier(e){
   const math=prepLong(e.sj);
   const extra=Math.max(0,Math.ceil((e.ob||'').length/80)-1)+Math.max(0,Math.ceil((e.tl||'').length/80)-1)+Math.max(0,Math.ceil((e.ev||'').length/80)-1);
@@ -5102,16 +5104,19 @@ function prepTier(e){
   if(!math){for(let k=0;k<T.length;k++)if(H(k)<=158)return T[k][2];return ' t3';}
   // الرياضيات: العمليات والرسوم تُنقل كاملة فيجوز أن يمتد التحضير إلى صفحتين.
   // تُفضَّل صفحة واحدة بخط مقروء (' t1' فما فوق)؛ وإن زاد المحتوى قليلًا عن الصفحة صُغِّر الخط لتفادي صفحة ثانية شبه فارغة؛ وإلا فصفحتان بأكبر خط ممكن.
-  for(let k=0;k<=1;k++)if(H(k)<=205)return T[k][2]+' mth';
-  if(H(1)<=250||e.sj==='العلوم')for(let k=2;k<=3;k++)if(H(k)<=(k===3&&e.sj==='العلوم'?208:205))return T[k][2]+' mth';
+  // الفرنسية: الحروف اللاتينية أعرض فيزيد الارتفاع الفعلي عن التقدير، فحدّ الصفحة الواحدة أدنى
+  const fr=e.sj==='اللغة الفرنسية',lim=fr?165:205;
+  for(let k=0;k<=1;k++)if(H(k)<=lim)return T[k][2]+' mth';
+  if(H(1)<=250||e.sj==='العلوم'||fr)for(let k=2;k<=3;k++)if(H(k)<=(k===3&&e.sj==='العلوم'?208:lim))return T[k][2]+' mth';
   for(let k=0;k<=2;k++)if(H(k)<=440)return T[k][2]+' mth';
   return ' t2 mth';
 }
-function prepPageHtml(st,e){
-  const fr=prepIsFr(e),dir=(S.staff||[]).find(isDirRec);
+function prepPageHtml(st,e){const r=prepPageHtml0(st,e);prepTblLtr=false;return r;}
+function prepPageHtml0(st,e){
+  const fr=prepIsFr(e),dir=(S.staff||[]).find(isDirRec);prepTblLtr=fr;
   const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:"Signature de l'enseignant(e)",visa:'Visa du directeur',stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:e.d?prepFmtFr(e.d):''}
     :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع المعلم(ة)',visa:'تأشيرة المدير',stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:e.d?prepFmt(e.d):''};
-  const mw=!fr&&prepLong(e.sj),W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
+  const mw=prepLong(e.sj),W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
   let stg='';for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{},nm=fr?PREP_STF[i]:PREP_ST[i],mn=x.m?x.m+' '+T.min:'',ch=mw?prepChunks(x.t,12):[x.t||''];
     if(ch.length<2)stg+='<tr><th>'+nm+'</th><td class="c" dir="auto">'+prepFmtCell(x.t)+'</td><td class="c" dir="auto">'+prepFmtCell(x.p)+'</td><td class="m">'+mn+'</td></tr>';
     else{
@@ -5124,7 +5129,7 @@ function prepPageHtml(st,e){
     +'<table class="pp"><tr><th>'+T.date+'</th><td>'+esc(T.dt)+'</td><th>'+T.time+'</th><td>'+(e.tm?'<span dir="ltr">'+esc(e.tm)+'</span> ('+e.m+' '+T.min+')':'')+'</td></tr>'
     +'<tr><th>'+T.subj+'</th><td dir="auto">'+esc(T.sj)+'</td><th>'+T.dom+'</th><td dir="auto">'+esc(e.dm)+'</td></tr>'
     +R(T.title,'<b>'+esc(e.ti||'')+'</b>')+R(T.obj,esc(e.ob||T.od))+R(T.tools,esc(e.tl||''))+'</table>'
-    +'<table class="pp pps"><thead><tr><th style="width:'+(mw?'11%':W)+'">'+T.stage+'</th><th'+(mw?' style="width:58%"':'')+'>'+T.te+'</th><th'+(mw?' style="width:21%"':'')+'>'+T.pu+'</th><th style="width:'+(mw?'10%':fr?'12%':'11%')+'">'+T.dur+'</th></tr></thead><tbody>'+stg+'</tbody></table>'
+    +'<table class="pp pps"><thead><tr><th style="width:'+(mw?(fr?'14%':'11%'):W)+'">'+T.stage+'</th><th'+(mw?' style="width:'+(fr?'56':'58')+'%"':'')+'>'+T.te+'</th><th'+(mw?' style="width:'+(fr?'20':'21')+'%"':'')+'>'+T.pu+'</th><th style="width:'+(mw?'10%':fr?'12%':'11%')+'">'+T.dur+'</th></tr></thead><tbody>'+stg+'</tbody></table>'
     +'<table class="pp"><tr><th style="width:'+W+'">'+T.ev+'</th><td class="c ev" dir="auto">'+esc(e.ev||'')+'</td></tr></table>'
     +'<div class="bul-sign"><div style="text-align:center">'+T.sig+'<br>'+esc(st.name)+'</div><div style="text-align:center">'+T.visa+(dir?'<br>'+esc(dir.name):'')+'<br><small>'+T.stamp+'</small></div></div></div>';
 }
@@ -5241,7 +5246,11 @@ function exqClean(t){
   t=String(t||'').replace(/\r/g,'');
   const i=t.search(/(?:^|\s)(?:ثم\s+)?يتحقق من بلوغ الهدف/);
   if(i>=0)t=t.slice(0,i);
-  t=t.replace(/^\s*«[^»\n]{1,40}»[ \t]*\n/,'').replace(/^\s*يعرض[^:：\n]*[:：]\s*/,'');
+  // الفرنسية: يحذف سطور الأجوبة النموذجية وفقرة «L'enseignant vérifie…» الخاصة بالمعلم
+  t=t.replace(/^[ \t]*Réponses?\s*:.*$/gm,'');
+  const j=t.search(/(?:^|\s)L['’]enseignant\s+vérifie/);
+  if(j>=0)t=t.slice(0,j);
+  t=t.replace(/^\s*«[^»\n]{1,40}»[ \t]*[:：]?[ \t]*\n/,'').replace(/^\s*يعرض[^:：\n]*[:：]\s*/,'');
   t=t.replace(/\s*(?:ثم\s+)?يطلب\s+من\s+(?:كل\s+)?(?:تلميذ|التلاميذ)[^.؟\n]*[.؟]?/g,'');
   return t.trim();
 }
