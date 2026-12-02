@@ -4467,7 +4467,7 @@ function prepLibRender(){
   try{
   const bs=prepBooksFor(prepStaff()),multi=new Set(bs.map(b=>b.lv)).size>1;
   box.innerHTML='<div class="pbk-h">📚 مكتبة الدروس المحضّرة<small>اضغط على مادة لتصفّحها</small></div><div class="pbk-g">'
-    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(pbkT(b))+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+(bkMeta[b.f]?' · 📖':'')+'</small></button>';}).join('')+'</div>';
+    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(b.ic||PBK_IC[b.sj]||'📘')+'</span><b>'+esc(pbkT(b))+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+(bkMeta[b.f]?' · 📖':'')+'</small></button>';}).join('')+'</div>';
   }catch(e){box.innerHTML='';}
 }
 function pbkNorm(s){return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
@@ -4504,7 +4504,7 @@ function pbkRender(){
   if(pbk.k<0)pbkListView(o,ttl,body,nav);else pbkPageView(o,ttl,body,nav);
 }
 function pbkListView(o,ttl,body,nav){
-  ttl.textContent=(PBK_IC[pbk.b.sj]||'📘')+' '+pbkT(pbk.b)+' — السنة '+pbk.b.lv;
+  ttl.textContent=(pbk.b.ic||PBK_IC[pbk.b.sj]||'📘')+' '+pbkT(pbk.b)+' — السنة '+pbk.b.lv;
   const doms=[];o.L.forEach(L=>{if(doms.indexOf(L.dm)<0)doms.push(L.dm);});
   pbk.doms=doms;
   body.innerHTML='<div class="pbk-bk">'+esc(o.bk||pbk.b.sj)+'</div>'
@@ -4769,7 +4769,7 @@ document.addEventListener('keydown',function(e){
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'},{lv:5,sj:'التربية المدنية',f:'plans/5-civics.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'الجغرافيا',dm:'الجغرافيا',f:'plans/5-geography.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'},{lv:5,sj:'التربية المدنية',f:'plans/5-civics.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'الجغرافيا',dm:'الجغرافيا',f:'plans/5-geography.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'التاريخ',dm:'التاريخ',ic:'🏛️',f:'plans/5-history.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
