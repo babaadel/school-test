@@ -718,6 +718,13 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     </div>
   </div>
 </div>
+<div class="modal-bg" id="modal-pnow">
+  <div class="modal" style="max-width:560px">
+    <h3>⚡ حضّر الآن</h3>
+    <div id="pn-body"></div>
+    <div class="modal-footer"><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-pnow')">إغلاق</button></div>
+  </div>
+</div>
 <div id="page-prep" class="page">
   <div class="card">
     <div class="shdr"><div class="sh-t">📓 دفتر التحضير اليومي</div></div>
@@ -726,6 +733,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="prep-lib"></div>
     <div id="prep-docs"></div>
     <div class="fr" style="align-items:flex-end;margin-bottom:6px"><button class="btn btn-sm" onclick="prepGo(-1)">▶ السابق</button><div class="fg"><input type="date" id="prep-date" onchange="prepD=this.value||todayISO();renderPrep()"></div><button class="btn btn-sm" onclick="prepGo(1)">التالي ◀</button><button class="btn btn-sm btn-gold" onclick="prepToday()">اليوم</button></div>
+    <button class="btn btn-gold btn-full" id="prep-now-btn" style="margin-bottom:8px" onclick="prepNow()">⚡ حضّر الآن (اختر المادة والدرس)</button>
     <div id="prep-day"></div>
     <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px">
       <div class="fr"><div class="fg"><label>الطباعة</label><select id="prep-range"><option value="day">اليوم المعروض</option><option value="week">أسبوع اليوم المعروض</option><option value="month">شهر اليوم المعروض</option></select></div></div>
@@ -1008,6 +1016,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="modal" style="max-width:560px">
     <h3>📝 تحضير حصة</h3>
     <div id="pp-head" class="pp-head"></div>
+    <div class="fr" id="pp-dt" style="display:none"><div class="fg"><label>تاريخ التحضير</label><input type="date" id="pp-date"></div><div class="fg"><label>وقت التحضير</label><input type="time" id="pp-time"></div></div>
     <div id="pp-ro" style="display:none;font-size:12px;color:#854d0e;margin-bottom:6px">عرض سنة سابقة: للقراءة فقط.</div>
     <div class="pp-plan" id="pp-plan-w" style="display:none"><label for="pp-plan">📚 الدرس من الكتاب المدرسي</label><select id="pp-plan" onchange="prepPlanPick(this.value)"></select><div class="pp-pn" id="pp-pn"></div></div>
     <div class="fg" style="margin-bottom:8px"><label>عنوان الدرس</label><input id="pp-title" dir="auto"></div>
@@ -1018,7 +1027,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="pp-figs"></div>
     <div class="fg" style="margin-bottom:8px"><label>التقويم والواجب</label><textarea oninput="prepGrow(this)" id="pp-ev" rows="2" dir="auto"></textarea></div>
     <div class="fg" id="pp-copy-w" style="margin-bottom:8px"><label>نسخ من تحضير سابق (نفس المجال)</label><select id="pp-copy" onchange="prepCopy(this.value)"></select></div>
-    <div class="modal-footer"><button class="btn btn-gold" style="flex:2" id="pp-save" onclick="prepSave()">💾 حفظ</button><button class="btn btn-blue" style="flex:1" onclick="prepPrintOne()">🖨️</button><button class="btn btn-red" style="flex:1" id="pp-del" onclick="prepDel()">🗑️</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-prep')">إغلاق</button></div>
+    <div class="modal-footer"><button class="btn btn-gold" style="flex:2" id="pp-save" onclick="prepSave()">💾 حفظ</button><button class="btn btn-blue" style="flex:1" onclick="prepPrintOne()">🖨️</button><button class="btn" style="flex:2;background:#dcfce7;color:#166534;display:none" id="pp-seen" onclick="prepSeen()">👁️ اطلعتُ عليه</button><button class="btn btn-red" style="flex:1" id="pp-del" onclick="prepDel()">🗑️</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-prep')">إغلاق</button></div>
   </div>
 </div>
 
@@ -4343,13 +4352,11 @@ function printMyTT(){
 // بطاقة «حصصي اليوم» في صفحة الحضور للمعلم: كل حصص يومه (قبل الظهر وبعده)، وتختفي في يوم الراحة
 function renderMyToday(){
   const c=document.getElementById('my-today');if(!c)return;
-  const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null,dow=new Date().getDay();
-  if(!st||!(st.classIdxs||[]).length||!ttDays().includes(dow)){c.style.display='none';return;}
-  const G=myTodayList(st,dow);if(!G.length){c.style.display='none';return;}
+  const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null;
+  if(!st||!(st.classIdxs||[]).length){c.style.display='none';return;}
   c.style.display='';
-  c.innerHTML='<div class="card-title">🕒 حصصي اليوم <span style="font-size:12px;font-weight:600;color:#555">'+esc(DAYS[dow])+'</span></div>'
-    +myTodayHtml(G,G.length>1)
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm" onclick="goMyTT()">🗓️ جدولي الأسبوعي</button><button class="btn btn-sm btn-gold" onclick="goPrep()">📓 دفتر التحضير ('+prepTodayCount(st)+')</button></div>';
+  c.innerHTML='<div class="card-title">📓 دفتر التحضير</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-gold" onclick="goPrep()">📓 دفتر التحضير ('+prepTodayCount(st)+')</button><button class="btn btn-sm" onclick="goPrep();setTimeout(prepNow,60)">⚡ حضّر الآن</button></div>';
 }
 function goMyTT(){ttM='my';goMenu('timetable');}
 // ---------- دفتر التحضير اليومي ----------
@@ -4423,6 +4430,7 @@ function renderPrep(){
   }
   prepLibRender();exBanner();tdocRender();
   const dn=document.getElementById('prep-date');if(dn)dn.value=prepD;
+  const nb=document.getElementById('prep-now-btn');if(nb)nb.style.display=(isAdmin||viewingYear)?'none':'';
   const ab=document.getElementById('prep-all-btn');if(ab)ab.textContent='📚 طباعة الدفتر كاملًا ('+(st?Object.keys(prepAll()[st.id]||{}).length:0)+' تحضير)';
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
   if(!isAdmin)prepWarm(st);
@@ -4437,8 +4445,15 @@ function renderPrep(){
     const e=mine[s.key],multi=(st.classIdxs||[]).length>1;
     if(isAdmin&&!e)return '';
     return '<div class="pp-row'+(e?' done':'')+'" onclick="prepOpen('+i+')"><div class="pp-t" dir="ltr">'+prepTime(s)+'</div><div class="pp-m"><b dir="auto">'+(s.n?esc(s.n):'—')+'</b><small>'+(multi?esc(S.classes[s.ci]||'')+' · ':'')+s.m+' د'+'</small>'
-      +(e?'<span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'محضَّرة')+'</span>':'<span class="pp-s">لم تُحضَّر بعد</span>'+prepSugHint(st,s))+'</div><button class="btn btn-sm '+(e||isAdmin?'':'btn-gold')+'">'+(isAdmin?'👁️ عرض':e?'✏️ تعديل':'📝 تحضير')+'</button></div>';
+      +(e?'<span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'محضَّرة')+'</span>'+(e.seen?'<span class="pp-s ok">👁️ اطلع عليه المدير</span>':''):'<span class="pp-s">لم تُحضَّر بعد</span>'+prepSugHint(st,s))+'</div><button class="btn btn-sm '+(e||isAdmin?'':'btn-gold')+'">'+(isAdmin?'👁️ عرض':e?'✏️ تعديل':'📝 تحضير')+'</button></div>';
   }).join('');
+  const fk=Object.keys(mine).filter(k=>mine[k]&&mine[k].free&&mine[k].d===prepD).sort((a,b)=>(mine[a].tm||'')<(mine[b].tm||'')?-1:1);
+  if(fk.length){
+    h+='<div style="font-weight:700;font-size:12.5px;margin:10px 0 4px">⚡ تحضير حرّ (غير مرتبط بالحصص)</div>'+fk.map(k=>{
+      const e=mine[k],i=prepList.push(prepSessOf(k,e))-1;
+      return '<div class="pp-row done" onclick="prepOpen('+i+')"><div class="pp-t" dir="ltr">'+esc(e.tm||'')+'</div><div class="pp-m"><b dir="auto">'+esc(e.dm||'')+'</b><small>'+esc(e.cn||'')+(e.past?' · حُضِّر سابقًا':'')+'</small><span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'')+'</span>'+(e.seen?'<span class="pp-s ok">👁️ اطلع عليه المدير</span>':'')+'</div><button class="btn btn-sm">'+(isAdmin?'👁️ عرض':'✏️ فتح')+'</button></div>';
+    }).join('');
+  }
   const ms=prepMonthStat(st,prepD);
   h+='<div class="stu-count" style="margin-top:10px"><span class="badge bp">📊 تحضير '+esc(ms.name)+': '+ms.done+' من '+ms.tot+' حصة'+(ms.tot?' ('+Math.round(ms.done*100/ms.tot)+'%)':'')+'</span></div>';
   box.innerHTML=h;
@@ -4793,6 +4808,7 @@ function prepBkGet(b){
 function prepBkReady(){
   try{if(document.getElementById('prep-day')&&document.getElementById('prep-day').offsetParent)renderPrep();}catch(e){}
   try{if(prepEd&&document.getElementById('modal-prep').classList.contains('open')){prepPlanUi();prepFigsUi();}}catch(e){}
+  try{if(pn&&document.getElementById('modal-pnow').classList.contains('open'))pnRender();}catch(e){}
   try{prepLibRender();if(pbk&&document.getElementById('pbk-ov').classList.contains('open'))pbkRender();}catch(e){}
 }
 // الدروس المرشّحة لحصة: من كتاب مستوى القسم والمادة، وبحسب مجال الحصة (مجالان معًا مثل «العقيدة / الأخلاق» يُفصلان)
@@ -4906,6 +4922,9 @@ function prepOpen(i){
     document.getElementById('pp-t'+k).placeholder=fr?"Activité de l'enseignant":'نشاط المعلم';
     document.getElementById('pp-p'+k).placeholder=fr?"Activité de l'élève":'نشاط التلميذ';
   }
+  const dtw=document.getElementById('pp-dt');dtw.style.display=(s.free&&!ro)?'':'none';
+  if(s.free){document.getElementById('pp-date').value=s.d;document.getElementById('pp-time').value=prepHM(s.w[0]);}
+  const sb=document.getElementById('pp-seen');sb.style.display=(isAdmin&&!viewingYear&&e)?'':'none';sb.textContent=(e&&e.seen)?'✅ اطُّلع عليه — إلغاء التأشير':'👁️ اطلعتُ عليه';
   prepFill(e||{st:prepSplit(s.m).map(m=>({m:m}))});
   // نسخ من تحضير سابق لنفس المجال
   const mine=prepAll()[st.id]||{},prev=Object.keys(mine).filter(k=>k!==s.key&&mine[k].dm===s.n&&mine[k].ti).sort().reverse().slice(0,15);
@@ -4932,9 +4951,19 @@ function prepRead(){
   const v=id=>document.getElementById(id).value.trim(),s=prepEd.s;
   let ob=v('pp-obj');if(ob===prepPrefix().trim())ob='';
   const st=[];for(let i=0;i<PREP_N;i++)st.push({t:v('pp-t'+i),p:v('pp-p'+i),m:Number(document.getElementById('pp-m'+i).value)||0});
-  const o={d:s.d,ci:s.ci,cn:S.classes[s.ci]||'',sj:prepSubj(s.n),dm:s.n||'',tm:prepTime(s),m:s.m,
+  let dd=s.d,w=s.w;
+  if(s.free){
+    const D=document.getElementById('pp-date').value,T=document.getElementById('pp-time').value;
+    if(D)dd=D;
+    if(/^\d{1,2}:\d{2}$/.test(T)){const q=T.split(':'),w0=(+q[0])*60+(+q[1]);w=[w0,w0+s.m];}
+  }
+  const o={d:dd,ci:s.ci,cn:S.classes[s.ci]||'',sj:prepSubj(s.n),dm:s.n||'',tm:ttFmt(w[0])+'–'+ttFmt(w[1]),m:s.m,
     ti:v('pp-title'),ob:ob,tl:v('pp-tools'),st:st,ev:v('pp-ev'),u:Date.now()};
   if(prepEd.pl)o.pl=prepEd.pl;
+  if(s.free)o.free=1;
+  const old=(prepAll()[prepEd.sid]||{})[prepEd.key];
+  if(old&&old.past)o.past=1;
+  if(old&&old.seen)o.seen=old.seen;
   return o;
 }
 function prepSave(){
@@ -4948,6 +4977,81 @@ function prepDel(){
   if(!prepEd||viewingYear||isAdmin)return;
   if(!confirm('حذف تحضير هذه الحصة؟'))return;
   prepPut(prepEd.sid,prepEd.key,null);closeModal('modal-prep');renderPrep();renderMyToday();
+}
+// ---- حضّر الآن: تحضير حرّ مستقل عن جدول الحصص، مع تأشير ما حُضِّر سابقًا وتعديل زمن التحضير ----
+let pn=null;
+function pnHM(){const d=new Date(),z=n=>String(n).padStart(2,'0');return z(d.getHours())+':'+z(d.getMinutes());}
+function prepHM(m){const z=n=>String(n).padStart(2,'0');return z(Math.floor(m/60))+':'+z(m%60);}
+function prepSessOf(key,e){
+  const q=(e.tm||'').match(/(\d{1,2}):(\d{2})/),w0=q?(+q[1])*60+(+q[2]):480,m=e.m||45;
+  return {d:e.d,ci:e.ci,k:0,n:e.dm,m:m,w:[w0,w0+m],key:key,free:1};
+}
+function prepNow(){
+  const st=prepStaff();if(!st||isAdmin||viewingYear)return;
+  const cs=st.classIdxs||[];if(!cs.length){showToast('⚠️ لا أقسام مسندة إليك');return;}
+  pn={bi:-1,ci:cs[0],d:todayISO(),t:pnHM(),q:''};
+  pnRender();openModal('modal-pnow');
+}
+function pnBooks(){const lv=prepLevel(pn.ci);const L=PREP_BOOKS.filter(b=>b.lv===lv);return L.length?L:PREP_BOOKS.slice();}
+function pnRender(){
+  const st=prepStaff(),box=document.getElementById('pn-body');if(!st||!box||!pn)return;
+  const cs=st.classIdxs||[];
+  let h='<div class="fr">'+(cs.length>1?'<div class="fg"><label>القسم</label><select onchange="pn.ci=Number(this.value);pn.bi=-1;pnRender()">'+cs.map(c=>'<option value="'+c+'"'+(c===pn.ci?' selected':'')+'>'+esc(S.classes[c]||'')+'</option>').join('')+'</select></div>':'')
+    +'<div class="fg"><label>تاريخ التحضير</label><input type="date" value="'+pn.d+'" onchange="pn.d=this.value||todayISO()"></div>'
+    +'<div class="fg"><label>الوقت</label><input type="time" value="'+pn.t+'" onchange="pn.t=this.value||pnHM()"></div></div>';
+  if(pn.bi<0){
+    h+='<div style="font-weight:800;margin:8px 0 6px">اختر المادة:</div><div style="display:flex;flex-wrap:wrap;gap:6px">'
+      +pnBooks().map(b=>'<button class="btn btn-sm" onclick="pn.bi='+PREP_BOOKS.indexOf(b)+';pn.q=\'\';pnRender()">'+(PBK_IC[b.sj]||'📘')+' '+esc(pbkT(b))+'</button>').join('')+'</div>';
+  }else{
+    const b=PREP_BOOKS[pn.bi],o=prepBkGet(b);
+    h+='<div style="margin:8px 0"><button class="btn btn-sm" onclick="pn.bi=-1;pnRender()">▶ المواد</button> <b>'+(PBK_IC[b.sj]||'📘')+' '+esc(pbkT(b))+'</b></div>';
+    if(!o)h+='<div class="stu-count"><span style="font-size:12px;color:#666">⏳ جارٍ تحميل دروس المادة…</span></div>';
+    else{
+      const mine=prepAll()[st.id]||{},done={};
+      Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.pl&&e.ci===pn.ci)done[e.pl]=e;});
+      const q=pbkNorm(pn.q||'');
+      h+='<input type="text" placeholder="🔎 ابحث عن درس" value="'+esc(pn.q||'')+'" oninput="pn.q=this.value;pnList()" style="margin-bottom:6px"><div id="pn-list"></div>';
+      box.innerHTML=h;pnList();return;
+    }
+  }
+  box.innerHTML=h;
+}
+function pnList(){
+  const st=prepStaff(),b=PREP_BOOKS[pn.bi],o=prepBkGet(b),el=document.getElementById('pn-list');if(!o||!el)return;
+  const mine=prepAll()[st.id]||{},done={};
+  Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.pl&&e.ci===pn.ci)done[e.pl]=e;});
+  const q=pbkNorm(pn.q||'');
+  const rows=o.L.filter(L=>!q||pbkNorm(L.ti+' '+(L.dm||'')).indexOf(q)>=0).slice(0,60);
+  el.innerHTML=rows.map(L=>{const e=done[L.id];
+    return '<div class="pp-row'+(e?' done':'')+'" style="cursor:default"><div class="pp-m" style="flex:1"><b dir="auto">'+esc(L.ti)+'</b><small>'+esc(L.dm||'')+(L.pg?' · ص '+esc(L.pg):'')+'</small>'
+      +(e?'<span class="pp-s ok">✅ حُضِّر '+esc(e.d)+'</span>':'')+'</div>'
+      +'<div style="display:flex;flex-direction:column;gap:4px"><button class="btn btn-sm btn-gold" onclick="pnPick(\''+L.id+'\',0)">✍️ حضّر</button>'+(e?'':'<button class="btn btn-sm" onclick="pnPick(\''+L.id+'\',1)">✔ حُضِّر سابقًا</button>')+'</div></div>';
+  }).join('')||'<div class="stu-count"><span style="font-size:12px;color:#666">لا دروس مطابقة.</span></div>';
+}
+function pnPick(id,quick){
+  const st=prepStaff(),b=PREP_BOOKS[pn.bi],o=prepBkGet(b);if(!st||!o)return;
+  const L=o.L.find(x=>x.id===id);if(!L)return;
+  const m=45,q=(pn.t||'08:00').split(':'),w0=(+q[0])*60+(+q[1]);
+  const s={d:pn.d,ci:pn.ci,k:0,n:L.dm,m:m,w:[w0,w0+m],key:pn.d+'|'+pn.ci+'|n'+Date.now(),free:1};
+  if(quick){
+    const sp=prepSplit(m),stg=L.st||[],noInt=stg.length>3&&!(stg[3].t||'').trim()&&!(stg[3].p||'').trim();
+    if(noInt)sp[2]+=sp[3];
+    const e={d:s.d,ci:s.ci,cn:S.classes[s.ci]||'',sj:prepSubj(s.n),dm:s.n,tm:prepTime(s),m:m,ti:L.ti,ob:L.ob||'',tl:L.tl||'',
+      st:stg.map((x,i)=>({t:x.t||'',p:x.p||'',m:(i===3&&noInt)?'':sp[i]})),ev:L.ev||'',u:Date.now(),pl:L.id,free:1,past:1};
+    if(!prepPut(st.id,s.key,e)){showToast('⚠️ تعذّر الحفظ: مساحة التخزين ممتلئة');return;}
+    showToast('✅ سُجّل «'+L.ti+'» محضَّرًا');pnList();renderPrep();renderMyToday();
+    return;
+  }
+  closeModal('modal-pnow');
+  prepList.push(s);prepOpen(prepList.length-1);
+  prepEd.auto=true;prepPlanApply(L);
+}
+function prepSeen(){
+  if(!isAdmin||viewingYear||!prepEd)return;
+  const e=(prepAll()[prepEd.sid]||{})[prepEd.key];if(!e)return;
+  if(e.seen)delete e.seen;else e.seen={t:Date.now()};
+  prepPut(prepEd.sid,prepEd.key,e);closeModal('modal-prep');
+  showToast(e.seen?'✅ سُجّل اطلاع المدير':'أُلغي تأشير الاطلاع');renderPrep();
 }
 // ---- الطباعة ----
 // رأسية فرنسية (من اليسار): الجمهورية والوزارة وسطرا الجهة والمفتشية الفرنسيان إن أُدخلا في «الإعداد»
@@ -5158,11 +5262,12 @@ function prepFigWait(html){
 function prepPrint(){
   const st=prepStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
   const kind=document.getElementById('prep-range').value,blank=!isAdmin&&document.getElementById('prep-blank').checked,mine=prepAll()[st.id]||{};
-  const pages=[];
-  prepRange(prepD||todayISO(),kind).forEach(ds=>prepSessions(st,ds).list.forEach(s=>{
+  const pages=[],RG=prepRange(prepD||todayISO(),kind);
+  RG.forEach(ds=>prepSessions(st,ds).list.forEach(s=>{
     const e=mine[s.key];
     if(e)pages.push(prepPageHtml(st,e));else if(blank)pages.push(prepPageHtml(st,prepBlank(s,prepSplit(s.m))));
   }));
+  Object.keys(mine).map(k=>mine[k]).filter(e=>e&&e.free&&RG.indexOf(e.d)>=0).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.tm||'')<(b.tm||'')?-1:1).forEach(e=>pages.push(prepPageHtml(st,e)));
   if(!pages.length){showToast(blank?'⚠️ لا حصص في هذه الفترة':'⚠️ لا تحضير محفوظ في هذه الفترة');return;}
   if(prepFigWait(pages.join('')))return;
   openDoc('دفتر التحضير — '+st.name,pages.join(''),false);
