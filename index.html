@@ -4769,7 +4769,7 @@ document.addEventListener('keydown',function(e){
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----
 // كل كتاب ملف JSON في مجلد plans/ يُحمَّل عند أول حاجة إليه ويُخزَّن للعمل دون إنترنت. يُضاف كتاب جديد بسطر هنا وملفه.
-const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'},{lv:5,sj:'التربية المدنية',f:'plans/5-civics.json'}];
+const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'},{lv:5,sj:'التربية المدنية',f:'plans/5-civics.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'الجغرافيا',dm:'الجغرافيا',f:'plans/5-geography.json'}];
 const prepBk={};
 function prepLevel(ci){
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
@@ -4795,11 +4795,12 @@ function prepBkReady(){
 // الدروس المرشّحة لحصة: من كتاب مستوى القسم والمادة، وبحسب مجال الحصة (مجالان معًا مثل «العقيدة / الأخلاق» يُفصلان)
 function prepPlanCtx(st,s){
   if(!s||!s.n)return null;
-  const lv=prepLevel(s.ci),sj=prepSubj(s.n),b=PREP_BOOKS.find(x=>x.lv===lv&&x.sj===sj);
+  const lv=prepLevel(s.ci),sj=prepSubj(s.n),dd=s.n.split('/').map(x=>x.trim());
+  // قد يتعدّد كتاب المادة الواحدة في المستوى (الجغرافيا والتاريخ): يُختار بمجال الحصة
+  const cand=PREP_BOOKS.filter(x=>x.lv===lv&&x.sj===sj),b=cand.find(x=>x.dm&&dd.includes(x.dm))||cand.find(x=>!x.dm)||cand[0];
   if(!b)return null;
   const o=prepBkGet(b);
   if(!o)return {b:b,wait:true};
-  const dd=s.n.split('/').map(x=>x.trim());
   let c=o.L.filter(L=>dd.includes(L.dm)||(L.dm2&&dd.includes(L.dm2)));
   if(!c.length)c=o.L.slice();
   const dn=L=>String(L.id).charAt(0)==='q'?0:1;
