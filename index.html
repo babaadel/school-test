@@ -350,6 +350,17 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .pbk-nav{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e5e7eb}
 .pbk-nav .btn{flex:1}.pbk-nav .pos{font-size:11.5px;font-weight:700;color:var(--gray);white-space:nowrap}
 .pbk-w{text-align:center;color:var(--gray);padding:30px 10px;font-size:13px}
+.bk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;line-height:1.6}
+.bk-bar b{font-size:13px}.bk-bar small{display:block;color:var(--gray);font-size:10.5px}.bk-bar .t{flex:1;min-width:150px}
+.bk-bar button,.bk-op{border:0;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;background:#1d4ed8;color:#fff}.bk-bar button.g{background:#e5e7eb;color:#374151}
+.bk-op{display:block;width:100%;margin:6px 0}
+.bkr-ov{z-index:1600;background:#3f3f46}
+.bkr-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#3f3f46;text-align:center;padding:6px}
+.bkr-body canvas{display:block;margin:0 auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.bkr-body .w{color:#e5e7eb;padding:40px 12px;font-size:13px;line-height:1.9}
+.bkr-nav{gap:6px}.bkr-nav .btn{flex:none;padding:8px 12px;min-width:44px}.bkr-nav .pos{flex:1;text-align:center}
+.bkr-nav input{width:54px;text-align:center;padding:6px 2px;font-size:14px;font-weight:800;border:1.5px solid #d1d5db;border-radius:8px;font-family:inherit}
+.bkr-menu{position:absolute;top:50px;left:10px;z-index:3;background:#fff;border-radius:12px;padding:8px 12px 10px;box-shadow:0 6px 22px rgba(0,0,0,.35);width:min(300px,86vw);display:none}.bkr-menu.open{display:block}
 .pbk-bk{font-weight:800;font-size:15px;color:var(--gd);margin-bottom:8px}
 .pbk-q{width:100%;margin-bottom:8px}
 .pbk-ch{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
@@ -965,6 +976,14 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="pbk-body" id="pbk-body" ontouchstart="pbkTs(event)" ontouchend="pbkTe(event)"></div>
   <div class="pbk-nav" id="pbk-nav"></div>
 </div>
+
+<div class="pbk-ov bkr-ov" id="bkr-ov">
+  <div class="pbk-top"><button onclick="bkrClose()" aria-label="رجوع">▶</button><b id="bkr-ttl"></b><button onclick="bkrMenu()" aria-label="خيارات الكتاب">⚙️</button></div>
+  <div class="bkr-menu" id="bkr-menu"></div>
+  <div class="bkr-body" id="bkr-body" ontouchstart="bkrTs(event)" ontouchend="bkrTe(event)"></div>
+  <div class="pbk-nav bkr-nav" id="bkr-nav"></div>
+</div>
+<input type="file" id="bk-file" accept="application/pdf,.pdf" style="display:none" onchange="bkPicked(this)">
 
 <div class="pbk-ov" id="tdoc-ov">
   <div class="pbk-top"><button onclick="tdClose()" aria-label="رجوع">▶</button><b id="td-ttl"></b><button onclick="tdZoom()" id="td-zm" aria-label="تكبير">🔍</button></div>
@@ -4444,10 +4463,11 @@ function prepBooksFor(st){
 }
 function prepLibRender(){
   const box=document.getElementById('prep-lib');if(!box)return;
+  bkInit();
   try{
   const bs=prepBooksFor(prepStaff()),multi=new Set(bs.map(b=>b.lv)).size>1;
   box.innerHTML='<div class="pbk-h">📚 مكتبة الدروس المحضّرة<small>اضغط على مادة لتصفّحها</small></div><div class="pbk-g">'
-    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(pbkT(b))+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+'</small></button>';}).join('')+'</div>';
+    +bs.map(b=>{const o=prepBkGet(b);return '<button class="pbk-b" onclick="pbkOpen('+PREP_BOOKS.indexOf(b)+')"><span class="i">'+(PBK_IC[b.sj]||'📘')+'</span><b>'+esc(pbkT(b))+'</b><small>'+(multi?'السنة '+b.lv+' · ':'')+(o?o.L.length+' درسًا':'…')+(bkMeta[b.f]?' · 📖':'')+'</small></button>';}).join('')+'</div>';
   }catch(e){box.innerHTML='';}
 }
 function pbkNorm(s){return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
@@ -4488,6 +4508,7 @@ function pbkListView(o,ttl,body,nav){
   const doms=[];o.L.forEach(L=>{if(doms.indexOf(L.dm)<0)doms.push(L.dm);});
   pbk.doms=doms;
   body.innerHTML='<div class="pbk-bk">'+esc(o.bk||pbk.b.sj)+'</div>'
+    +'<div class="bk-bar" id="bk-bar">'+bkBarHtml(PREP_BOOKS.indexOf(pbk.b))+'</div>'
     +'<input class="pbk-q" id="pbk-q" type="search" placeholder="🔍 ابحث باسم الدرس أو رقم الصفحة" oninput="pbkQ(this.value)" value="'+esc(pbk.q)+'">'
     +'<div class="pbk-ch" id="pbk-ch"></div><div id="pbk-ls"></div>';
   pbkChips(o);pbkRows(o);
@@ -4527,7 +4548,8 @@ function pbkPageView(o,ttl,body,nav){
   let h='<div class="pbk-pg"><div class="pbk-meta">ص '+esc(L.pg)+' · '+esc(L.dm)+' · الدرس '+(pbk.k+1)+' من '+N+(used[L.id]?' · ✅ حضّرتَه':'')+'</div>'
     +'<h2 class="pbk-t" dir="auto">'+esc(L.ti)+'</h2>'
     +(L.ob?'<div class="pbk-ob"><b>الهدف:</b> '+esc(L.ob)+'</div>':'')
-    +(L.tl?'<div class="pbk-tl"><b>الوسائل:</b> '+esc(L.tl)+'</div>':'');
+    +(L.tl?'<div class="pbk-tl"><b>الوسائل:</b> '+esc(L.tl)+'</div>':'')
+    +bkLessonBtn(L);
   PREP_ST.forEach((nm,i)=>{
     const x=(L.st||[])[i]||{};if(!(x.t||'').trim()&&!(x.p||'').trim())return;
     h+='<div class="pbk-s"><div class="pbk-sh">'+esc(nm)+'</div><div class="pbk-st" dir="auto">'+prepFmtCell(x.t)+'</div>'
@@ -4571,6 +4593,178 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape')pbkBack();
   else if(pbk.k>=0&&e.key==='ArrowLeft')pbkStep(1);
   else if(pbk.k>=0&&e.key==='ArrowRight')pbkStep(-1);
+});
+
+// ---- كتبي: الكتاب المدرسي PDF يحفظه المعلم في جهازه فقط (IndexedDB)؛ لا يُرفع إلى المنصة ولا إلى الإنترنت ----
+// قارئ pdf.js محلي (lib/pdfjs) يعمل دون إنترنت. رقم الصفحة المطبوع في الدرس = ورقة PDF − الفرق (off) الذي يضبطه المعلم مرة.
+const bkMeta={};let bkReady=0,bkPend=null,bkLib=null,bkr=null,bkX=0,bkY=0;
+function bkTx(m,fn){return new Promise((ok,no)=>{
+  const q=indexedDB.open('madrassety-books',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('f');
+  q.onerror=()=>no(q.error);
+  q.onsuccess=()=>{const db=q.result,t=db.transaction('f',m),r=fn(t.objectStore('f'));
+    t.oncomplete=()=>{db.close();ok(r&&r.result);};t.onerror=t.onabort=()=>{db.close();no(t.error);};};
+});}
+const bkGet=k=>bkTx('readonly',s=>s.get(k));
+const bkPut=(k,v)=>bkTx('readwrite',s=>s.put(v,k));
+const bkDel=k=>bkTx('readwrite',s=>s.delete(k));
+function bkInit(){
+  if(bkReady||!window.indexedDB)return;bkReady=1;
+  const ks=PREP_BOOKS.map(b=>b.f);
+  Promise.all(ks.map(k=>bkGet(k).catch(()=>null))).then(rs=>{
+    let any=0;rs.forEach((r,i)=>{if(r&&r.blob){bkMeta[ks[i]]={name:r.name,size:r.size,pages:r.pages,off:r.off||0};any=1;}});
+    if(any){try{prepLibRender();}catch(_){}if(pbk&&pbk.k<0)bkBarRefresh();}
+  });
+}
+function bkMB(n){return (n/1048576).toFixed(n>=10485760?0:1)+' MB';}
+function bkBarHtml(bi){
+  const b=PREP_BOOKS[bi],m=b&&bkMeta[b.f];
+  if(!window.indexedDB)return '<span class="t">📖 الكتاب المدرسي غير متاح في هذا المتصفح</span>';
+  if(!m)return '<span class="t"><b>📖 الكتاب المدرسي (PDF)</b><small>اختر ملف الكتاب من هاتفك ليُحفظ فيه فقط، ثم يفتح عند صفحة كل درس</small></span><button onclick="bkAdd('+bi+')">＋ أضف الكتاب</button>';
+  return '<span class="t"><b>📖 الكتاب محفوظ في جهازك</b><small>'+esc(m.name)+' · '+bkMB(m.size)+(m.pages?' · '+m.pages+' ورقة':'')+'</small></span><button onclick="bkOpen('+bi+')">📖 افتح الكتاب</button>';
+}
+function bkBarRefresh(){const el=document.getElementById('bk-bar');if(el&&pbk)el.innerHTML=bkBarHtml(PREP_BOOKS.indexOf(pbk.b));}
+// أول رقم في نص الصفحة («38–39» أو «٣٨»)
+function bkPgNum(t){const m=String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/);return m?+m[0]:0;}
+function bkLessonBtn(L){
+  const bi=PREP_BOOKS.indexOf(pbk.b),n=bkPgNum(L.pg);
+  if(!window.indexedDB||!n)return '';
+  return bkMeta[pbk.b.f]
+    ?'<button class="btn btn-blue" style="margin:2px 0 8px" onclick="bkOpen('+bi+','+n+')">📖 افتح الكتاب عند ص '+n+'</button>'
+    :'<button class="btn" style="margin:2px 0 8px;background:#eff6ff;color:#1e3a8a;border:1.5px dashed #93c5fd" onclick="bkAdd('+bi+','+n+')">📖 أضف ملف الكتاب لتفتحه عند ص '+n+'</button>';
+}
+function bkAdd(bi,go){bkPend={bi:bi,go:go||0};const f=document.getElementById('bk-file');f.value='';f.click();}
+function bkLoad(){
+  if(!bkLib)bkLib=import(new URL('lib/pdfjs/pdf.min.mjs',document.baseURI).href).then(m=>{
+    m.GlobalWorkerOptions.workerSrc=new URL('lib/pdfjs/pdf.worker.min.mjs',document.baseURI).href;return m;
+  }).catch(e=>{bkLib=null;throw e;});
+  return bkLib;
+}
+async function bkPicked(inp){
+  const f=inp.files&&inp.files[0],pd=bkPend;bkPend=null;
+  if(!f||!pd)return;
+  const b=PREP_BOOKS[pd.bi];if(!b)return;
+  try{
+    const hd=new Uint8Array(await f.slice(0,5).arrayBuffer());
+    if(String.fromCharCode.apply(null,hd).indexOf('%PDF')!==0){showToast('⚠️ هذا الملف ليس بصيغة PDF');return;}
+    showToast('⏳ جارٍ حفظ الكتاب في جهازك…',4000);
+    const lib=await bkLoad(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    const n=doc.numPages;try{doc.destroy();}catch(_){}
+    const old=bkMeta[b.f];
+    await bkPut(b.f,{blob:f,name:f.name,size:f.size,pages:n,off:old?old.off:0,ts:Date.now()});
+    bkMeta[b.f]={name:f.name,size:f.size,pages:n,off:old?old.off:0};
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(_){}
+    showToast('✅ حُفظ الكتاب في جهازك ('+n+' ورقة)');
+    bkBarRefresh();
+    if(pbk&&pbk.k>=0)pbkRender();
+    if(pd.go)bkOpen(pd.bi,pd.go);
+  }catch(e){showToast('⚠️ تعذّر حفظ الكتاب: '+((e&&e.message)||e));}
+}
+async function bkOpen(bi,pg){
+  const b=PREP_BOOKS[bi];if(!b)return;
+  const ov=document.getElementById('bkr-ov'),body=document.getElementById('bkr-body');
+  ov.classList.add('open');document.body.style.overflow='hidden';
+  document.getElementById('bkr-ttl').textContent='📖 '+pbkT(b)+' — السنة '+b.lv;
+  document.getElementById('bkr-nav').innerHTML='';
+  body.innerHTML='<div class="w">… جارٍ فتح الكتاب</div>';
+  bkr={bi:bi,key:b.f,doc:null,page:1,zoom:1,off:0,tok:0,task:null,n:0};
+  try{
+    const rec=await bkGet(b.f);
+    if(!rec||!rec.blob){bkrClose();showToast('لم يُضف ملف هذا الكتاب بعد');return;}
+    const lib=await bkLoad();
+    let doc;
+    try{doc=await lib.getDocument({url:URL.createObjectURL(rec.blob)}).promise;}
+    catch(_){doc=await lib.getDocument({data:new Uint8Array(await rec.blob.arrayBuffer())}).promise;}
+    if(!bkr||bkr.key!==b.f){try{doc.destroy();}catch(_){}return;}
+    bkr.doc=doc;bkr.n=doc.numPages;bkr.off=rec.off||0;
+    bkr.page=Math.min(Math.max(1,(pg||rec.last||1)+bkr.off),bkr.n);
+    bkrNav();bkrShow();
+  }catch(e){
+    body.innerHTML='<div class="w">⚠️ تعذّر فتح الكتاب<br><small>'+esc((e&&e.message)||e)+'</small><br>تحتاج المرة الأولى إلى إنترنت لتحميل القارئ ثم يعمل دون إنترنت.</div>';
+  }
+}
+function bkrClose(){
+  const ov=document.getElementById('bkr-ov');ov.classList.remove('open');
+  document.getElementById('bkr-menu').classList.remove('open');
+  if(!(pbk&&document.getElementById('pbk-ov').classList.contains('open')))document.body.style.overflow='';
+  if(bkr){const r=bkr;bkr=null;try{if(r.task)r.task.cancel();}catch(_){}try{if(r.doc)r.doc.destroy();}catch(_){}
+    if(r.doc)bkTx('readwrite',s=>{const q=s.get(r.key);q.onsuccess=()=>{if(q.result){q.result.last=r.page-(r.off||0);s.put(q.result,r.key);}};return q;}).catch(()=>{});}
+  document.getElementById('bkr-body').innerHTML='';
+}
+function bkrNav(){
+  const r=bkr,el=document.getElementById('bkr-nav');if(!r||!el)return;
+  const pr=r.page-r.off;
+  el.innerHTML='<button class="btn btn-gold" onclick="bkrStep(-1)"'+(r.page<=1?' disabled style="opacity:.4"':'')+' aria-label="السابقة">▶</button>'
+    +'<span class="pos">ص <input id="bkr-pg" type="number" inputmode="numeric" value="'+(pr>=1?pr:'')+'" placeholder="غلاف" onchange="bkrGo(this.value)"><br><small>ورقة '+r.page+' من '+r.n+'</small></span>'
+    +'<button class="btn btn-gold" onclick="bkrStep(1)"'+(r.page>=r.n?' disabled style="opacity:.4"':'')+' aria-label="التالية">◀</button>'
+    +'<button class="btn btn-blue" onclick="bkrZoom(-1)" aria-label="تصغير">－</button><button class="btn btn-blue" onclick="bkrZoom(1)" aria-label="تكبير">＋</button>';
+}
+function bkrGo(v){const r=bkr;if(!r)return;const n=bkPgNum(v);if(!n){bkrNav();return;}bkrSet(n+r.off);}
+function bkrStep(d){if(bkr)bkrSet(bkr.page+d);}
+function bkrSet(p){const r=bkr;if(!r||!r.doc)return;p=Math.min(Math.max(1,p),r.n);r.page=p;bkrNav();bkrShow(1);}
+function bkrZoom(d){const r=bkr;if(!r||!r.doc)return;const Z=[1,1.5,2,3],i=Math.min(Math.max(Z.indexOf(r.zoom)+d,0),Z.length-1);if(Z[i]===r.zoom)return;r.zoom=Z[i];bkrShow(0);}
+async function bkrShow(top){
+  const r=bkr;if(!r||!r.doc)return;
+  const tok=++r.tok,body=document.getElementById('bkr-body');
+  try{
+    const pg=await r.doc.getPage(r.page);
+    if(tok!==r.tok||bkr!==r)return;
+    const v0=pg.getViewport({scale:1}),w=Math.max(200,body.clientWidth-12),sc=w/v0.width*r.zoom;
+    let ps=sc*Math.min(window.devicePixelRatio||1,3);const px=v0.width*v0.height*ps*ps;
+    if(px>14e6)ps*=Math.sqrt(14e6/px);
+    const vp=pg.getViewport({scale:ps}),cv=document.createElement('canvas');
+    cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
+    cv.style.width=Math.floor(v0.width*sc)+'px';cv.style.height=Math.floor(v0.height*sc)+'px';
+    if(r.task){try{r.task.cancel();}catch(_){}}
+    r.task=pg.render({canvas:cv,canvasContext:cv.getContext('2d'),viewport:vp});
+    await r.task.promise;
+    if(tok!==r.tok||bkr!==r)return;
+    body.replaceChildren(cv);
+    if(top)body.scrollTop=0;
+  }catch(e){
+    if(e&&e.name==='RenderingCancelledException')return;
+    if(tok===r.tok&&bkr===r)body.innerHTML='<div class="w">⚠️ تعذّر عرض هذه الصفحة</div>';
+  }
+}
+function bkrMenu(){
+  const m=document.getElementById('bkr-menu');
+  if(m.classList.contains('open')){m.classList.remove('open');return;}
+  m.innerHTML='<button class="bk-op" style="background:#1d4ed8" onclick="bkrOff()">🔢 ضبط ترقيم الصفحات</button>'
+    +'<button class="bk-op" style="background:#e5e7eb;color:#374151" onclick="bkrRepl()">🔄 استبدال ملف الكتاب</button>'
+    +'<button class="bk-op" style="background:#fee2e2;color:#991b1b" onclick="bkrDel()">🗑️ حذف الكتاب من جهازي</button>'
+    +'<small style="color:#6b7280;line-height:1.7;display:block">رقم الصفحة المكتوب على ورقة الكتاب قد يختلف عن رقم الورقة في الملف (الأغلفة والفهرس). اضبطه مرة واحدة فيطابق أرقام الدروس.</small>';
+  m.classList.add('open');
+}
+function bkrOff(){
+  const r=bkr;if(!r)return;document.getElementById('bkr-menu').classList.remove('open');
+  const v=prompt('اكتب رقم الصفحة المطبوع على هذه الورقة (ورقة الملف الآن: '+r.page+'). اتركه فارغًا إن كانت غلافًا.',r.page-r.off>=1?r.page-r.off:'');
+  if(v===null)return;
+  const n=bkPgNum(v);if(!n){showToast('لم يتغيّر شيء');return;}
+  r.off=r.page-n;
+  bkTx('readwrite',s=>{const q=s.get(r.key);q.onsuccess=()=>{if(q.result){q.result.off=r.off;s.put(q.result,r.key);}};return q;}).catch(()=>{});
+  if(bkMeta[r.key])bkMeta[r.key].off=r.off;
+  bkrNav();showToast('✅ ضُبط الترقيم: هذه الورقة هي ص '+n);
+}
+function bkrRepl(){const r=bkr;if(!r)return;const bi=r.bi;bkrClose();bkAdd(bi);}
+async function bkrDel(){
+  const r=bkr;if(!r)return;document.getElementById('bkr-menu').classList.remove('open');
+  if(!confirm('حذف ملف الكتاب من جهازك؟ (يمكنك إضافته من جديد)'))return;
+  const k=r.key;r.doc=null;bkrClose();
+  try{await bkDel(k);delete bkMeta[k];showToast('🗑️ حُذف الكتاب من جهازك');}catch(e){showToast('⚠️ تعذّر الحذف');}
+  bkBarRefresh();if(pbk&&pbk.k>=0)pbkRender();try{prepLibRender();}catch(_){}
+}
+function bkrTs(e){const t=e.changedTouches[0];bkX=t.clientX;bkY=t.clientY;}
+function bkrTe(e){
+  if(!bkr||bkr.zoom!==1)return;
+  const t=e.changedTouches[0],dx=t.clientX-bkX,dy=t.clientY-bkY;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)bkrStep(dx>0?1:-1);
+}
+document.addEventListener('keydown',function(e){
+  if(!bkr||!document.getElementById('bkr-ov').classList.contains('open'))return;
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(e.key==='Escape')bkrClose();
+  else if(e.key==='ArrowLeft')bkrStep(1);
+  else if(e.key==='ArrowRight')bkrStep(-1);
 });
 // ---- نافذة التحضير ----
 // ---- تحضيرات جاهزة من الكتب المدرسية ----

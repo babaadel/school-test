@@ -1,5 +1,5 @@
 // Service worker (v2 / Firebase): يفتح التطبيق دون إنترنت. لا يعترض أي طلب إلى Firebase أبداً.
-const V='madrassety-v2-41';
+const V='madrassety-v2-42';
 // مكتبات Firebase والخطوط في مخزن مستقل يبقى بين التحديثات (كانت تُحذف مع كل إصدار فتُحمَّل من جديد وتبطئ أول دخول)
 const X='madrassety-ext-v1';
 // وثائق المعلم (صفحات مصوَّرة كبيرة): تُحمَّل مرة واحدة وتبقى بين التحديثات ولا تُجلب من جديد
@@ -20,6 +20,14 @@ self.addEventListener('fetch',e=>{
   const same=u.origin===self.location.origin;
   if(same&&u.pathname.indexOf('/docs/')>=0){
     if(req.headers.get('range'))return;   // طلبات الأجزاء (PDF) مباشرة من الشبكة
+    e.respondWith(caches.open(D).then(async c=>{
+      const hit=await c.match(req,{ignoreSearch:true});
+      if(hit)return hit;
+      try{const r=await fetch(req);if(r&&r.status===200)c.put(req,r.clone()).catch(()=>{});return r;}catch(_){return Response.error();}
+    }));
+    return;
+  }
+  if(same&&u.pathname.indexOf('/lib/pdfjs/')>=0){   // قارئ PDF المحلي: ملفات ثابتة كبيرة تُحمَّل مرة واحدة وتبقى بين التحديثات
     e.respondWith(caches.open(D).then(async c=>{
       const hit=await c.match(req,{ignoreSearch:true});
       if(hit)return hit;
