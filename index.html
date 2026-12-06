@@ -383,6 +383,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .pbk-r .tt{flex:1;min-width:0}.pbk-r .tt b{display:block;font-size:13px;line-height:1.5}.pbk-r .tt small{font-size:10.5px;color:var(--gray)}
 .td-card{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid #bfdbfe;border-radius:12px;background:linear-gradient(#f8fbff,#eff6ff);padding:10px 12px;font-family:inherit;cursor:pointer;color:#1e3a8a;text-align:start;margin-bottom:6px}
 .td-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1.5px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;font-weight:700}.td-sh.off{border-color:#fecaca;background:#fef2f2;color:#991b1b}.td-sh small{display:block;font-weight:500;font-size:11px;color:#4b5563;margin-top:2px}.td-card.lock{opacity:.6;cursor:default;border-color:#e5e7eb;background:#f9fafb;color:#6b7280}
+.ps{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:600;color:#166534;background:#f0fdf4;border-radius:8px;padding:5px 10px;margin:0 0 8px}.ps.err{background:#fef2f2;color:#991b1b}
 .td-card:active{transform:scale(.98)}.td-card .i{font-size:26px}.td-card b{display:block;font-size:13px;line-height:1.5}.td-card small{font-size:11px;color:var(--gray);line-height:1.5}
 .td-body{max-width:980px!important}
 .td-ch{position:sticky;top:-10px;z-index:3;background:#f7f3e8;padding:10px 0 6px;margin-top:-10px}
@@ -744,6 +745,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card">
     <div class="shdr"><div class="sh-t">📁 وثائق المعلم</div></div>
     <div id="td-who"></div>
+    <div id="td-sync"></div>
     <div id="td-share"></div>
     <div id="prep-docs"></div>
   </div>
@@ -752,6 +754,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card">
     <div class="shdr"><div class="sh-t">📓 دفتر التحضير اليومي</div></div>
     <div id="prep-who"></div>
+    <div id="prep-sync"></div>
     <div id="prep-ex"></div>
     <div id="prep-lib"></div>
     <div class="fr" style="align-items:flex-end;margin-bottom:6px"><button class="btn btn-sm" onclick="prepGo(-1)">▶ السابق</button><div class="fg"><input type="date" id="prep-date" onchange="prepD=this.value||todayISO();renderPrep()"></div><button class="btn btn-sm" onclick="prepGo(1)">التالي ◀</button><button class="btn btn-sm btn-gold" onclick="prepToday()">اليوم</button></div>
@@ -762,7 +765,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:12.5px"><input type="checkbox" id="prep-blank" style="width:auto"> <span>تضمين الحصص غير المحضَّرة كصفحات فارغة (للتعبئة بخط اليد)</span></label>
       <button class="btn btn-gold btn-full" onclick="prepPrint()">🖨️ معاينة وطباعة دفتر التحضير</button>
       <button class="btn btn-full" id="prep-all-btn" style="margin-top:8px;background:#e0f2fe;color:#075985" onclick="prepPrintAll()">📚 طباعة الدفتر كاملًا</button>
-      <div style="font-size:11px;color:#666;margin-top:6px">يُحفظ التحضير على هذا الجهاز.</div>
+      <div style="font-size:11px;color:#666;margin-top:6px">يُحفظ تحضيرك في السحابة تلقائيًا، ونسخة منه على هذا الجهاز لتعمل دون إنترنت.</div>
     </div>
   </div>
 </div>
@@ -1677,6 +1680,7 @@ async function pullLatest(manual){
   normalizeState();
   if(!checkSession())return;
   refreshAll();
+  prepSyncSoon(500);
   if(manual&&ok)showToast('✅ تم التحديث');
 }
 function setSyncStatus(status){
@@ -3547,7 +3551,7 @@ async function enterApp(user,fast){
   const sid=prof.staffId,nr=(sid!==undefined&&sid!==null)?'teacher':'admin',nid=(sid!==undefined&&sid!==null)?sid:null;
   if(fast&&role===nr&&meId===(nid||null)){
     // الدور لم يتغير: نحدّث الشاشة الحالية دون إعادة التنقل
-    endSync();checkSession();updateHdr();refreshAll();
+    endSync();checkSession();updateHdr();refreshAll();prepSyncSoon(1500);
     if(hasDirty(dirty))setTimeout(()=>sv(true),800);
     setTimeout(autoBackupTick,4000);
   }else{endSync();setRole(nr,nid);}
@@ -3628,7 +3632,7 @@ async function submitAuth(){
   finally{$('au-submit').disabled=false;}
 }
 function setRole(r,id){
-  role=r;meId=id||null;
+  role=r;meId=id||null;prepResetCloud();
   if(r!=='none'&&hasDirty(dirty))setTimeout(()=>sv(true),800);
   isAdmin=(r==='admin')||(r==='teacher'&&isDirRec((S.staff||[]).find(x=>x.id===meId)));
   document.body.classList.toggle('locked',r==='none');
@@ -3645,6 +3649,7 @@ function setRole(r,id){
   }
   updateHdr();
   refreshAll();
+  prepSyncSoon(1500);
   setTimeout(autoBackupTick,4000);
 }
 function openMe(){
@@ -3987,7 +3992,7 @@ function showPage(name,el){
     if(name==='years')renderYears();
     if(name==='stats')renderStats();
     if(name==='timetable')renderTT();
-    if(name==='prep')renderPrep();
+    if(name==='prep'){renderPrep();prepSyncIfStale();}
     if(name==='tdocs')renderTdocs();
     if(name==='sweep')renderSweep();
     if(name==='library')renderLib();
@@ -4383,12 +4388,209 @@ const PREP_ST=['التقديم','تنمية التعلم','التطبيق','ال
 const PREP_OBJ='أن يكون التلميذ قادرًا على ',PREP_OBJF="L'élève doit être capable de ";
 const FR_D=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],FR_M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let prepD=null,prepT=null,prepList=[],prepEd=null;
-function prepAll(){try{return JSON.parse(localStorage.getItem('mr_prep_v1')||'{}')||{};}catch(e){return {};}}
-function prepPut(sid,key,val){
-  const a=prepAll(),m=a[sid]||(a[sid]={});
-  if(val===null)delete m[key];else m[key]=val;
-  try{localStorage.setItem('mr_prep_v1',JSON.stringify(a));return true;}catch(e){return false;}
+// ===== التحضير في السحابة (Firestore، مجموعة prep) =====
+// prep/{معرّف المعلم}_{YYYY-MM}{a|b} = {sid, e:{ مفتاح الحصة : نص JSON للتحضير، أو قبر حذف {x:1,u} }}  (نصف شهر لكل مستند حتى لا يتجاوز 1MB)
+// prep/{معرّف المعلم}_meta = {sid, n:الاسم, hide:أخفاه عن المدير؟, ht:وقت تغيير الإخفاء, mu:{نصف الشهر: وقت آخر تعديل}}  (يكتبه المعلم)
+// prep/{معرّف المعلم}_seen = {sid, s:{مفتاح الحصة: وقت اطلاع المدير}}  (يكتبه المدير وحده)
+// المعلم يعمل على نسخة محلية (mr_prep_v1) تُرفع إلى السحابة تلقائيًا وتُسحب منها عند الدخول؛ فلا يضيع دفتره بتغيير الهاتف، ويعمل دون إنترنت.
+// المدير يقرأ من السحابة فقط، ولا يقرأ دفتر معلم أخفاه (وتمنع القواعد ذلك أيضًا).
+let PREP_REMOTE={},PREP_SH={},PREP_META={},prepBusy={},prepAErr={};
+let prepSyncing=false,prepOff=false,prepTimer=null,prepLastSync=0,prepErr='';
+function prepLocal(){try{return JSON.parse(localStorage.getItem('mr_prep_v1')||'{}')||{};}catch(e){return {};}}
+function prepLocalSave(a){try{localStorage.setItem('mr_prep_v1',JSON.stringify(a));return true;}catch(e){return false;}}
+function prepAll(){return isAdmin?PREP_REMOTE:prepLocal();}
+// المستند: نصف الشهر الذي يقع فيه تاريخ التحضير
+function prepShOf(d){const x=String(d||'');return /^\d{4}-\d{2}-\d{2}/.test(x)?x.slice(0,7)+(parseInt(x.slice(8,10),10)<=15?'a':'b'):'0000-00a';}
+function prepShMonths(ms){const o=[];ms.forEach(m=>{o.push(m+'a');o.push(m+'b');});return o;}
+// صندوق الصادر: التعديلات التي لم تصل السحابة بعد، لكل معلم
+function prepQGet(){try{return JSON.parse(localStorage.getItem('mr_prep_q_v1')||'{}')||{};}catch(e){return {};}}
+function prepQSet(q){try{localStorage.setItem('mr_prep_q_v1',JSON.stringify(q));}catch(e){}}
+function prepEnqRaw(sid,sh,key,v){const q=prepQGet(),m=q[sid]||(q[sid]={});m[sh+'#'+key]={sh:sh,key:key,j:JSON.stringify(v)};prepQSet(q);}
+function prepEnq(sid,key,val,old){
+  // حُذف أو انتقل إلى نصف شهر آخر: قبر في المستند القديم
+  if(old&&old.d&&(val===null||prepShOf(old.d)!==prepShOf(val.d)))prepEnqRaw(sid,prepShOf(old.d),key,{x:1,u:Date.now()});
+  if(val!==null){const v=Object.assign({},val);delete v.seen;prepEnqRaw(sid,prepShOf(val.d),key,v);}
 }
+function prepPendingCount(){const st=meObj();return st?Object.keys(prepQGet()[st.id]||{}).length:0;}
+function prepPut(sid,key,val){
+  if(isAdmin)return false;   // المدير لا يكتب في دفتر المعلم (اطلاعه في prep/{sid}_seen)
+  const a=prepLocal(),m=a[sid]||(a[sid]={}),old=m[key];
+  if(val===null)delete m[key];else m[key]=val;
+  if(!prepLocalSave(a))return false;
+  prepEnq(sid,key,val,old);prepSyncSoon();
+  return true;
+}
+// خصوصية الدفتر: المعلم يخفيه عن المدير أو يُظهره (الافتراضي: ظاهر). {h:1 مخفي, t:وقت التغيير, d:1 لم يُرفع بعد}
+const PRIV_KEY='mr_prep_priv_v1';
+function privAll(){try{return JSON.parse(localStorage.getItem(PRIV_KEY)||'{}')||{};}catch(e){return {};}}
+function privGet(sid){return privAll()[sid]||null;}
+function privSet(sid,o){const a=privAll();a[sid]=o;try{localStorage.setItem(PRIV_KEY,JSON.stringify(a));}catch(e){}}
+function docsHidden(sid){if(isAdmin){const m=PREP_META[sid];return !!(m&&m.hide);}const p=privGet(sid);return !!(p&&p.h);}
+function docsSetHidden(sid,h){privSet(sid,{h:h?1:0,t:Date.now(),d:1});prepSyncSoon(300);}
+function prepMuGet(sid){try{return (JSON.parse(localStorage.getItem('mr_prep_mu_v1')||'{}')||{})[sid]||{};}catch(e){return {};}}
+function prepMuSet(sid,o){try{const a=JSON.parse(localStorage.getItem('mr_prep_mu_v1')||'{}')||{};a[sid]=o;localStorage.setItem('mr_prep_mu_v1',JSON.stringify(a));}catch(e){}}
+function prepSyncSoon(ms){
+  if(isAdmin||role!=='teacher')return;
+  clearTimeout(prepTimer);prepTimer=setTimeout(()=>prepSync(),ms==null?2500:ms);
+}
+function prepSyncIfStale(){if(!isAdmin&&role==='teacher'&&Date.now()-prepLastSync>90000)prepSyncSoon(300);}
+async function prepSync(manual){
+  if(prepSyncing||isAdmin||role!=='teacher')return;
+  if(prepOff&&!manual)return;
+  const st=meObj();if(!st)return;
+  if(!navigator.onLine){prepSyncUi();return;}
+  prepSyncing=true;prepSyncUi();
+  try{
+    const FB=await window.fbReady;if(!FB||!FB.auth.currentUser)throw new Error('no-auth');
+    prepOff=false;
+    const info=await prepPull(FB,st);
+    await prepPush(FB,st,info);
+    prepErr='';prepLastSync=Date.now();
+    if(info.changed)prepRerender();
+  }catch(e){
+    prepErr=(e&&e.code)||(e&&e.message)||'err';
+    if(e&&e.code==='permission-denied')prepOff=true;
+  }finally{
+    prepSyncing=false;prepSyncUi();
+    if(!prepErr&&prepPendingCount())prepSyncSoon(1500);   // تعديل جاء أثناء المزامنة
+  }
+}
+// سحب: يدمج ما في السحابة مع النسخة المحلية (الأحدث تعديلًا يغلب، والقبر يحذف)، ويرفع ما ينقص السحابة (بيانات قديمة لم تُرفع)
+async function prepPull(FB,st){
+  const {db,Fs}=FB,sid=st.id;
+  const ms=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_meta')),12000,'timeout');
+  const meta=ms.exists()?ms.data():{},mu=meta.mu||{};
+  const pv=privGet(sid);
+  if(ms.exists()&&!(pv&&pv.d)&&(meta.ht||0)>((pv&&pv.t)||0))privSet(sid,{h:meta.hide?1:0,t:meta.ht||0});   // إعداد الإخفاء من جهاز آخر أحدث
+  const local=prepLocal(),mine=local[sid]||(local[sid]={}),ops=prepQGet()[sid]||{},seen=prepMuGet(sid);
+  const pending=new Set(Object.keys(ops).map(id=>ops[id].key));
+  const localSh={};Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.d){const sh=prepShOf(e.d);(localSh[sh]||(localSh[sh]=[])).push(k);}});
+  let changed=false;
+  const shards=new Set(Object.keys(mu).concat(Object.keys(localSh)));
+  for(const sh of shards){
+    if(mu[sh]===undefined){   // لم يُرفع هذا النصف من الشهر قط
+      (localSh[sh]||[]).forEach(k=>{if(!pending.has(k))prepEnqRaw(sid,sh,k,mine[k]);});
+      continue;
+    }
+    if(seen[sh]===mu[sh])continue;   // لا جديد في السحابة
+    const sn=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_'+sh)),15000,'timeout');
+    const e=sn.exists()?(sn.data().e||{}):{};
+    Object.keys(e).forEach(k=>{
+      if(pending.has(k))return;
+      let v;try{v=JSON.parse(e[k]);}catch(x){return;}
+      if(!v)return;
+      const cur=mine[k];
+      if(v.x){if(cur){if((cur.u||0)<=(v.u||0)){delete mine[k];changed=true;}else prepEnqRaw(sid,sh,k,cur);}}
+      else if(!cur||(cur.u||0)<(v.u||0)){mine[k]=v;changed=true;}
+      else if((cur.u||0)>(v.u||0))prepEnqRaw(sid,sh,k,cur);
+    });
+    (localSh[sh]||[]).forEach(k=>{if(e[k]===undefined&&!pending.has(k)&&mine[k])prepEnqRaw(sid,sh,k,mine[k]);});
+    seen[sh]=mu[sh];
+  }
+  // اطلاع المدير (للقراءة فقط؛ فشله لا يوقف المزامنة)
+  try{
+    const ss=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_seen')),10000,'timeout');
+    const sm=ss.exists()?(ss.data().s||{}):{};
+    Object.keys(mine).forEach(k=>{const e=mine[k],t=sm[k];
+      if(t){if(!e.seen||e.seen.t!==t){e.seen={t:t};changed=true;}}
+      else if(e.seen){delete e.seen;changed=true;}});
+  }catch(x){}
+  if(changed)prepLocalSave(local);
+  prepMuSet(sid,seen);
+  return {mu:mu,changed:changed};
+}
+// رفع: كل ما في صندوق الصادر (ومعه إعداد الإخفاء) في دفعة واحدة
+async function prepPush(FB,st,info){
+  const {db,Fs}=FB,sid=st.id,q=prepQGet(),ops=q[sid]||{},ids=Object.keys(ops),pv=privGet(sid);
+  if(!ids.length&&!(pv&&pv.d))return;
+  const byShard={};ids.forEach(id=>{const o=ops[id];(byShard[o.sh]||(byShard[o.sh]={}))[o.key]=o.j;});
+  const now=Date.now(),mu={},b=Fs.writeBatch(db);
+  Object.keys(byShard).forEach(sh=>{b.set(Fs.doc(db,'prep',sid+'_'+sh),{sid:sid,e:byShard[sh]},{merge:true});mu[sh]=now;});
+  const meta={sid:sid,n:st.name||'',hide:!!(pv&&pv.h)};
+  if(pv&&pv.t)meta.ht=pv.t;
+  if(Object.keys(mu).length)meta.mu=mu;
+  b.set(Fs.doc(db,'prep',sid+'_meta'),meta,{merge:true});
+  await withTO(b.commit(),25000,'timeout');
+  const q2=prepQGet(),o2=q2[sid]||{};
+  ids.forEach(id=>{if(o2[id]&&o2[id].j===ops[id].j)delete o2[id];});
+  if(Object.keys(o2).length)q2[sid]=o2;else delete q2[sid];
+  prepQSet(q2);
+  if(pv&&pv.d){const p2=privGet(sid);if(p2&&p2.t===pv.t)privSet(sid,{h:p2.h,t:p2.t});}
+  const seen=prepMuGet(sid);   // قد يكون جهاز آخر كتب بين سحبنا ورفعنا: نعيد قراءة ما رفعناه في المزامنة التالية
+  Object.keys(mu).forEach(sh=>{delete seen[sh];});
+  prepMuSet(sid,seen);
+}
+function prepRerender(){
+  try{
+    const a=document.querySelector('.page.active'),id=a?a.id:'';
+    if(id==='page-prep')renderPrep();
+    if(id==='page-tdocs')renderTdocs();
+    renderMyToday();
+  }catch(e){}
+}
+function prepHM2(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getHours())+':'+z(d.getMinutes());}
+function prepSyncHtml(){
+  if(isAdmin||role!=='teacher')return '';
+  const n=prepPendingCount();let c='',t;
+  if(prepSyncing)t='⏳ جارٍ مزامنة دفتر التحضير مع السحابة…';
+  else if(prepErr==='permission-denied'){c=' err';t='⚠️ لم يُرفع التحضير إلى السحابة بعد: على المشرف إضافة قاعدة «prep» في Firestore. تحضيراتك محفوظة على هاتفك ولن تضيع.';}
+  else if(prepErr){c=' err';t='⚠️ تعذّرت المزامنة ('+esc(prepErr)+')'+(n?' — '+n+' تعديل بانتظار الرفع':'');}
+  else if(!navigator.onLine)t='📴 دون اتصال'+(n?' — '+n+' تعديل بانتظار الرفع':'');
+  else if(n)t='⏳ '+n+' تعديل بانتظار الرفع إلى السحابة';
+  else t='☁️ دفتر تحضيرك محفوظ في السحابة'+(prepLastSync?' · آخر مزامنة '+prepHM2(prepLastSync):'');
+  return '<div class="ps'+c+'"><span>'+t+'</span><button class="btn btn-sm" onclick="prepSync(true)" title="مزامنة الآن">🔄</button></div>';
+}
+function prepSyncUi(){
+  const h=prepSyncHtml();
+  ['td-sync','prep-sync'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=h;});
+}
+// --- المدير: جلب تحضير المعلم من السحابة (للقراءة) ---
+async function prepAdminLoad(sid,months){
+  const FB=await window.fbReady;
+  if(!FB||!FB.auth.currentUser||!navigator.onLine)throw new Error('لا يوجد اتصال');
+  const {db,Fs}=FB;
+  const ms=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_meta')),12000,'timeout');
+  const meta=ms.exists()?ms.data():{},mu=meta.mu||{};
+  PREP_META[sid]={hide:!!meta.hide,n:meta.n||'',mu:mu,t:Date.now()};
+  if(meta.hide){PREP_REMOTE[sid]={};PREP_SH[sid]={};return;}
+  const want=months==='all'?Object.keys(mu):prepShMonthsFilter(months,mu);
+  const SH=PREP_SH[sid]||(PREP_SH[sid]={});
+  for(const sh of want){
+    if(SH[sh]&&SH[sh].mu===mu[sh])continue;
+    const sn=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_'+sh)),15000,'timeout');
+    const e=sn.exists()?(sn.data().e||{}):{},o={};
+    Object.keys(e).forEach(k=>{try{const v=JSON.parse(e[k]);if(v&&!v.x)o[k]=v;}catch(x){}});
+    SH[sh]={mu:mu[sh],e:o};
+  }
+  let seen={};
+  try{const ss=await withTO(Fs.getDoc(Fs.doc(db,'prep',sid+'_seen')),10000,'timeout');seen=ss.exists()?(ss.data().s||{}):{};}catch(x){}
+  const all={};Object.keys(SH).forEach(sh=>Object.assign(all,SH[sh].e));
+  Object.keys(all).forEach(k=>{delete all[k].seen;if(seen[k])all[k].seen={t:seen[k]};});
+  PREP_REMOTE[sid]=all;
+}
+function prepShMonthsFilter(months,mu){return prepShMonths(months).filter(sh=>mu[sh]!==undefined);}
+function prepAdminHas(sid,months){
+  const m=PREP_META[sid];if(!m||Date.now()-m.t>60000)return false;
+  if(m.hide)return true;
+  const SH=PREP_SH[sid]||{},want=months==='all'?Object.keys(m.mu):prepShMonthsFilter(months,m.mu);
+  return want.every(sh=>SH[sh]&&SH[sh].mu===m.mu[sh]);
+}
+// يعيد true إن كانت البيانات جاهزة؛ وإلا يبدأ الجلب ويستدعي done عند انتهائه
+function prepAdminEnsure(sid,months,done){
+  if(prepAdminHas(sid,months))return true;
+  const k=sid+'|'+(months==='all'?'all':months.join());
+  if(!prepBusy[k]){
+    prepBusy[k]=1;delete prepAErr[sid];
+    prepAdminLoad(sid,months).then(()=>{delete prepBusy[k];done();})
+      .catch(e=>{delete prepBusy[k];prepAErr[sid]=(e&&e.code)||(e&&e.message)||'err';done();});
+  }
+  return false;
+}
+function prepAdminErrHtml(sid){
+  const c=prepAErr[sid],pd=c==='permission-denied';
+  return '<div class="stu-count"><span style="font-size:12px;color:#991b1b">⚠️ تعذّر جلب التحضير من السحابة'+(pd?': لم تُضَف قاعدة «prep» إلى Firestore بعد.':' ('+esc(c)+').')+'</span> <button class="btn btn-sm" onclick="delete prepAErr['+sid+'];renderPrep();renderTdocs()">🔄 إعادة المحاولة</button></div>';
+}
+function prepResetCloud(){PREP_REMOTE={};PREP_SH={};PREP_META={};prepBusy={};prepAErr={};prepErr='';prepOff=false;}
 function prepIso(dt){const z=n=>String(n).padStart(2,'0');return dt.getFullYear()+'-'+z(dt.getMonth()+1)+'-'+z(dt.getDate());}
 function prepDate(d){return new Date(d+'T12:00:00');}
 function prepShift(d,n){const dt=prepDate(d);dt.setDate(dt.getDate()+n);return prepIso(dt);}
@@ -4450,7 +4652,13 @@ function renderPrep(){
   const ab=document.getElementById('prep-all-btn');if(ab)ab.textContent='📚 طباعة الدفتر كاملًا ('+(st?Object.keys(prepAll()[st.id]||{}).length:0)+' تحضير)';
   const pr=document.getElementById('prep-print');if(pr)pr.style.display=prepLocked(st)?'none':'';
   if(!st){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">لا يوجد معلم بأقسام مسندة.</span></div>';return;}
+  if(isAdmin){
+    if(prepAErr[st.id]){box.innerHTML=prepAdminErrHtml(st.id);return;}
+    if(!prepAdminEnsure(st.id,[prepD.slice(0,7)],()=>{const s2=prepStaff(),pg=document.getElementById('page-prep');if(s2&&s2.id===st.id&&pg&&pg.classList.contains('active'))renderPrep();})){
+      box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">⏳ جارٍ جلب تحضير المعلم من السحابة…</span></div>';return;}
+  }
   if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🔒 أخفى المعلم «'+esc(st.name)+'» دفتر تحضيره عن المدير.</span></div>';return;}
+  prepSyncUi();
   if(!isAdmin)prepWarm(st);
   const SS=prepSessions(st,prepD),mine=prepAll()[st.id]||{};
   prepList=SS.list;
@@ -5064,15 +5272,19 @@ function pnPick(id,quick){
   prepList.push(s);prepOpen(prepList.length-1);
   prepEd.auto=true;prepPlanApply(L);
 }
-function prepSeen(){
+async function prepSeen(){
   if(!isAdmin||viewingYear||!prepEd)return;
-  const e=(prepAll()[prepEd.sid]||{})[prepEd.key];if(!e)return;
-  if(e.seen)delete e.seen;else e.seen={t:Date.now()};
-  prepPut(prepEd.sid,prepEd.key,e);closeModal('modal-prep');
-  showToast(e.seen?'✅ سُجّل اطلاع المدير':'أُلغي تأشير الاطلاع');renderPrep();
+  const sid=prepEd.sid,key=prepEd.key,e=(prepAll()[sid]||{})[key];if(!e)return;
+  const on=!e.seen;
+  try{
+    const FB=await window.fbReady;if(!FB||!FB.auth.currentUser||!navigator.onLine)throw new Error('offline');
+    const {db,Fs}=FB;
+    await withTO(Fs.setDoc(Fs.doc(db,'prep',sid+'_seen'),{sid:sid,s:{[key]:on?Date.now():Fs.deleteField()}},{merge:true}),12000,'timeout');
+  }catch(err){showToast('⚠️ تعذّر تسجيل الاطلاع'+((err&&err.code==='permission-denied')?' (لم تُضَف قاعدة prep بعد)':' — تحقق من الاتصال'));return;}
+  if(on)e.seen={t:Date.now()};else delete e.seen;
+  closeModal('modal-prep');
+  showToast(on?'✅ سُجّل اطلاع المدير':'أُلغي تأشير الاطلاع');renderPrep();
 }
-// ---- الطباعة ----
-// رأسية فرنسية (من اليسار): الجمهورية والوزارة وسطرا الجهة والمفتشية الفرنسيان إن أُدخلا في «الإعداد»
 function prepHdrFr(ci,teacher){
   return '<div class="bul-top"><div class="bul-side"><div>République Islamique de Mauritanie</div><div>Honneur – Fraternité – Justice</div><div>Ministère de l’Éducation Nationale et de la Réforme du Système Éducatif</div>'
     +(S.regLineFr?'<div>'+esc(S.regLineFr)+'</div>':'')+(S.distLineFr?'<div>'+esc(S.distLineFr)+'</div>':'')+'</div>'
@@ -5280,6 +5492,10 @@ function prepFigWait(html){
 function prepPrint(){
   const st=prepStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
   if(prepGuard(st))return;
+  if(isAdmin){
+    const ms=Array.from(new Set(prepRange(prepD||todayISO(),document.getElementById('prep-range').value).map(d=>d.slice(0,7))));
+    if(!prepAdminHas(st.id,ms)){showToast('⏳ جارٍ جلب التحضير من السحابة…');prepAdminLoad(st.id,ms).then(()=>prepPrint()).catch(()=>showToast('⚠️ تعذّر الجلب من السحابة'));return;}
+  }
   const kind=document.getElementById('prep-range').value,blank=!isAdmin&&document.getElementById('prep-blank').checked,mine=prepAll()[st.id]||{};
   const pages=[],RG=prepRange(prepD||todayISO(),kind);
   RG.forEach(ds=>prepSessions(st,ds).list.forEach(s=>{
@@ -5307,6 +5523,7 @@ function prepCoverHtml(st,L){
 function prepPrintAll(){
   const st=prepStaff();if(!st){showToast('⚠️ لا معلم محدّد');return;}
   if(prepGuard(st))return;
+  if(isAdmin&&!prepAdminHas(st.id,'all')){showToast('⏳ جارٍ جلب التحضير من السحابة…');prepAdminLoad(st.id,'all').then(()=>prepPrintAll()).catch(()=>showToast('⚠️ تعذّر الجلب من السحابة'));return;}
   const mine=prepAll()[st.id]||{};
   const L=Object.keys(mine).map(k=>mine[k]).filter(e=>e&&e.d).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.tm||'')<(b.tm||'')?-1:(a.tm||'')>(b.tm||'')?1:0);
   if(!L.length){showToast('⚠️ لا تحضير محفوظ بعد');return;}
@@ -5504,12 +5721,6 @@ function tdPages(d,a,b){const o=[];for(let p=a;p<=b;p++)if(d.skip.indexOf(p)<0)o
 function tdSrc(d,p){return d.dir+String(p).padStart(3,'0')+'.webp';}
 function tdRatio(d,p){return d.letter.some(r=>p>=r[0]&&p<=r[1])?'1275/1650':'1241/1754';}
 function tdSecOf(d,p){const s=d.secs.find(x=>p>=x[1]&&p<=x[2]);return s?s[0]:'';}
-// خصوصية الوثائق: لكل معلم مفتاحه الخاص يُخفي به دفتر تحضيره عن المدير أو يُظهره له (الافتراضي: ظاهر).
-// يُحفظ المفتاح على الجهاز مع التحضير نفسه (mr_prep_v1)، باسم المعلم (معرّفه).
-const PRIV_KEY='mr_prep_priv_v1';
-function privAll(){try{return JSON.parse(localStorage.getItem(PRIV_KEY)||'{}')||{};}catch(e){return {};}}
-function docsHidden(sid){return !!privAll()[sid];}
-function docsSetHidden(sid,h){const a=privAll();if(h)a[sid]=1;else delete a[sid];try{localStorage.setItem(PRIV_KEY,JSON.stringify(a));}catch(e){}}
 // المدير لا يرى تحضير معلم أخفاه عنه
 function prepLocked(st){return isAdmin&&!!st&&docsHidden(st.id);}
 function prepGuard(st){if(prepLocked(st)){showToast('🔒 أخفى المعلم وثائقه عنك');return true;}return false;}
@@ -5527,15 +5738,21 @@ function renderTdocs(){
     const all=(S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).length);
     who.innerHTML='<div class="fr"><div class="fg"><label>المعلم</label><select onchange="prepT=Number(this.value);renderTdocs()">'+all.map(x=>'<option value="'+x.id+'"'+(st&&x.id===st.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div></div>';
   }
-  if(!st)sh.innerHTML='';
+  if(!st){sh.innerHTML='';}
   else if(isAdmin){
-    const hid=docsHidden(st.id);
-    sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 أخفى المعلم دفتر تحضيره عنك':'👁️ المعلم يُظهر لك دفتر تحضيره')+'<small>الجدول وفرق الكناسة ووثائق المنهاج ليست سرّية، والتحضير وحده يملك المعلم إخفاءه.</small></div></div>';
+    if(prepAErr[st.id])sh.innerHTML=prepAdminErrHtml(st.id);
+    else if(!prepAdminEnsure(st.id,[],()=>{const pg=document.getElementById('page-tdocs');if(pg&&pg.classList.contains('active'))renderTdocs();}))
+      sh.innerHTML='<div class="td-sh"><div>⏳ جارٍ جلب حالة دفتر التحضير من السحابة…</div></div>';
+    else{
+      const hid=docsHidden(st.id);
+      sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 أخفى المعلم دفتر تحضيره عنك':'👁️ المعلم يُظهر لك دفتر تحضيره')+'<small>الجدول وفرق الكناسة ووثائق المنهاج ليست سرّية، والتحضير وحده يملك المعلم إخفاءه.</small></div></div>';
+    }
   }else{
     const hid=docsHidden(st.id);
     sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 دفتر تحضيرك مخفي عن المدير':'👁️ دفتر تحضيرك ظاهر للمدير')+'<small>أنت من يقرّر: أخفِه ما شئت وأظهره له متى أردت.</small></div>'
       +'<button class="btn btn-sm" style="background:#fff;color:inherit;border:1.5px solid currentColor" onclick="tdShare('+(hid?'false':'true')+')">'+(hid?'👁️ إظهار للمدير':'🔒 إخفاء عن المدير')+'</button></div>';
   }
+  prepSyncUi();prepSyncIfStale();
   tdocRender();
 }
 function tdocRender(){
@@ -5546,6 +5763,7 @@ function tdocRender(){
   let prepCard='';
   if(st){
     if(prepLocked(st))prepCard='<button class="td-card lock" disabled><span class="i">📓</span><span><b>دفتر التحضير</b><small>🔒 أخفاه المعلم عنك</small></span></button>';
+    else if(isAdmin)prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>ما حضّره '+esc(st.name)+' (يُقرأ من السحابة)</small></span></button>';
     else{
       const n=Object.keys(prepAll()[st.id]||{}).length,ms=prepMonthStat(st,todayISO());
       prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>'+n+' تحضير محفوظ باسم '+esc(st.name)+' · '+esc(ms.name)+': '+ms.done+' من '+ms.tot+' حصة</small></span></button>';
@@ -6573,6 +6791,7 @@ window.addEventListener('online',()=>{
   if(role==='none')return;
   showToast('🌐 عاد الاتصال');
   if(hasDirty(dirty)||inflight)saveToCloud();else pullLatest();
+  prepSyncSoon(800);
 });
 window.addEventListener('offline',()=>{if(role!=='none'){setSyncStatus('err');showToast('📴 لا يوجد اتصال، ستُحفظ التعديلات على هاتفك');}});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
