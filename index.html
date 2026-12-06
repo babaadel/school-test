@@ -762,7 +762,6 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="prep-day"></div>
     <div id="prep-print" style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px">
       <div class="fr"><div class="fg"><label>الطباعة</label><select id="prep-range"><option value="day">اليوم المعروض</option><option value="week">أسبوع اليوم المعروض</option><option value="month">شهر اليوم المعروض</option></select></div></div>
-      <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:12.5px"><input type="checkbox" id="prep-blank" style="width:auto"> <span>تضمين الحصص غير المحضَّرة كصفحات فارغة (للتعبئة بخط اليد)</span></label>
       <button class="btn btn-gold btn-full" onclick="prepPrint()">🖨️ معاينة وطباعة دفتر التحضير</button>
       <button class="btn btn-full" id="prep-all-btn" style="margin-top:8px;background:#e0f2fe;color:#075985" onclick="prepPrintAll()">📚 طباعة الدفتر كاملًا</button>
       <div style="font-size:11px;color:#666;margin-top:6px">يُحفظ تحضيرك في السحابة تلقائيًا، ونسخة منه على هذا الجهاز لتعمل دون إنترنت.</div>
@@ -4608,16 +4607,6 @@ function prepStaff(){
   if(prepT===null||!all.some(x=>x.id===prepT))prepT=all.length?all[0].id:null;
   return all.find(x=>x.id===prepT)||null;
 }
-// حصص معلم في تاريخ معيّن: {k:'work'|'rest'|'closed', list:[{ci,k,n,m,w,key}]}
-function prepSessions(st,d){
-  const dow=prepDate(d).getDay();
-  if(!ttDays().includes(dow))return {k:'closed',list:[]};
-  if(myDayInfo(st,dow).k!=='work')return {k:'rest',list:[]};
-  const out=[];
-  myTodayList(st,dow).forEach(g=>g.items.forEach(e=>out.push({d:d,ci:g.ci,k:e.ix,n:e.n,m:e.m,w:e.w,key:d+'|'+g.ci+'|'+e.ix})));
-  out.sort((x,y)=>x.w[0]-y.w[0]||x.ci-y.ci);
-  return {k:'work',list:out};
-}
 function prepSubj(n){return n?(TT_D2S[n]||'أخرى'):'';}
 function prepIsFr(x){return (x.sj||prepSubj(x.n||x.dm))==='اللغة الفرنسية';}
 function prepTime(s){return ttFmt(s.w[0])+'–'+ttFmt(s.w[1]);}
@@ -4627,15 +4616,11 @@ function prepSplit(m){
   if(d<0){const q=Math.floor(m/4),r=m-q*4;return [q+(r>0?1:0),q+(r>1?1:0),q+(r>2?1:0),q];}
   return [a,b,c,d];
 }
-// عدد المحضَّر من حصص الشهر (حتى اليوم)
+// عدد ما حضّره المعلم في شهر التاريخ المعطى (التحضير باختياره لا بجدول الحصص)
 function prepMonthStat(st,d){
-  const dt=prepDate(d),y=dt.getFullYear(),mo=dt.getMonth(),last=new Date(y,mo+1,0).getDate(),today=todayISO(),mine=prepAll()[st.id]||{};
-  let tot=0,done=0;
-  for(let i=1;i<=last;i++){
-    const ds=prepIso(new Date(y,mo,i));if(ds>today)break;
-    prepSessions(st,ds).list.forEach(s=>{tot++;if(mine[s.key])done++;});
-  }
-  return {tot:tot,done:done,name:MONTHS_AR[mo]};
+  const mine=prepAll()[st.id]||{},ym=String(d).slice(0,7);
+  let n=0;Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.d&&e.d.slice(0,7)===ym)n++;});
+  return {n:n,name:MONTHS_AR[prepDate(d).getMonth()]};
 }
 function renderPrep(){
   const who=document.getElementById('prep-who'),box=document.getElementById('prep-day');if(!who||!box)return;
@@ -4660,35 +4645,20 @@ function renderPrep(){
   if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🔒 أخفى المعلم «'+esc(st.name)+'» دفتر تحضيره عن المدير.</span></div>';return;}
   prepSyncUi();
   if(!isAdmin)prepWarm(st);
-  const SS=prepSessions(st,prepD),mine=prepAll()[st.id]||{};
-  prepList=SS.list;
+  const mine=prepAll()[st.id]||{};
+  prepList=[];
+  const ks=Object.keys(mine).filter(k=>mine[k]&&mine[k].d===prepD).sort((x,y)=>{const a=prepSessOf(x,mine[x]).w[0],b=prepSessOf(y,mine[y]).w[0];return a-b||(x<y?-1:1);});
   let h='<div style="font-weight:800;margin:4px 0 6px">'+esc(prepFmt(prepD))+'</div>';
-  if(SS.k==='closed')h+='<div class="stu-count"><span style="font-size:12px;color:#666">لا دوام في هذا اليوم.</span></div>';
-  else if(SS.k==='rest')h+='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🛌 يوم راحة — لا حصص.</span></div>';
-  else if(!SS.list.length)h+='<div class="stu-count"><span style="font-size:12px;color:#666">لا حصص لك في هذا اليوم حسب جدولك. يضبط المدير جدول القسم من «جدول الحصص».</span></div>';
-  else if(isAdmin&&!SS.list.some(s=>mine[s.key]))h+='<div class="stu-count"><span style="font-size:12px;color:#666">لم يحضّر المعلم أي حصة في هذا اليوم. التحضير من عمل المعلم؛ وتظهر هنا الحصص التي حضّرها فقط.</span></div>';
-  else h+=SS.list.map((s,i)=>{
-    const e=mine[s.key],multi=(st.classIdxs||[]).length>1;
-    if(isAdmin&&!e)return '';
-    return '<div class="pp-row'+(e?' done':'')+'" onclick="prepOpen('+i+')"><div class="pp-t" dir="ltr">'+prepTime(s)+'</div><div class="pp-m"><b dir="auto">'+(s.n?esc(s.n):'—')+'</b><small>'+(multi?esc(S.classes[s.ci]||'')+' · ':'')+s.m+' د'+'</small>'
-      +(e?'<span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'محضَّرة')+'</span>'+(e.seen?'<span class="pp-s ok">👁️ اطلع عليه المدير</span>':''):'<span class="pp-s">لم تُحضَّر بعد</span>'+prepSugHint(st,s))+'</div><button class="btn btn-sm '+(e||isAdmin?'':'btn-gold')+'">'+(isAdmin?'👁️ عرض':e?'✏️ تعديل':'📝 تحضير')+'</button></div>';
+  if(!ks.length)h+='<div class="stu-count"><span style="font-size:12px;color:#666">'+(isAdmin?'لم يحضّر المعلم شيئًا في هذا اليوم.':'لم تحضّر شيئًا في هذا اليوم. التحضير حسب ما تختاره أنت: اضغط «حضّر الآن»، أو افتح مادة من المكتبة أعلاه.')+'</span></div>';
+  else h+=ks.map(k=>{
+    const e=mine[k],i=prepList.push(Object.assign(prepSessOf(k,e),{free:e.free?1:0}))-1;
+    return '<div class="pp-row done" onclick="prepOpen('+i+')"><div class="pp-t" dir="ltr">'+esc(e.tm||'')+'</div><div class="pp-m"><b dir="auto">'+esc(e.dm||e.sj||'')+'</b><small>'+esc(e.cn||S.classes[e.ci]||'')+(e.past?' · حُضِّر سابقًا':'')+'</small><span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'محضَّرة')+'</span>'+(e.seen?'<span class="pp-s ok">👁️ اطلع عليه المدير</span>':'')+'</div><button class="btn btn-sm">'+(isAdmin?'👁️ عرض':'✏️ تعديل')+'</button></div>';
   }).join('');
-  const fk=Object.keys(mine).filter(k=>mine[k]&&mine[k].free&&mine[k].d===prepD).sort((a,b)=>(mine[a].tm||'')<(mine[b].tm||'')?-1:1);
-  if(fk.length){
-    h+='<div style="font-weight:700;font-size:12.5px;margin:10px 0 4px">⚡ تحضير حرّ (غير مرتبط بالحصص)</div>'+fk.map(k=>{
-      const e=mine[k],i=prepList.push(prepSessOf(k,e))-1;
-      return '<div class="pp-row done" onclick="prepOpen('+i+')"><div class="pp-t" dir="ltr">'+esc(e.tm||'')+'</div><div class="pp-m"><b dir="auto">'+esc(e.dm||'')+'</b><small>'+esc(e.cn||'')+(e.past?' · حُضِّر سابقًا':'')+'</small><span class="pp-s ok" dir="auto">✅ '+esc(e.ti||'')+'</span>'+(e.seen?'<span class="pp-s ok">👁️ اطلع عليه المدير</span>':'')+'</div><button class="btn btn-sm">'+(isAdmin?'👁️ عرض':'✏️ فتح')+'</button></div>';
-    }).join('');
-  }
   const ms=prepMonthStat(st,prepD);
-  h+='<div class="stu-count" style="margin-top:10px"><span class="badge bp">📊 تحضير '+esc(ms.name)+': '+ms.done+' من '+ms.tot+' حصة'+(ms.tot?' ('+Math.round(ms.done*100/ms.tot)+'%)':'')+'</span></div>';
+  h+='<div class="stu-count" style="margin-top:10px"><span class="badge bp">📊 تحضير '+esc(ms.name)+': '+ms.n+' درسًا</span></div>';
   box.innerHTML=h;
 }
-function prepSugHint(st,s){
-  const c=prepPlanCtx(st,s);
-  return c&&c.sug?'<span class="pp-s pl" dir="auto">📚 جاهز: '+esc(c.sug.ti)+'</span>':'';
-}
-function prepTodayCount(st){const d=todayISO(),L=prepSessions(st,d).list,mine=prepAll()[st.id]||{};return L.filter(x=>mine[x.key]).length+' من '+L.length;}
+function prepTodayCount(st){const d=todayISO(),mine=prepAll()[st.id]||{};return 'اليوم: '+Object.keys(mine).filter(k=>mine[k]&&mine[k].d===d).length;}
 function prepGo(n){prepD=prepShift(prepD||todayISO(),n);renderPrep();}
 function prepToday(){prepD=todayISO();renderPrep();}
 function goPrep(){prepD=todayISO();goMenu('prep');}
@@ -5473,7 +5443,6 @@ function prepPageHtml0(st,e){
     +'<table class="pp"><tr><th style="width:'+W+'">'+T.ev+'</th><td class="c ev" dir="auto">'+esc(e.ev||'')+'</td></tr></table>'
     +'<div class="bul-sign"><div style="text-align:center">'+T.sig+'<br>'+esc(st.name)+'</div><div style="text-align:center">'+T.visa+(dir?'<br>'+esc(dir.name):'')+'<br><small>'+T.stamp+'</small></div></div></div>';
 }
-function prepBlank(s,sp){return {d:s.d,ci:s.ci,sj:prepSubj(s.n),dm:s.n||'',tm:prepTime(s),m:s.m,ti:'',ob:'',tl:'',st:sp.map(m=>({t:'',p:'',m:m})),ev:''};}
 function prepRange(d,kind){
   const dt=prepDate(d),out=[];
   if(kind==='day')return [d];
@@ -5496,14 +5465,9 @@ function prepPrint(){
     const ms=Array.from(new Set(prepRange(prepD||todayISO(),document.getElementById('prep-range').value).map(d=>d.slice(0,7))));
     if(!prepAdminHas(st.id,ms)){showToast('⏳ جارٍ جلب التحضير من السحابة…');prepAdminLoad(st.id,ms).then(()=>prepPrint()).catch(()=>showToast('⚠️ تعذّر الجلب من السحابة'));return;}
   }
-  const kind=document.getElementById('prep-range').value,blank=!isAdmin&&document.getElementById('prep-blank').checked,mine=prepAll()[st.id]||{};
-  const pages=[],RG=prepRange(prepD||todayISO(),kind);
-  RG.forEach(ds=>prepSessions(st,ds).list.forEach(s=>{
-    const e=mine[s.key];
-    if(e)pages.push(prepPageHtml(st,e));else if(blank)pages.push(prepPageHtml(st,prepBlank(s,prepSplit(s.m))));
-  }));
-  Object.keys(mine).map(k=>mine[k]).filter(e=>e&&e.free&&RG.indexOf(e.d)>=0).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.tm||'')<(b.tm||'')?-1:1).forEach(e=>pages.push(prepPageHtml(st,e)));
-  if(!pages.length){showToast(blank?'⚠️ لا حصص في هذه الفترة':'⚠️ لا تحضير محفوظ في هذه الفترة');return;}
+  const kind=document.getElementById('prep-range').value,mine=prepAll()[st.id]||{},RG=prepRange(prepD||todayISO(),kind);
+  const pages=Object.keys(mine).map(k=>mine[k]).filter(e=>e&&e.d&&RG.indexOf(e.d)>=0).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.tm||'')<(b.tm||'')?-1:(a.tm||'')>(b.tm||'')?1:0).map(e=>prepPageHtml(st,e));
+  if(!pages.length){showToast('⚠️ لا تحضير محفوظ في هذه الفترة');return;}
   if(prepFigWait(pages.join('')))return;
   openDoc('دفتر التحضير — '+st.name,pages.join(''),false);
 }
@@ -5766,7 +5730,7 @@ function tdocRender(){
     else if(isAdmin)prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>ما حضّره '+esc(st.name)+' (يُقرأ من السحابة)</small></span></button>';
     else{
       const n=Object.keys(prepAll()[st.id]||{}).length,ms=prepMonthStat(st,todayISO());
-      prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>'+n+' تحضير محفوظ باسم '+esc(st.name)+' · '+esc(ms.name)+': '+ms.done+' من '+ms.tot+' حصة</small></span></button>';
+      prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>'+n+' تحضير محفوظ باسم '+esc(st.name)+' · '+esc(ms.name)+': '+ms.n+'</small></span></button>';
     }
   }
   box.innerHTML='<div class="pbk-h">📂 الوثائق<small>تصفّح وطباعة</small></div>'+prepCard
