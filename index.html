@@ -520,13 +520,22 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <button class="btn btn-green" onclick="saveSchool()">💾 حفظ ومزامنة</button>
   </div>
   <div class="card">
-    <div class="card-title">🏛️ أسماء الأقسام الستة</div>
+    <div class="card-title">🏛️ الأقسام</div>
     <div id="classes-setup"></div>
-    <button class="btn btn-green btn-full" onclick="saveClasses()">💾 حفظ الأقسام</button>
+    <button class="btn btn-green btn-full" onclick="saveClasses()">💾 حفظ الأسماء</button>
+  </div>
+  <div class="card">
+    <div class="card-title">➕ إضافة قسم جديد</div>
+    <div style="font-size:11.5px;color:var(--gray);margin-bottom:8px;line-height:1.7">لقسم إضافي من سنة موجودة (مثل «السنة الرابعة ب»). يتبع القسم الجديد مستوى سنته في العلامات والمنهاج وجدول الحصص وكتب التحضير. بعد الإضافة أسنِدْه لمعلم من «الطاقم».</div>
+    <div class="fr">
+      <div class="fg"><label>اسم القسم</label><input id="cls-new-name" placeholder="مثال: السنة الرابعة ب"></div>
+      <div class="fg"><label>من أي سنة؟</label><select id="cls-new-lv"></select></div>
+    </div>
+    <button class="btn btn-green btn-full" onclick="addClass()">➕ إضافة القسم</button>
   </div>
   <div class="card">
     <div class="card-title">📐 علامات المواد</div>
-    <div style="font-size:11.5px;color:var(--gray);margin-bottom:8px;line-height:1.7">العلامة القصوى لكل مادة في كل سنة (الأعمدة 1 إلى 6 هي الأقسام بترتيبها: السنة الأولى … السادسة). اكتب 0 أو اتركها فارغة إن كانت المادة لا تُدرَّس في تلك السنة. تسري على السنة الحالية، وتحتفظ كل سنة مؤرشفة بعلاماتها.</div>
+    <div style="font-size:11.5px;color:var(--gray);margin-bottom:8px;line-height:1.7">العلامة القصوى لكل مادة في كل سنة (الأعمدة 1 إلى 6 هي السنوات: الأولى … السادسة، ويتبعها كل قسم مضاف من تلك السنة). اكتب 0 أو اتركها فارغة إن كانت المادة لا تُدرَّس في تلك السنة. تسري على السنة الحالية، وتحتفظ كل سنة مؤرشفة بعلاماتها.</div>
     <div id="coeffs-setup"></div>
     <div id="coeffs-note" style="font-size:11.5px;margin:6px 0"></div>
     <div class="fr"><button class="btn btn-green" onclick="saveCoeffs()">💾 حفظ العلامات</button><button class="btn" style="background:#f3f4f6" onclick="resetCoeffs()">↩️ العلامات الافتراضية</button></div>
@@ -1212,9 +1221,11 @@ const SUB_DOMS={
 };
 const DOMSEP='›';
 function domKey(sub,dom){return sub+DOMSEP+dom;}
-function getSubs(ci){return SUBS.filter(s=>s.coeff[ci]>0);}
-function getCoeff(name,ci){const s=SUBS.find(x=>x.name===name);return s?s.coeff[ci]:0;}
-function maxTotal(ci){return getSubs(ci).reduce((a,s)=>a+s.coeff[ci],0);}
+// مستوى القسم (0..5 = السنة الأولى..السادسة): الأقسام الستة الأولى بترتيبها، والقسم المضاف له مستواه في S.classLv
+function lvOf(ci){ci=Number(ci);if(ci<6)return ci;const v=S.classLv&&S.classLv[ci];return (Number.isInteger(v)&&v>=0&&v<=5)?v:5;}
+function getSubs(ci){const l=lvOf(ci);return SUBS.filter(s=>s.coeff[l]>0);}
+function getCoeff(name,ci){const s=SUBS.find(x=>x.name===name);return s?s.coeff[lvOf(ci)]:0;}
+function maxTotal(ci){const l=lvOf(ci);return getSubs(ci).reduce((a,s)=>a+s.coeff[l],0);}
 
 // ============ STATE ============
 let S = {
@@ -1227,7 +1238,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs','classLv'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 let syncing=false;   // أثناء التحديث الأول من الخادم تُعرض النسخة المخزَّنة للقراءة فقط
@@ -1486,7 +1497,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs','classLv'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1752,6 +1763,7 @@ function normalizeState(){
   if(!S.schedule.defTo)S.schedule.defTo='13:00';
   if(S.auth===undefined)S.auth=null;
   if(S.coeffs&&typeof S.coeffs!=='object')delete S.coeffs;
+  if(S.classLv&&typeof S.classLv!=='object')delete S.classLv;
   applyCoeffs();
 }
 function refreshAll(){
@@ -1792,12 +1804,16 @@ function renderSetup(){
   document.getElementById('inp-dirphone').value=S.dirPhone||'';
   renderToday();
   let h='';
-  for(let i=0;i<6;i++)
+  S.classes.forEach((c,i)=>{
+    const extra=i>=6,last=i===S.classes.length-1;
     h+=`<div class="fr" style="margin-bottom:6px">
       <div class="fg" style="max-width:28px;flex:none;padding-top:22px;text-align:center;font-weight:800;color:var(--gm)">${i+1}</div>
-      <div class="fg"><label>القسم ${i+1}</label><input id="cls-${i}" value="${esc(S.classes[i]||'')}"></div>
+      <div class="fg"><label>القسم ${i+1}${extra?' — من '+esc(S.classes[lvOf(i)]||('السنة '+(lvOf(i)+1))):''}${(extra&&last)?` <button class="btn btn-red btn-sm" style="padding:1px 8px;font-size:11px;margin-inline-start:6px" onclick="delClass(${i})">🗑️ حذف</button>`:''}</label><input id="cls-${i}" value="${esc(c||'')}"></div>
     </div>`;
+  });
   document.getElementById('classes-setup').innerHTML=h;
+  const sel=document.getElementById('cls-new-lv');
+  if(sel){const keep=sel.value;sel.innerHTML=[0,1,2,3,4,5].map(i=>'<option value="'+i+'">'+esc(S.classes[i]||('السنة '+(i+1)))+'</option>').join('');if(keep)sel.value=keep;}
   renderCoeffs();
 }
 // ---- علامات المواد ----
@@ -1864,8 +1880,37 @@ function saveSchool(){
 }
 function saveClasses(){
   if(!isAdmin)return;
-  for(let i=0;i<6;i++)S.classes[i]=document.getElementById('cls-'+i).value.trim()||`القسم ${i+1}`;
-  sv();mkAllCtabs();showToast('✅ تم حفظ الأقسام');
+  S.classes.forEach((_,i)=>{const el=document.getElementById('cls-'+i);if(el)S.classes[i]=el.value.trim()||`القسم ${i+1}`;});
+  sv();mkAllCtabs();refreshAll();showToast('✅ تم حفظ الأسماء');
+}
+const CLS_MAX=24;
+function addClass(){
+  if(!isAdmin||viewingYear)return;
+  const nm=document.getElementById('cls-new-name').value.trim(),lv=Number(document.getElementById('cls-new-lv').value);
+  if(!nm){showToast('⚠️ اكتب اسم القسم');return;}
+  if(S.classes.some(c=>String(c).trim()===nm)){showToast('⚠️ يوجد قسم بهذا الاسم');return;}
+  if(S.classes.length>=CLS_MAX){showToast('⚠️ بلغ عدد الأقسام الحد الأقصى ('+CLS_MAX+')');return;}
+  if(!(lv>=0&&lv<=5))return;
+  S.classes.push(nm);
+  if(!S.classLv||typeof S.classLv!=='object')S.classLv={};
+  S.classLv[S.classes.length-1]=lv;
+  document.getElementById('cls-new-name').value='';
+  sv();refreshAll();showToast('✅ أُضيف القسم «'+nm+'». أسنِدْه لمعلم من «الطاقم»');
+}
+// حذف آخر قسم مضاف فقط (حتى لا تتغير أرقام الأقسام الأخرى) وبشرط ألا يكون مستعملًا
+function delClass(i){
+  if(!isAdmin||viewingYear||i<6||i!==S.classes.length-1)return;
+  const used=(S.students||[]).some(x=>x.classIdx===i)
+    ||Object.keys(S.archive||{}).some(k=>(((S.archive[k]||{}).students)||[]).some(x=>x.classIdx===i))
+    ||(S.staff||[]).some(x=>(x.classIdxs||[]).includes(i))
+    ||Object.keys((S.att||{})[i]||{}).length>0;
+  if(used){showToast('⚠️ لا يمكن حذف قسم فيه تلاميذ أو معلم مُسنَد أو غياب مسجَّل');return;}
+  if(!confirm('حذف القسم «'+S.classes[i]+'»؟'))return;
+  S.classes.pop();
+  if(S.classLv)delete S.classLv[i];
+  if(S.timetable)delete S.timetable[i];
+  if(S.sweep)delete S.sweep[i];
+  sv();refreshAll();showToast('🗑️ حُذف القسم');
 }
 function updateHdr(){
   if(S.school)document.getElementById('hdr-school').textContent=S.school;
@@ -2358,10 +2403,11 @@ function mvChange(){
   $('mv-call').value=(nums.length?Math.max.apply(null,nums):0)+1;
   const g=(S.grades||{})[s.id]||{},used={};
   [1,2,3].forEach(e=>Object.keys(g[e]||{}).forEach(k=>{if(k.charAt(0)!=='_')used[k]=1;}));
-  const diff=SUBS.filter(x=>used[x.name]&&x.coeff[nc]!==x.coeff[s.classIdx]);
-  const gone=diff.filter(x=>!(x.coeff[nc]>0));
+  const lo=lvOf(s.classIdx),ln=lvOf(nc);
+  const diff=SUBS.filter(x=>used[x.name]&&x.coeff[ln]!==x.coeff[lo]);
+  const gone=diff.filter(x=>!(x.coeff[ln]>0));
   let w='ℹ️ تبقى درجاته مسجَّلة وتنتقل معه.';
-  if(diff.length)w+='<br>⚠️ تختلف معاملات: '+diff.map(x=>esc(x.name)+' ('+x.coeff[s.classIdx]+' ← '+x.coeff[nc]+')').join('، ')+' — راجع درجاتها بعد النقل.';
+  if(diff.length)w+='<br>⚠️ تختلف معاملات: '+diff.map(x=>esc(x.name)+' ('+x.coeff[lo]+' ← '+x.coeff[ln]+')').join('، ')+' — راجع درجاتها بعد النقل.';
   if(gone.length)w+='<br>⚠️ مواد لا تُدرَّس في القسم الجديد (لن تظهر درجاتها): '+gone.map(x=>esc(x.name)).join('، ')+'.';
   $('mv-warn').innerHTML=w;
 }
@@ -2543,7 +2589,7 @@ function renderGrades(){
   const open=(curDomSub&&SUB_DOMS[curDomSub]&&subs.some(x=>x.name===curDomSub))?curDomSub:null;
   const rs=open?' rowspan="2"':'';
   const subTh=s=>{
-    const dm=SUB_DOMS[s.name],mx=s.coeff[curGC];
+    const dm=SUB_DOMS[s.name],mx=s.coeff[lvOf(curGC)];
     if(!dm)return`<th${rs}>${s.name}<br><small>/${mx}</small></th>`;
     if(s.name===open)return`<th colspan="${dm.length+1}" class="dom-h on" onclick="domToggle('${s.name}')">${s.name} ▾ <small>/${mx}</small></th>`;
     return`<th${rs} class="dom-h" onclick="domToggle('${s.name}')">${s.name} ▸<br><small>/${mx}</small></th>`;
@@ -2571,11 +2617,11 @@ function gradeRowHtml(stu){
   const abs=isExAbs(stu.id,curEx),can=canGrade(curGC)&&!examIsClosed(curEx);
   const inputs=subs.map((s,si)=>{
     const dm=SUB_DOMS[s.name];
-    if(!dm)return`<td><input class="gi" type="number" min="0" max="${s.coeff[curGC]}" step="0.5"
+    if(!dm)return`<td><input class="gi" type="number" min="0" max="${s.coeff[lvOf(curGC)]}" step="0.5"
     value="${(!abs&&g[s.name]!==undefined)?g[s.name]:''}"
     ${(can&&!abs)?'':'disabled'} onchange="setG(${stu.id},${curEx},'${s.name}',this.value);liveUpdate(${stu.id})"></td>`;
     const tg=abs?{}:g;
-    if(s.name===curDomSub)return dm.map(d=>{const v=g[domKey(s.name,d)];return`<td class="dom-c"><input class="gi" type="number" min="0" max="${s.coeff[curGC]}" step="0.5"
+    if(s.name===curDomSub)return dm.map(d=>{const v=g[domKey(s.name,d)];return`<td class="dom-c"><input class="gi" type="number" min="0" max="${s.coeff[lvOf(curGC)]}" step="0.5"
       value="${(!abs&&v!==undefined)?v:''}" ${(can&&!abs)?'':'disabled'} onchange="domIn(this,${stu.id},'${s.name}','${d}')"></td>`;}).join('')+`<td class="dom-t" id="ds-${stu.id}-${si}">${domTotHtml(tg,s,true)}</td>`;
     return`<td class="dom-sum" id="ds-${stu.id}-${si}" onclick="domToggle('${s.name}')">${domTotHtml(tg,s,false)}</td>`;
   }).join('');
@@ -2890,7 +2936,7 @@ function buildBulletin(stu,ci,exam,rank,pgend){
     else if(r<=n){
       const sb=subs[r-1];const v=abx?undefined:g[sb.name];
       c1=`<td class="sub">${esc(sb.name)}</td>`;
-      c2=`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[ci]:'—'}</span></td>`;
+      c2=`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
     }else if(r===n+1){
       c1='<td class="sub">المجموع</td>';
       c2=`<td><span class="v">${has?calcTotal(stu.id,exam,ci)+'\\'+mt:'—'}</span></td>`;
@@ -2993,7 +3039,7 @@ function buildKashf(ci,exam){
   const cols=col(pc(wc[0]))+col(pc(wc[1]))+col((nameW/W*100).toFixed(3))+col(pc(wc[2]))
     +wc.slice(3).map(w=>col(pc(w))).join('');
   const head=`<tr>${rt('الرتبة')}${rt('رقم النداء')}<th>الاسم الكامل</th>${rt('الرقم المدرسي')}
-    ${subs.map(sb=>rt(esc(sb.name)+' / '+sb.coeff[ci])).join('')}
+    ${subs.map(sb=>rt(esc(sb.name)+' / '+sb.coeff[lvOf(ci)])).join('')}
     ${isAn?'':rt('المجموع / '+mt)+rt('المعدل / 20')}
     ${isAn?rt('معدل الامتحان الأول')+rt('معدل الامتحان الثاني')+rt('معدل الامتحان الثالث')+rt('المعدل العام'):''}
     ${rt('النتيجة')}</tr>`;
@@ -3136,10 +3182,10 @@ let viewingYear=null,liveSnap=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
 function nextYearLabel(y){const m=String(y||'').match(/(\d{4})(\D+)(\d{4})/);return m?(+m[1]+1)+m[2]+(+m[3]+1):'';}
 function studentOutcome(s){
-  const last=S.classes.length-1,ci=s.classIdx;
+  const ci=s.classIdx;
   if(!(calcTotal(s.id,3,ci)>0))return 'none';
   if(parseFloat(calcYearAvg(s.id,ci))<10)return 'stay';
-  return ci>=last?'grad':'up';
+  return lvOf(ci)>=5?'grad':'up';
 }
 function yearCounts(){
   const c={up:0,stay:0,grad:0,none:0};
@@ -3185,7 +3231,7 @@ async function confirmCloseYear(){
   const pr=$('yr-promote').checked,next=[];
   S.students.forEach(s=>{
     const o=studentOutcome(s);
-    if(pr&&o==='up')next.push(Object.assign({},s,{classIdx:s.classIdx+1}));
+    if(pr&&o==='up')next.push(Object.assign({},s,{classIdx:lvOf(s.classIdx)+1}));
     else if(pr&&o==='grad'){}
     else next.push(Object.assign({},s));
   });
@@ -3436,7 +3482,7 @@ async function fetchAttMonth(){
   const FB=await window.fbReady;
   if(!FB||!FB.auth.currentUser||!navigator.onLine)return;
   const m=todayISO().slice(0,7);
-  const snaps=await withTO(Promise.all([0,1,2,3,4,5].map(ci=>FB.Fs.getDoc(FB.Fs.doc(FB.db,'att',ci+'_'+m)))),10000,'timeout');
+  const snaps=await withTO(Promise.all(S.classes.map((_,ci)=>FB.Fs.getDoc(FB.Fs.doc(FB.db,'att',ci+'_'+m)))),10000,'timeout');
   if(!S.att)S.att={};
   snaps.forEach((sn,ci)=>{if(!sn.exists())return;const x=sn.data(),t=S.att[ci]||(S.att[ci]={});Object.keys(x).forEach(dt=>{t[dt]=x[dt];});});
 }
@@ -4159,7 +4205,7 @@ function statData(ex,month){
     const sub={};
     getSubs(ci).forEach(sb=>{
       const vs=sat.map(s=>parseFloat((((S.grades||{})[s.id]||{})[ex]||{})[sb.name])).filter(v=>!isNaN(v));
-      const m=avgOf(vs);sub[sb.name]=m===null?null:m/sb.coeff[ci]*20;
+      const m=avgOf(vs);sub[sb.name]=m===null?null:m/sb.coeff[lvOf(ci)]*20;
     });
     return {ci:ci,name:c,m:gc.m,f:gc.f,t:gc.t,sat:sat.length,absEx:stus.filter(s=>isExAbs(s.id,ex)).length,p:cnt.p,w:cnt.w,fl:cnt.f,none:cnt.none,avg:avg,sub:sub,att:monthAtt(ci,stus,month)};
   }).filter(Boolean);
@@ -4250,6 +4296,7 @@ const TT_TPL={
 };
 function ttParse(s){return String(s).split('|').map(b=>b.split(' ').filter(Boolean).map(t=>{const m=/^([a-z]+)(\d+)$/.exec(t);return {n:TT_C[m[1]],m:+m[2]};}));}
 function ttLevelOf(ci){
+  if(Number(ci)>=6)return ['L1','L2','L34','L34','L56','L56'][lvOf(ci)];
   const n=String(S.classes[ci]||'');
   if(/الأولى|الاولى|أولى/.test(n))return 'L1';
   if(/الثانية/.test(n))return 'L2';
@@ -5072,6 +5119,7 @@ document.addEventListener('keydown',function(e){
 const PREP_BOOKS=[{lv:4,sj:'التربية الإسلامية',f:'plans/4-islamic.json'},{lv:4,sj:'اللغة العربية',f:'plans/4-arabic.json'},{lv:4,sj:'الرياضيات',f:'plans/4-math.json'},{lv:4,sj:'التربية المدنية',f:'plans/4-civics.json'},{lv:4,sj:'التاريخ والجغرافيا',t:'الجغرافيا',f:'plans/4-geography.json'},{lv:4,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/4-science.json'},{lv:4,sj:'اللغة الفرنسية',t:'Français',f:'plans/4-french.json'},{lv:5,sj:'التربية المدنية',f:'plans/5-civics.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'الجغرافيا',dm:'الجغرافيا',f:'plans/5-geography.json'},{lv:5,sj:'التاريخ والجغرافيا',t:'التاريخ',dm:'التاريخ',ic:'🏛️',f:'plans/5-history.json'},{lv:5,sj:'العلوم',t:'العلوم الطبيعية',f:'plans/5-science.json'},{lv:5,sj:'الرياضيات',f:'plans/5-math.json'},{lv:5,sj:'اللغة العربية',f:'plans/5-arabic.json'},{lv:5,sj:'اللغة الفرنسية',t:'Français',f:'plans/5-french.json'},{lv:5,sj:'التربية الإسلامية',f:'plans/5-islamic.json'}];
 const prepBk={};
 function prepLevel(ci){
+  if(Number(ci)>=6)return lvOf(ci)+1;
   const m=(S.classes[ci]||'').match(/(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)/);
   return m?['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'].indexOf(m[1])+1:0;
 }
@@ -6140,7 +6188,7 @@ function lsKind(){
 }
 function gradeSheetHtml(ci){
   const subs=getSubs(ci),st=getStuByClass(ci),n=rowsPad(st.length);
-  let h='<table class="gs"><thead><tr><th style="width:4%">الرقم</th><th class="r">الاسم الكامل</th>'+subs.map(s=>'<th>'+esc(s.name)+'<br><small>('+s.coeff[ci]+')</small></th>').join('')+'<th style="width:7%">المجموع</th><th style="width:12%">ملاحظات</th></tr></thead><tbody>';
+  let h='<table class="gs"><thead><tr><th style="width:4%">الرقم</th><th class="r">الاسم الكامل</th>'+subs.map(s=>'<th>'+esc(s.name)+'<br><small>('+s.coeff[lvOf(ci)]+')</small></th>').join('')+'<th style="width:7%">المجموع</th><th style="width:12%">ملاحظات</th></tr></thead><tbody>';
   for(let i=0;i<n;i++){const s=st[i];h+='<tr style="height:34px"><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+subs.map(()=>'<td></td>').join('')+'<td></td><td></td></tr>';}
   return h+'</tbody></table>';
 }
