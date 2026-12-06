@@ -385,6 +385,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .td-card{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid #bfdbfe;border-radius:12px;background:linear-gradient(#f8fbff,#eff6ff);padding:10px 12px;font-family:inherit;cursor:pointer;color:#1e3a8a;text-align:start;margin-bottom:6px}
 .td-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1.5px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;font-weight:700}.td-sh.off{border-color:#fecaca;background:#fef2f2;color:#991b1b}.td-sh small{display:block;font-weight:500;font-size:11px;color:#4b5563;margin-top:2px}.td-card.lock{opacity:.6;cursor:default;border-color:#e5e7eb;background:#f9fafb;color:#6b7280}
 .ps{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:600;color:#166534;background:#f0fdf4;border-radius:8px;padding:5px 10px;margin:0 0 8px}.ps.err{background:#fef2f2;color:#991b1b}
+.cf-t{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}.cf-t th,.cf-t td{border:1px solid #e5e7eb;padding:4px 2px;text-align:center}.cf-t th.r,.cf-t td.r{width:30%;text-align:right;font-size:11.5px;padding:4px 6px;line-height:1.35}.cf-i{width:100%;min-width:0;box-sizing:border-box;padding:6px 0;text-align:center;border:1.5px solid #d1d5db;border-radius:6px;font-size:13px;font-family:inherit;-moz-appearance:textfield;appearance:textfield}.cf-i::-webkit-inner-spin-button,.cf-i::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.cf-tot td{background:#f0fdf4;font-weight:800}.cf-ok{color:#166534}.cf-bad{color:#b45309}
 .td-card:active{transform:scale(.98)}.td-card .i{font-size:26px}.td-card b{display:block;font-size:13px;line-height:1.5}.td-card small{font-size:11px;color:var(--gray);line-height:1.5}
 .td-body{max-width:980px!important}
 .td-ch{position:sticky;top:-10px;z-index:3;background:#f7f3e8;padding:10px 0 6px;margin-top:-10px}
@@ -522,6 +523,13 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="card-title">🏛️ أسماء الأقسام الستة</div>
     <div id="classes-setup"></div>
     <button class="btn btn-green btn-full" onclick="saveClasses()">💾 حفظ الأقسام</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📐 علامات المواد</div>
+    <div style="font-size:11.5px;color:var(--gray);margin-bottom:8px;line-height:1.7">العلامة القصوى لكل مادة في كل سنة (الأعمدة 1 إلى 6 هي الأقسام بترتيبها: السنة الأولى … السادسة). اكتب 0 أو اتركها فارغة إن كانت المادة لا تُدرَّس في تلك السنة. تسري على السنة الحالية، وتحتفظ كل سنة مؤرشفة بعلاماتها.</div>
+    <div id="coeffs-setup"></div>
+    <div id="coeffs-note" style="font-size:11.5px;margin:6px 0"></div>
+    <div class="fr"><button class="btn btn-green" onclick="saveCoeffs()">💾 حفظ العلامات</button><button class="btn" style="background:#f3f4f6" onclick="resetCoeffs()">↩️ العلامات الافتراضية</button></div>
   </div>
 
 </div>
@@ -1183,6 +1191,19 @@ const SUBS = [
   {name:'العلوم الطبيعية',    coeff:[0, 10,10,10,10,10]},
   {name:'التاريخ والجغرافيا', coeff:[0, 0, 10,10,10,10]},
 ];
+// علامات المواد قابلة للتعديل من «الإعداد»: ما تغيّر عن الافتراضي يُحفظ في S.coeffs (اسم المادة ← ست علامات حسب السنوات)
+const SUBS_DEF=SUBS.map(s=>({name:s.name,coeff:s.coeff.slice()}));
+function cfClean(a,def){
+  if(!Array.isArray(a))return def.slice();
+  return def.map((d,i)=>{const v=Number(a[i]);return (a[i]!==null&&a[i]!==''&&isFinite(v)&&v>=0&&v<=200)?Math.round(v*2)/2:d;});
+}
+function applyCoeffs(){
+  const m=(typeof S!=='undefined'&&S&&S.coeffs&&typeof S.coeffs==='object')?S.coeffs:{};
+  SUBS.forEach((x,i)=>{x.coeff=cfClean(m[x.name],SUBS_DEF[i].coeff);});
+}
+function coeffsOf(){const o={};SUBS.forEach(x=>{o[x.name]=x.coeff.slice();});return o;}
+// تشغيل دالة بعلامات سنة معيّنة (map فارغ = الافتراضية) ثم إرجاع العلامات الحالية
+function withCoeffs(map,fn){const keep=S.coeffs;S.coeffs=map||null;applyCoeffs();try{return fn();}finally{S.coeffs=keep;applyCoeffs();}}
 // مجالات المواد المركّبة: تظهر في صفحة الدرجات فقط (بالضغط على اسم المادة)، ومجموعها هو درجة المادة المخزَّنة كما كانت
 const SUB_DOMS={
   'اللغة العربية':['القراءة والفهم','التعبير','النحو','الصرف','الإملاء وتحسين الخط'],
@@ -1206,7 +1227,7 @@ let curSC=0,curGC=0,curEx=1,curRkC=0,curRkEx=1,curPrC=0,curPrEx=1;
 let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
-const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce'];
+const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs'];
 function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 let syncing=false;   // أثناء التحديث الأول من الخادم تُعرض النسخة المخزَّنة للقراءة فقط
@@ -1465,7 +1486,7 @@ function stable(x){
   if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';
   return JSON.stringify(x===undefined?null:x);
 }
-const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','examDates','timetable','sweep','library','announce'];
+const CFG_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','schedule','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs'];
 function cfgOf(st){const o={};CFG_KEYS.forEach(k=>{if(st[k]!==undefined)o[k]=st[k];});return clean(o);}
 function staffOf(st){return clean({list:(st.staff||[])});}
 function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=true;});return {role:isDirRec(st)?'admin':'teacher',staffId:st.id,name:st.name||'',classes:cl};}
@@ -1593,7 +1614,7 @@ async function pushDirty(FB,d){
         const a=S.archive[lb],enc=encodeURIComponent(lb);
         const docs={};
         ARCH_PARTS.forEach(p=>{docs[enc+'__'+p]={v:clean(a[p]!==undefined?a[p]:(p==='students'?[]:{}))};});
-        docs[enc+'__meta']={closedAt:a.closedAt||''};
+        docs[enc+'__meta']=Object.assign({closedAt:a.closedAt||''},a.coeffs?{coeffs:clean(a.coeffs)}:{});
         Object.keys(docs).forEach(id=>{const j=stable(docs[id]);if(srv.arch[id]!==j)ops.push({k:'s',ref:R('arch',id),data:docs[id]});after.arch[id]=j;});
       });
       Object.keys(srv.arch).forEach(id=>{if(!after.arch[id])ops.push({k:'d',ref:R('arch',id)});});
@@ -1730,6 +1751,8 @@ function normalizeState(){
   if(!S.schedule.defFrom)S.schedule.defFrom='08:00';
   if(!S.schedule.defTo)S.schedule.defTo='13:00';
   if(S.auth===undefined)S.auth=null;
+  if(S.coeffs&&typeof S.coeffs!=='object')delete S.coeffs;
+  applyCoeffs();
 }
 function refreshAll(){
   if(role==='none')return;
@@ -1775,6 +1798,56 @@ function renderSetup(){
       <div class="fg"><label>القسم ${i+1}</label><input id="cls-${i}" value="${esc(S.classes[i]||'')}"></div>
     </div>`;
   document.getElementById('classes-setup').innerHTML=h;
+  renderCoeffs();
+}
+// ---- علامات المواد ----
+function renderCoeffs(){
+  const box=document.getElementById('coeffs-setup');if(!box)return;
+  const ro=!!viewingYear;
+  let h='<div class="tbl-wrap"><table class="cf-t"><thead><tr><th class="r">المادة</th>'+[0,1,2,3,4,5].map(i=>'<th title="'+esc(S.classes[i]||'')+'">'+(i+1)+'</th>').join('')+'</tr></thead><tbody>';
+  SUBS.forEach((x,si)=>{
+    h+='<tr><td class="r"><b>'+esc(x.name)+'</b></td>'+x.coeff.map((v,ci)=>'<td><input class="cf-i" type="number" inputmode="decimal" min="0" max="200" step="0.5" id="cf-'+si+'-'+ci+'" value="'+(v||'')+'" oninput="cfSum()"'+(ro?' disabled':'')+'></td>').join('')+'</tr>';
+  });
+  h+='<tr class="cf-tot"><td class="r"><b>المجموع</b></td>'+[0,1,2,3,4,5].map(ci=>'<td id="cf-t-'+ci+'"></td>').join('')+'</tr></tbody></table></div>';
+  box.innerHTML=h;cfSum();
+}
+function cfVal(si,ci){const el=document.getElementById('cf-'+si+'-'+ci),r=el?el.value.trim():'';return r===''?0:Number(r);}
+function cfSum(){
+  let odd=[];
+  for(let ci=0;ci<6;ci++){
+    let t=0;SUBS.forEach((x,si)=>{const v=cfVal(si,ci);if(isFinite(v)&&v>0)t+=v;});
+    const c=document.getElementById('cf-t-'+ci);
+    if(c){c.textContent=t;c.className=t===200?'cf-ok':'cf-bad';}
+    if(t!==200)odd.push(ci+1);
+  }
+  const n=document.getElementById('coeffs-note');
+  if(n)n.innerHTML=odd.length?'<span style="color:#854d0e">⚠️ مجموع العلامات في السنة '+odd.join('، ')+' ليس 200. لا بأس: يبقى المعدل من 20 بالتناسب (المجموع ÷ مجموع العلامات × 20).</span>':'';
+}
+function saveCoeffs(){
+  if(!isAdmin||viewingYear)return;
+  const nm={};let bad='';
+  SUBS.forEach((x,si)=>{nm[x.name]=[0,1,2,3,4,5].map(ci=>{const v=cfVal(si,ci);if(!isFinite(v)||v<0||v>200){bad=bad||x.name;return x.coeff[ci];}return Math.round(v*2)/2;});});
+  if(bad){showToast('⚠️ علامة غير صالحة في «'+bad+'» (من 0 إلى 200)');return;}
+  for(let ci=0;ci<6;ci++)if(SUBS.every(x=>!(nm[x.name][ci]>0))){showToast('⚠️ أبقِ مادة واحدة على الأقل في السنة '+(ci+1));return;}
+  const ch=[];
+  SUBS.forEach(x=>{for(let ci=0;ci<6;ci++)if(x.coeff[ci]!==nm[x.name][ci])ch.push({s:x.name,ci:ci,n:nm[x.name][ci]});});
+  if(!ch.length){showToast('لا تغيير في العلامات');return;}
+  let over=0,gone=0;
+  (S.students||[]).forEach(st=>{const g=(S.grades||{})[st.id]||{};[1,2,3].forEach(e=>{const gx=g[e]||{};ch.forEach(c=>{if(c.ci!==st.classIdx)return;const v=parseFloat(gx[c.s]);if(isNaN(v)||v<=0)return;if(c.n===0)gone++;else if(v>c.n)over++;});});});
+  let msg='سيتغيّر '+ch.length+' من علامات المواد. يؤثر ذلك على المجاميع والمعدلات والكشوف في السنة الحالية (السنوات المؤرشفة تحتفظ بعلاماتها).';
+  if(over)msg+='\n\n⚠️ '+over+' درجة مسجّلة أكبر من العلامة الجديدة، وتبقى كما هي فراجعها.';
+  if(gone)msg+='\n\n⚠️ '+gone+' درجة مسجّلة في مادة ألغيتَ علامتها، ولن تُحتسب.';
+  if(!confirm(msg+'\n\nمتابعة؟'))return;
+  const o={};
+  SUBS_DEF.forEach(d=>{const a=nm[d.name];if(a.some((v,i)=>v!==d.coeff[i]))o[d.name]=a;});
+  S.coeffs=o;applyCoeffs();
+  sv();refreshAll();showToast('✅ حُفظت علامات المواد');
+}
+function resetCoeffs(){
+  if(!isAdmin||viewingYear)return;
+  if(!confirm('العودة إلى العلامات الافتراضية لكل المواد؟'))return;
+  S.coeffs={};applyCoeffs();
+  sv();refreshAll();showToast('✅ عادت العلامات الافتراضية');
 }
 function saveSchool(){
   if(!isAdmin)return;
@@ -2429,7 +2502,7 @@ function calcTotal(id,ex,ci){
   const subs=getSubs(ci);const g=((S.grades||{})[id]||{})[ex]||{};
   return subs.reduce((a,s)=>a+(parseFloat(g[s.name])||0),0);
 }
-function calcAvg(id,ex,ci){return(calcTotal(id,ex,ci)/10).toFixed(2);}
+function calcAvg(id,ex,ci){return(calcTotal(id,ex,ci)/avgDiv(ci)).toFixed(2);}
 function calcYearAvg(id,ci){
   const a=[1,2,3].map(e=>parseFloat(calcAvg(id,e,ci)));
   return((a[0]+a[1]+a[2])/3).toFixed(2);
@@ -3108,7 +3181,7 @@ async function confirmCloseYear(){
   if(ny===label){showToast('⚠️ اسم السنة الجديدة مطابق للحالية');return;}
   if(S.archive[label]){showToast('⚠️ توجد سنة مؤرشفة بهذا الاسم: '+label);return;}
   if(!confirm('سيتم إنهاء السنة «'+label+'» وفتح «'+ny+'». هل أنت متأكد؟'))return;
-  S.archive[label]={students:clone(S.students),grades:clone(S.grades||{}),att:clone(S.att||{}),satt:clone(S.satt||{}),closedAt:new Date().toISOString().slice(0,10)};
+  S.archive[label]={students:clone(S.students),grades:clone(S.grades||{}),att:clone(S.att||{}),satt:clone(S.satt||{}),coeffs:coeffsOf(),closedAt:new Date().toISOString().slice(0,10)};
   const pr=$('yr-promote').checked,next=[];
   S.students.forEach(s=>{
     const o=studentOutcome(s);
@@ -3125,16 +3198,17 @@ async function confirmCloseYear(){
 }
 function viewArchive(label){
   const a=S.archive&&S.archive[label];if(!a)return;
-  if(!viewingYear)liveSnap={students:S.students,grades:S.grades,att:S.att,satt:S.satt,year:S.year};
+  if(!viewingYear)liveSnap={students:S.students,grades:S.grades,att:S.att,satt:S.satt,year:S.year,coeffs:S.coeffs};
   viewingYear=label;
   S.students=a.students||[];S.grades=a.grades||{};S.att=a.att||{};S.satt=a.satt||{};S.year=label;
+  S.coeffs=a.coeffs||null;applyCoeffs();   // علامات تلك السنة (القديمة بلا نسخة = الافتراضية)
   $('arch-label').textContent=label;$('arch-banner').style.display='block';
   refreshAll();
   showPage('students',$('tab-students'));
 }
 function exitArchive(){
   if(!viewingYear)return;
-  Object.assign(S,liveSnap);viewingYear=null;liveSnap=null;
+  Object.assign(S,liveSnap);viewingYear=null;liveSnap=null;applyCoeffs();
   $('arch-banner').style.display='none';
   refreshAll();renderYears();
   showPage('years',$('tab-years'));
@@ -6150,7 +6224,7 @@ function libDel(id){
 
 // ============ الدفعة الثالثة: Excel، المعرّضون للخطر، ملف التلميذ، رسوم بيانية، إعلانات، نسخ تلقائي ============
 const PASS_MARK=10,MAXV=20;
-function avgDiv(ci){return 10;}   // المقسوم عليه لتحويل مجموع الامتحان إلى معدل
+function avgDiv(ci){const mt=maxTotal(ci);return mt>0?mt/20:10;}   // المقسوم عليه لتحويل مجموع الامتحان إلى معدل من 20 (200 ÷ 20 = 10 افتراضيًا)
 const EXN=['','الأول','الثاني','الثالث'];
 function exName(e){return 'الامتحان '+EXN[e];}
 function dayWord(n){return n===1?'يومًا واحدًا':n===2?'يومين':(n>=3&&n<=10)?n+' أيام':n+' يومًا';}
@@ -6492,9 +6566,9 @@ function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).s
 function gAbs(G,id,ex){return !!((((G||{})[id]||{})[ex]||{})._absent);}
 function pfSources(){
   const src=[];
-  Object.keys(S.archive||{}).sort().forEach(k=>{const a=S.archive[k];if(a)src.push({label:k,students:a.students||[],grades:a.grades||{},att:a.att||{}});});
+  Object.keys(S.archive||{}).sort().forEach(k=>{const a=S.archive[k];if(a)src.push({label:k,students:a.students||[],grades:a.grades||{},att:a.att||{},cf:a.coeffs||null});});
   const L=(viewingYear&&liveSnap)?liveSnap:S;
-  src.push({label:L.year||'السنة الحالية',students:L.students||[],grades:L.grades||{},att:L.att||{},cur:true});
+  src.push({label:L.year||'السنة الحالية',students:L.students||[],grades:L.grades||{},att:L.att||{},cf:L.coeffs||null,cur:true});
   return src;
 }
 function pfYear(src,id){
@@ -6509,7 +6583,7 @@ function pfYear(src,id){
   let ab=0;const d=((src.att||{})[ci])||{};Object.keys(d).forEach(dt=>{if(d[dt]&&(d[dt]._||d[dt]._m)&&nv(d[dt][id])==='a')ab++;});
   return {label:src.label,cur:!!src.cur,s:s,ci:ci,cls:(S.classes||[])[ci]||'—',ex:ex,yearAvg:yearAvg,abs:ab};
 }
-function pfData(id){return pfSources().map(src=>pfYear(src,id)).filter(Boolean);}
+function pfData(id){return pfSources().map(src=>withCoeffs(src.cf,()=>pfYear(src,id))).filter(Boolean);}
 function pfChart(ys){
   const groups=ys.map(y=>({label:y.label,pts:y.ex.map(x=>({l:'',a:x.avg,b:x.cls,x:x,y:y}))}));
   const many=ys.length*3>6;
