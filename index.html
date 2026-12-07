@@ -3035,6 +3035,11 @@ const BUL_CSS=`
 .bul-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .bul-side{flex:1;font-size:16px;font-weight:800;line-height:1.4}
 .bul-side.l{font-weight:800;text-align:left}
+/* أسطر كل جانب بعرض أطولها: عمود شبكة يقيس أطول سطر فتمتدّ بقية الأسطر إلى عرضه بتباعد الكلمات (الوزارة .nj يبقى ذيلها طبيعيًا إن التفّ) */
+.bul-side{display:grid;justify-content:start;align-content:start}
+.bul-side.l{justify-content:end}
+.bul-side>div{text-align:justify;text-align-last:justify}
+.bul-side>div.nj{text-align-last:start}
 .bul-logo{width:68px;height:68px;border-radius:50%;object-fit:cover;flex:none}
 .bul-exam{text-align:center;font-size:17px;font-weight:800;margin:10px 0 6px}
 .bul-banner{width:62%;margin:0 auto 12px;text-align:center;font-size:21px;font-weight:800;color:#1a3a2a;background:linear-gradient(#e3f4de,#c9e8c1);border:2px solid #9ccc9c;border-radius:12px;padding:8px 0;box-shadow:0 2px 0 #8bb88b}
@@ -3321,7 +3326,7 @@ function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
       <div class="bul-side">
         <div>الجمهورية الإسلامية الموريتانية</div>
-        <div>وزارة التربية وإصلاح النظام التعليمي</div>
+        <div class="nj">وزارة التربية وإصلاح النظام التعليمي</div>
         ${S.regLine?`<div>${esc(S.regLine)}</div>`:''}
         ${S.distLine?`<div>${esc(S.distLine)}</div>`:''}
       </div>
@@ -6013,7 +6018,7 @@ async function prepSeen(){
   showToast(on?'✅ سُجّل اطلاع المدير':'أُلغي تأشير الاطلاع');renderPrep();
 }
 function prepHdrFr(ci,teacher){
-  return '<div class="bul-top"><div class="bul-side"><div>République Islamique de Mauritanie</div><div>Honneur – Fraternité – Justice</div><div>Ministère de l’Éducation Nationale et de la Réforme du Système Éducatif</div>'
+  return '<div class="bul-top"><div class="bul-side"><div>République Islamique de Mauritanie</div><div>Honneur – Fraternité – Justice</div><div class="nj">Ministère de l’Éducation Nationale et de la Réforme du Système Éducatif</div>'
     +(S.regLineFr?'<div>'+esc(S.regLineFr)+'</div>':'')+(S.distLineFr?'<div>'+esc(S.distLineFr)+'</div>':'')+'</div>'
     +'<img class="bul-logo" src="'+LOGO_B64+'"><div class="bul-side l"><div>Année scolaire : '+esc(S.year||'———')+'</div><div>École : '+esc(S.schoolFr||S.school||'———')+'</div><div>Classe : '+esc(prepClassFr(ci))+'</div></div></div>'
     +'<div class="bul-exam">Enseignant(e) : '+esc(teacher)+'</div><div class="bul-banner">Cahier de préparation journalier</div>';
