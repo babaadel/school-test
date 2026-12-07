@@ -1133,6 +1133,10 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">انسخ من Excel <b>عمودًا (أو عدة أعمدة)</b> من الدرجات والصقه هنا. تُوزَّع القيم على التلاميذ <b>من الأول إلى الأخير بترتيب القائمة</b>، وتبقى الخانة الفارغة كما هي. إن كان عندك عدة أعمدة فاختر المادة التي يبدأ بها أول عمود.</div>
     <div class="fr"><div class="fg"><label>المادة (أول عمود)</label><select id="gb-start" onchange="gbPreview()"></select></div></div>
     <label class="chk" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:12.5px"><input type="checkbox" id="gb-key" onchange="gbPreview()" style="margin-top:3px"> <span>أول عمود فيما ألصقه هو <b>رقم النداء أو اسم التلميذ</b> (تُطابَق به الدرجة بدل الترتيب)</span></label>
+    <button class="btn" type="button" id="gb-cam" style="width:100%;margin:2px 0 4px;background:#eff6ff;color:#1e40af;border:2px solid #bfdbfe" onclick="gbAiStart()">📷 قراءة من صورة ورقة مكتوبة بخط اليد</button>
+    <input type="file" id="gb-img" accept="image/*" style="display:none" onchange="gbAiPick(this)">
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin-bottom:6px">تُرسَل الصورة مؤقتًا إلى خدمة الذكاء الاصطناعي لقراءتها ولا يحفظها التطبيق. صوّر الورقة مستقيمة وواضحة، ويُفضَّل أن تكون الأسماء غير ظاهرة (رقم النداء يكفي). تُوضَع القراءة في الخانة أدناه فراجعها مع الورقة قبل التدوين.</div>
+    <div id="gb-ai" style="display:none;font-size:12px;line-height:1.8;margin:4px 0 8px"></div>
     <textarea id="gb-text" rows="7" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box;direction:ltr;text-align:left" placeholder="15&#10;12,5&#10;18&#10;..." oninput="gbPreview()"></textarea>
     <div id="gb-info" style="font-size:12px;line-height:1.8;min-height:20px;margin:6px 0"></div>
     <div class="modal-footer">
@@ -2816,7 +2820,7 @@ function openGbulk(){
   const dgs=subD.map(sb=>`<optgroup label="مجالات ${esc(sb)}">${gbT.map((o,i)=>(o.k==='D'&&o.sub===sb)?`<option value="${i}">${esc(o.label)}</option>`:'').join('')}</optgroup>`).join('');
   $('gb-start').innerHTML=`<optgroup label="المواد (مجموع المادة)">${so}</optgroup>${dgs}`;
   $('gb-start').value='0';
-  $('gb-text').value='';$('gb-key').checked=false;
+  $('gb-text').value='';$('gb-key').checked=false;gbAiReset();
   $('gb-title').textContent='📋 لصق درجات — «'+S.classes[curGC]+'» — '+['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][curEx];
   gbPreview();openModal('modal-gbulk');
   setTimeout(()=>$('gb-text').focus(),150);
@@ -2862,6 +2866,126 @@ function gbApply(){
   sv();renderGrades();updateStats();
   closeModal('modal-gbulk');
   showToast('✅ دُوِّنت '+done+' درجة'+(capped?' ('+capped+' ضُبطت على المتاح من مجموع المادة)':''));
+}
+
+// ===== قراءة الدرجات من صورة (ذكاء اصطناعي عبر دالة Cloudflare: /api/read-grades) =====
+const GB_CAM='📷 قراءة من صورة ورقة مكتوبة بخط اليد';
+let gbAiBusy=false,gbAiSeq=0;
+function gbAiReset(){
+  gbAiSeq++;gbAiBusy=false;
+  const b=$('gb-ai');if(b){b.style.display='none';b.innerHTML='';}
+  const c=$('gb-cam');if(c){c.disabled=false;c.textContent=GB_CAM;}
+  const f=$('gb-img');if(f)f.value='';
+}
+function gbAiStart(){
+  if(gbAiBusy)return;
+  if(!navigator.onLine){showToast('📴 هذه الميزة تحتاج اتصالًا بالإنترنت');return;}
+  $('gb-img').click();
+}
+function gbAiShrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      URL.revokeObjectURL(url);
+      try{
+        let side=1800;
+        for(let t=0;t<4;t++){
+          const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight,1));
+          const w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+          const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+          const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
+          const u=cv.toDataURL('image/jpeg',t?0.75:0.85);
+          if(u.length<5000000)return res(u);
+          side=Math.round(side*0.75);
+        }
+        rej(new Error('size'));
+      }catch(e){rej(e);}
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'));};
+    im.src=url;
+  });
+}
+function gbAiMsg(h){const b=$('gb-ai');b.style.display='block';b.innerHTML=h;}
+function gbAiErr(m){gbAiMsg('<div style="color:#b91c1c;font-weight:700">'+esc(m)+'</div>');}
+function gbAiZoom(im){const z=im.dataset.z==='1';im.dataset.z=z?'0':'1';im.style.maxHeight=z?'90px':'none';im.style.width=z?'auto':'100%';im.style.cursor=z?'zoom-in':'zoom-out';}
+async function gbAiPick(inp){
+  const f=inp.files&&inp.files[0];inp.value='';
+  if(!f||gbAiBusy)return;
+  if(!/^image\//.test(f.type||'')){showToast('⚠️ اختر صورة');return;}
+  if(!navigator.onLine){showToast('📴 هذه الميزة تحتاج اتصالًا بالإنترنت');return;}
+  const seq=++gbAiSeq,cam=$('gb-cam');
+  gbAiBusy=true;cam.disabled=true;cam.textContent='⏳ جاري قراءة الصورة… (قد تستغرق نصف دقيقة)';
+  $('gb-ai').style.display='none';
+  try{
+    const dataUrl=await gbAiShrink(f);
+    if(seq!==gbAiSeq)return;
+    const FB=await window.fbReady,u=FB&&FB.auth&&FB.auth.currentUser;
+    if(!u)throw new Error('auth');
+    const token=await u.getIdToken();
+    if(seq!==gbAiSeq)return;
+    const st=gbT[parseInt($('gb-start').value)||0]||gbT[0],fl=st?gbFields(st):[];
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
+    let r,j=null;
+    try{
+      r=await fetch('/api/read-grades',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',authorization:'Bearer '+token},
+        body:JSON.stringify({image:dataUrl.split(',')[1],mime:'image/jpeg',expected:getStuByClass(curGC).length,max:fl[0]?fl[0].max:0})});
+      try{j=await r.json();}catch(e){j=null;}
+    }finally{clearTimeout(tm);}
+    if(seq!==gbAiSeq)return;
+    if(!r.ok||!j||!j.ok){
+      const c=j&&j.error;
+      gbAiErr(!j?'الخدمة غير متاحة في هذه النسخة.'
+        :c==='not_configured'?'الخدمة غير مفعَّلة بعد: لم يُضبط مفتاح الذكاء الاصطناعي في إعدادات الموقع.'
+        :c==='auth'?'انتهت جلسة الدخول: سجّل الخروج ثم ادخل من جديد.'
+        :c==='size'?'الصورة كبيرة جدًا. صوّرها من مسافة أبعد قليلًا أو اقتصّها.'
+        :c==='limit'?'بلغتَ الحدّ اليومي لقراءة الصور. أكمل بالنسخ أو أعد المحاولة غدًا.'
+        :'تعذّرت قراءة الصورة. أعد المحاولة بصورة أوضح وأكثر إضاءة.');
+      return;
+    }
+    gbAiFill(j,dataUrl);
+  }catch(e){
+    if(seq!==gbAiSeq)return;
+    gbAiErr(e&&e.name==='AbortError'?'انتهت المهلة قبل أن تُقرأ الصورة. أعد المحاولة.':e&&e.message==='auth'?'سجّل الدخول أولًا لتستعمل هذه الميزة.':e&&e.message==='size'?'الصورة كبيرة جدًا.':'تعذّرت قراءة الصورة. تحقق من الاتصال وأعد المحاولة.');
+  }finally{
+    if(seq===gbAiSeq){gbAiBusy=false;cam.disabled=false;cam.textContent=GB_CAM;}
+  }
+}
+function gbAiFill(j,dataUrl){
+  const rows=(Array.isArray(j.rows)?j.rows:[]).filter(r=>r&&typeof r==='object');
+  const keyed=j.idType==='number'||j.idType==='name';
+  const heads=Array.isArray(j.headers)?j.headers.map(h=>String(h==null?'':h).replace(/[\t\r\n]+/g,' ').trim()):[];
+  const nc=Math.max(1,heads.length,...rows.map(r=>Array.isArray(r.v)?r.v.length:0));
+  const hdr=[];for(let i=0;i<nc;i++){const t=/[\d٠-٩۰-۹]/.test(heads[i]||'')?'':(heads[i]||'');hdr.push('عمود '+(i+1)+(t?' — '+t:''));}
+  const lines=[(keyed?'الرقم\t':'')+hdr.join('\t')];   // سطر عناوين يتجاوزه التحليل، ويحمي ترتيب الأسطر الفارغة في البداية
+  const doubt=[];
+  rows.forEach((r,ri)=>{
+    const id=String(r.id==null?'':r.id).replace(/[\t\r\n]+/g,' ').trim();
+    const v=Array.isArray(r.v)?r.v:[],u=Array.isArray(r.u)?r.u:[],cells=[];
+    for(let i=0;i<nc;i++){
+      const raw=v[i],n=raw==null||String(raw).trim()===''?null:gbNum(raw);
+      const shaky=!!u[i]||(raw!=null&&String(raw).trim()!==''&&n===null);
+      if(shaky){cells.push('');doubt.push({id,ri:ri+1,col:hdr[i].replace(/^عمود /,'#'),g:raw==null||n===null?'':String(n)});}
+      else cells.push(n===null?'':String(n));
+    }
+    lines.push((keyed?id+'\t':'')+cells.join('\t'));
+  });
+  $('gb-key').checked=keyed;
+  $('gb-text').value=lines.join('\n');
+  gbPreview();
+  const exp=getStuByClass(curGC).length,notes=String(j.notes||'').trim();
+  let h='<div style="display:flex;gap:8px;align-items:flex-start">'+
+    (dataUrl?'<img src="'+dataUrl+'" alt="الصورة" data-z="0" onclick="gbAiZoom(this)" style="max-height:90px;width:auto;border-radius:8px;border:1px solid #d1d5db;cursor:zoom-in;flex:none">':'')+
+    '<div style="flex:1"><b style="color:#1e40af">قُرئ '+rows.length+' سطرًا</b>'+(exp&&rows.length!==exp?' <span style="color:#b45309">(عدد تلاميذ القسم '+exp+')</span>':'')+
+    '<div>العناوين كما قُرئت من الورقة: <b>'+(heads.filter(Boolean).map(esc).join(' | ')||'—')+'</b></div>'+
+    '<div style="color:#555">تأكد أنها تُوافق «المادة (أول عمود)» أعلاه وأن الترتيب صحيح.</div></div></div>';
+  if(notes)h+='<div style="color:#b45309">ملاحظة: '+esc(notes)+'</div>';
+  if(doubt.length){
+    h+='<div style="margin-top:4px;padding:6px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px"><b style="color:#92400e">⚠️ '+doubt.length+' خانة غير مؤكدة تُركت فارغة — دوِّنها يدويًا بعد مراجعة الورقة:</b>'+
+      doubt.slice(0,40).map(d=>'<div>• '+(keyed?'<b>'+esc(d.id||'؟')+'</b>':'السطر <b>'+d.ri+'</b>')+' — '+esc(d.col)+(d.g?' (القراءة المرجّحة ≈ '+esc(d.g)+')':' (غير مقروءة)')+'</div>').join('')+
+      (doubt.length>40?'<div>… و'+(doubt.length-40)+' أخرى</div>':'')+'</div>';
+  }
+  h+='<div style="margin-top:4px;color:#166534">راجع المعاينة أدناه وقارن بعض الأسطر بالورقة قبل التدوين.</div>';
+  gbAiMsg(h);
 }
 
 // ============ RANKING ============
