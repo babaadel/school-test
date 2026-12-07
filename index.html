@@ -635,6 +635,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <div id="res-list"></div>
     </details>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pr-names" checked onchange="prNamesSet(this.checked)"> اطبع اسم المعلم واسم المدير تحت التوقيع</label>
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم، ويظهر اسم معلم القسم إن كان مسنَدًا إليه.</div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
       <button class="btn btn-blue btn-full" onclick="downloadPDF()">⬇️ تحميل الكشف بصيغة PDF</button>
@@ -924,10 +926,11 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 <div class="modal-bg" id="modal-staff">
   <div class="modal">
     <h3 id="staff-modal-title">➕ إضافة عضو طاقم</h3>
-    <div class="fr"><div class="fg"><label>الاسم الكامل</label><input id="m-sname" placeholder="الاسم"></div></div>
+    <div class="fr"><div class="fg"><label>الاسم الكامل</label><input id="m-sname" placeholder="الاسم"></div>
+      <div class="fg" style="max-width:120px"><label>الجنس</label><select id="m-sgender" onchange="staffGenderSync()"><option>ذكر</option><option>أنثى</option></select></div></div>
     <div class="fr">
       <div class="fg"><label>الوظيفة</label>
-        <select id="m-srole" onchange="toggleStaffFields()">
+        <select id="m-srole" onchange="staffRoleChanged()">
           <option>مدير المدرسة</option><option>نائب المدير</option>
           <option>معلم</option><option>معلمة</option>
           <option>أمين المكتبة</option><option>مستشار تربوي</option>
@@ -2038,6 +2041,16 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;',
 // ============ STAFF ============
 let editingStaff=null,edSel={},edExtra=[];
 const TEACHER_ROLES=['معلم','معلمة'];
+// الوظيفة «معلم/معلمة» والجنس يتبع أحدهما الآخر؛ وبقية الوظائف يبقى جنسها كما اختير
+function staffRoleChanged(){
+  const r=document.getElementById('m-srole').value;
+  if(TEACHER_ROLES.includes(r))document.getElementById('m-sgender').value=r==='معلمة'?'أنثى':'ذكر';
+  toggleStaffFields();
+}
+function staffGenderSync(){
+  const r=document.getElementById('m-srole');
+  if(TEACHER_ROLES.includes(r.value))r.value=document.getElementById('m-sgender').value==='أنثى'?'معلمة':'معلم';
+}
 function toggleStaffFields(){
   const isT=TEACHER_ROLES.includes(document.getElementById('m-srole').value);
   document.getElementById('m-slang-wrap').style.display=isT?'flex':'none';
@@ -2073,6 +2086,7 @@ function openStaffModal(id){
   document.getElementById('staff-modal-title').textContent=st?'✏️ تعديل عضو طاقم':'➕ إضافة عضو طاقم';
   $v('m-sname',st?st.name:'');
   $v('m-srole',st?st.role:'معلم');
+  $v('m-sgender',st?(stGender(st)||'ذكر'):'ذكر');
   $v('m-slang',(st&&st.lang)?st.lang:'عربي');
   $v('m-sassign',(st&&st.assign)||'fixed');
   $v('m-snni',st?(st.nni||''):'');
@@ -2144,7 +2158,7 @@ async function saveStaff(){
     needIdentity=!!pw;
   }
   const extra=edExtra.filter(x=>x.k.trim()||x.v.trim()).map(x=>({k:x.k.trim(),v:x.v.trim()}));
-  const rec={name,role,lang,assign,classIdxs,rot,nni:g('m-snni'),fin:g('m-sfin'),phone:g('m-sphone'),extra};
+  const rec={name,role,gender:document.getElementById('m-sgender').value,lang,assign,classIdxs,rot,nni:g('m-snni'),fin:g('m-sfin'),phone:g('m-sphone'),extra};
   const id=st?st.id:Date.now();
   if(needIdentity){
     if(!navigator.onLine){showToast('⚠️ إنشاء الحساب يحتاج إنترنت');return;}
@@ -2231,7 +2245,7 @@ function renderStaff(){
     ].filter(Boolean):[];
     return `<div class="staff-card">
       <div class="staff-name">👤 ${esc(s.name)}</div>
-      <div class="staff-role">${esc(s.role)}</div>
+      <div class="staff-role">${esc(roleLbl(s))}</div>
       ${lb?`<div style="margin-top:5px">${lb}</div>`:''}
       ${cls?`<div class="staff-role" style="margin-top:5px">${cls}</div>`:''}
       ${info.length?`<div class="staff-info">${info.map(x=>`<div>${x}</div>`).join('')}</div>`:''}
@@ -3120,7 +3134,7 @@ function buildBulletins(ci,exam,which){
   const list=which&&which!=='all'?all.filter(s=>String(s.id)===String(which)):all.slice().sort((a,b)=>rankOf(a)-rankOf(b)||parseFloat(a.callNum||0)-parseFloat(b.callNum||0));
   return list.map((s,i)=>buildBulletin(s,ci,exam,rankOf(s),i%2===1||i===list.length-1)+(i%2===0&&i<list.length-1?'<div class="cutline"></div>':'')).join('');
 }
-function buildBulletin(stu,ci,exam,rank,pgend){
+function buildBulletin(stu,ci,exam,rank,pgend,noNames){
   const subs=getSubs(ci),n=subs.length,mt=maxTotal(ci);
   const g=((S.grades||{})[stu.id]||{})[exam]||{};
   const f2=v=>parseFloat(v).toFixed(2).replace('.',',');
@@ -3191,7 +3205,7 @@ function buildBulletin(stu,ci,exam,rank,pgend){
       ${rows}
 
     </table>
-    <div class="bul-sign"><div>المعلم / المعلمة:</div><div>المدير:</div></div>
+    ${signHtml(ci,prNames&&!noNames)}
   </div>`;
 }
 
@@ -3293,7 +3307,7 @@ function buildKashf(ci,exam){
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
-  const sign='<div class="bul-sign"><div>المعلم / المعلمة:</div><div>المدير:</div></div>';
+  const sign=signHtml(ci,prNames);
   return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
@@ -3763,7 +3777,7 @@ function buildPortalData(){
         if(!shown(s.id,e))return;
         const fin=x=>parseFloat(e===3?calcYearAvg(x.id,ci):calcAvg(x.id,e,ci));
         const rank=1+all.filter(o=>fin(o)>fin(s)).length;
-        cards[e]=buildBulletin(s,ci,e,rank,true).split(LOGO_B64).join('{{LOGO}}');
+        cards[e]=buildBulletin(s,ci,e,rank,true,true).split(LOGO_B64).join('{{LOGO}}');
       });
       if(Object.keys(cards).length){const res={};Object.keys(cards).forEach(e=>{res[e]=getRes(s.id,Number(e))||'';});
         students.push({num:String(s.schoolNum||''),name:s.name,cls:cn,call:String(s.callNum||''),fem:isF(s),res,cards});}
@@ -4079,6 +4093,31 @@ const SESSION_KEY='mr_session_v2';
 let role='none',meId=null,authMode='login';
 
 function isDirRec(st){return !!st&&st.role==='مدير المدرسة';}
+// ===== جنس الموظف وتسميات الوظائف (المعلم/المعلمة، المدير/المديرة) =====
+// السجلات القديمة بلا جنس: يُستنتج للمعلمين من الوظيفة (معلم/معلمة)، وغيرهم غير محدَّد فتبقى التسمية المذكّرة المعتادة.
+function stGender(st){return !st?'':(st.gender==='أنثى'||st.gender==='ذكر')?st.gender:(st.role==='معلمة'?'أنثى':st.role==='معلم'?'ذكر':'');}
+function stIsF(st){return stGender(st)==='أنثى';}
+function gPick(st,m,f,u){const g=stGender(st);return g==='أنثى'?f:g==='ذكر'?m:(u===undefined?m:u);}
+const ROLE_F={'مدير المدرسة':'مديرة المدرسة','نائب المدير':'نائبة المدير','معلم':'معلمة','أمين المكتبة':'أمينة المكتبة','مستشار تربوي':'مستشارة تربوية','حارس':'حارسة','عامل نظافة':'عاملة نظافة'};
+function roleLbl(st){const r=(st&&st.role)||'';if(!r)return '';return stIsF(st)?(ROLE_F[r]||r):(r==='معلمة'?'معلم':r);}
+function dirRec(){return (S.staff||[]).find(isDirRec);}
+function dirTitle(d){return stIsF(d)?'مديرة المدرسة':'مدير المدرسة';}
+function classTchs(ci){return (S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role)&&(x.classIdxs||[]).includes(ci));}
+// خيار الطباعة: اسم معلم القسم واسم المدير تحت التوقيع (يُحفظ على الجهاز، وهو مفعّل افتراضيًا)
+const PRNAMES_KEY='madrassety_prnames';
+let prNames=true;try{prNames=localStorage.getItem(PRNAMES_KEY)!=='0';}catch(e){}
+setTimeout(()=>{const c=document.getElementById('pr-names');if(c)c.checked=prNames;},0);
+function prNamesSet(v){prNames=!!v;try{localStorage.setItem(PRNAMES_KEY,v?'1':'0');}catch(e){}}
+// تذييل التوقيع في الكشف والبطاقة: العنوان يتبع جنس معلم القسم (المعلم/المعلمة) وجنس المدير، والأسماء إن فُعِّل الخيار
+function signHtml(ci,names){
+  const ts=classTchs(ci),d=dirRec();
+  let t;
+  if(!ts.length)t='المعلم / المعلمة:';
+  else if(names)t=ts.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
+  else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
+  const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(names&&d?' '+esc(d.name):'');
+  return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
+}
 function meObj(){return role==='teacher'?(S.staff||[]).find(s=>s.id===meId):null;}
 function myClasses(){const m=meObj();return m?(m.classIdxs||[]):[];}
 function canEdit(ci){if(viewingYear)return false;return isAdmin||(role==='teacher'&&myClasses().includes(ci));}
@@ -4351,7 +4390,7 @@ function renderSchedule(){
       const offDays=wd.filter(d=>getEntry(s.id,d).off).map(d=>DAYS[d]).join('، ');
       return `<div class="staff-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div><div class="staff-name">👤 ${esc(s.name)}</div><div class="staff-role">${esc(s.role)}${s.lang?' — '+esc(s.lang):''}</div></div>
+          <div><div class="staff-name">👤 ${esc(s.name)}</div><div class="staff-role">${esc(roleLbl(s))}${s.lang?' — '+esc(s.lang):''}</div></div>
           ${isAdmin?`<button class="btn btn-blue btn-sm" onclick="openSSModal(${s.id})">✏️</button>`:''}
         </div>
         <div style="margin-top:8px">${lines}</div>
@@ -4368,7 +4407,7 @@ function renderSchedule(){
     const f=toMin(r.e.from),t=toMin(r.e.to);
     const live=isToday&&!isOff&&f!==null&&t!==null&&nm>=f&&nm<t;
     return `<div class="sch-row ${live?'now':''} ${isOff?'off':''}">
-      <div style="flex:1"><div class="sch-title">${esc(r.s.name)}</div><div style="font-size:10px;color:var(--gray)">${esc(r.s.role)}${r.s.lang?' — '+esc(r.s.lang):''}</div></div>
+      <div style="flex:1"><div class="sch-title">${esc(r.s.name)}</div><div style="font-size:10px;color:var(--gray)">${esc(roleLbl(r.s))}${r.s.lang?' — '+esc(r.s.lang):''}</div></div>
       ${isOff?'<span class="badge bf">راحة</span>':`<div class="sch-time">${fmtT(r.e)}</div>`}
       ${live?'<span class="badge bp">الآن</span>':''}
       ${isAdmin?`<button class="btn btn-blue btn-sm" onclick="openSSModal(${r.s.id})">✏️</button>`:''}
@@ -4557,7 +4596,7 @@ function renderSAtt(){
   const tOk=attTimeOk(sattDate);
   wrap.innerHTML=staff.map(s=>{
     const e=sEntry(sattDate,s.id);
-    return `<div class="att-row"><div class="att-name">${esc(s.name)}<div class="att-sub">${esc(s.role)}</div></div>
+    return `<div class="att-row"><div class="att-name">${esc(s.name)}<div class="att-sub">${esc(roleLbl(s))}</div></div>
       <div class="satt-ctl"><select ${tOk?'':'disabled'} onchange="setSAtt(${s.id},this.value)">${SAT.map(o=>`<option value="${o.k}" ${e.s===o.k?'selected':''}>${o.t}</option>`).join('')}</select>
       ${e.s?`<input ${tOk?'':'disabled'} placeholder="ملاحظة (اختياري)" value="${esc(e.n)}" oninput="setSNote(${s.id},this.value)">`:''}</div></div>`;
   }).join('')||'<div class="empty">لا يوجد طاقم</div>';
@@ -4649,7 +4688,7 @@ function openDoc(title,html,land){
 function dcHead(ci,title,sub){return bulHeader(ci,sub||'',title);}
 function dcSign(){
   const dir=(S.staff||[]).find(isDirRec);
-  return '<div class="bul-sign"><div></div><div style="text-align:center">مدير المدرسة'+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>';
+  return '<div class="bul-sign"><div></div><div style="text-align:center">'+dirTitle(dir)+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>';
 }
 function dcPage(inner){return '<div class="bul bulc dc dcp">'+inner+'</div>';}
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -6062,8 +6101,8 @@ function prepTier(e){
 function prepPageHtml(st,e){const r=prepPageHtml0(st,e);prepTblLtr=false;return r;}
 function prepPageHtml0(st,e){
   const fr=prepIsFr(e),dir=(S.staff||[]).find(isDirRec);prepTblLtr=fr;
-  const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:"Signature de l'enseignant(e)",visa:'Visa du directeur',stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:e.d?prepFmtFr(e.d):''}
-    :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع المعلم(ة)',visa:'تأشيرة المدير',stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:e.d?prepFmt(e.d):''};
+  const T=fr?{date:'Date',time:'Heure',subj:'Matière',dom:'Domaine',title:'Titre de la leçon',obj:'Objectif',tools:'Matériel',stage:'Étape',te:"Activité de l'enseignant",pu:"Activité de l'élève",dur:'Durée',ev:'Évaluation et devoir',sig:'Signature de '+gPick(st,"l'enseignant","l'enseignante","l'enseignant(e)"),visa:gPick(dir,'Visa du directeur','Visa de la directrice','Visa du directeur'),stamp:'Cachet et signature',min:'min',od:PREP_OBJF+'…',sj:'Langue française',dt:e.d?prepFmtFr(e.d):''}
+    :{date:'التاريخ',time:'الوقت',subj:'المادة',dom:'المجال',title:'عنوان الدرس',obj:'الهدف',tools:'الوسائل',stage:'المرحلة',te:'نشاط المعلم',pu:'نشاط التلميذ',dur:'المدة',ev:'التقويم والواجب',sig:'توقيع '+gPick(st,'المعلم','المعلمة','المعلم(ة)'),visa:'تأشيرة '+gPick(dir,'المدير','المديرة','المدير'),stamp:'الختم والتوقيع',min:'د',od:PREP_OBJ+'…',sj:e.sj,dt:e.d?prepFmt(e.d):''};
   const mw=prepLong(e.sj),W=fr?'17%':'13%',R=(a,b)=>'<tr><th>'+a+'</th><td class="r" colspan="3" dir="auto">'+b+'</td></tr>';
   let stg='';for(let i=0;i<PREP_N;i++){const x=(e.st||[])[i]||{},nm=fr?PREP_STF[i]:PREP_ST[i],mn=x.m?x.m+' '+T.min:'',ch=mw?prepChunks(x.t,12):[x.t||''];
     if(ch.length<2)stg+='<tr><th>'+nm+'</th><td class="c" dir="auto">'+prepFmtCell(x.t)+'</td><td class="c" dir="auto">'+prepFmtCell(x.p)+'</td><td class="m">'+mn+'</td></tr>';
@@ -6679,7 +6718,7 @@ function minutesHtml(d,tm,title,agenda){
   let h='<div class="mn-info"><span>📅 التاريخ: <b>'+esc(d?fmtDay(d):'……………')+'</b></span><span>🕘 الساعة: <b>'+esc(tm||'………')+'</b></span><span>📍 المكان: <b>'+esc(S.school?'مدرسة '+S.school.replace(/^مدرسة\s*/,''):'……………')+'</b></span></div>'
     +'<div class="mn-info"><span>🎯 الموضوع: <b>'+esc(title||'………………………………………')+'</b></span></div>'
     +'<div class="st-h">الحاضرون</div><table class="mnt"><thead><tr><th style="width:6%">ر</th><th class="r">الاسم</th><th style="width:26%">الصفة</th><th style="width:22%">التوقيع</th></tr></thead><tbody>'
-    +staff.map((s,i)=>'<tr style="height:'+rowH+'px"><td>'+(i+1)+'</td><td class="r">'+esc(s.name||'')+'</td><td>'+esc(isDirRec(s)?'المدير (رئيس الجلسة)':(s.role||''))+'</td><td></td></tr>').join('')
+    +staff.map((s,i)=>'<tr style="height:'+rowH+'px"><td>'+(i+1)+'</td><td class="r">'+esc(s.name||'')+'</td><td>'+esc(isDirRec(s)?(stIsF(s)?'المديرة (رئيسة الجلسة)':'المدير (رئيس الجلسة)'):roleLbl(s))+'</td><td></td></tr>').join('')
     +'</tbody></table>'
     +'<div class="st-h">جدول الأعمال</div>'+(ag.length?ag.slice(0,6).map(x=>'<div class="rl rlt">'+esc(x)+'</div>').join('')+(ag.length<nA?rl(nA-ag.length):''):rl(nA))
     +'<div class="st-h">المناقشات</div>'+rl(nD)
@@ -6723,13 +6762,13 @@ function certHtml(s){
   const today=fmtDay(todayISO());
   return dcPage(dcHead(s.classIdx,'شهادة مدرسية','')
     +'<div class="dc-p" style="margin-top:18px">'
-    +'يشهد مدير مدرسة «'+esc(S.school||'—')+'» بأن '+(f?'التلميذة':'التلميذ')+': <b>'+esc(s.name)+'</b><br>'
+    +(stIsF(dir)?'تشهد مديرة':'يشهد مدير')+' مدرسة «'+esc(S.school||'—')+'» بأن '+(f?'التلميذة':'التلميذ')+': <b>'+esc(s.name)+'</b><br>'
     +(f?'المولودة':'المولود')+' بتاريخ: <b>'+esc(bd)+'</b> &nbsp; بـ: <b>'+esc(bp)+'</b><br>'
     +'الرقم المدرسي: <b>'+esc(s.schoolNum||dots)+'</b><br>'
     +(f?'مسجّلة':'مسجّل')+' بهذه المدرسة في «'+esc(S.classes[s.classIdx])+'» خلال السنة الدراسية <b>'+esc(S.year||dots)+'</b>، '+(f?'وهي تتابع':'وهو يتابع')+' دراسته'+(f?'ا':'')+' بها.<br><br>'
     +'سُلّمت هذه الشهادة '+(f?'لوليّ أمرها':'لوليّ أمره')+' بناءً على طلبه، لتُستعمل في حدود ما يسمح به القانون.'
     +'</div>'
-    +'<div style="display:flex;justify-content:space-between;margin-top:34px;font-weight:800;font-size:15px"><div>حُرّر بتاريخ: '+today+'</div><div style="text-align:center">مدير المدرسة'+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>'
+    +'<div style="display:flex;justify-content:space-between;margin-top:34px;font-weight:800;font-size:15px"><div>حُرّر بتاريخ: '+today+'</div><div style="text-align:center">'+dirTitle(dir)+(dir?'<br>'+esc(dir.name):'')+'<br><small>الختم والتوقيع</small></div></div>'
     +'<div style="height:140px"></div>');
 }
 function openCert(id){
