@@ -491,6 +491,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="dash-item" data-pg="risk" onclick="goMenu('risk')"><span class="ic" style="background:#fee2e2">⚠️</span><b>المعرّضون للخطر</b><small>غياب كثير أو معدل ضعيف</small></div>
       <div class="dash-item" data-pg="announce" onclick="goMenu('announce')"><span class="ic" style="background:#dbeafe">📢</span><b>الإعلانات <span class="tbadge ann-b" style="display:none"></span></b><small>رسائل المدير للطاقم</small></div>
       <div class="dash-item" data-pg="backup" onclick="toggleMenu(false);openBackup()"><span class="ic" style="background:#dcfce7">💾</span><b>نسخة احتياطية</b><small>حفظ بيانات أقسامك واسترجاعها</small></div>
+      <div class="dash-item" data-pg="offline" onclick="toggleMenu(false);openOffline()"><span class="ic" style="background:#e0f2fe">📴</span><b>العمل دون إنترنت</b><small>جاهزية الهاتف وتنزيل الملفات</small></div>
       <div class="dash-item admin-only" data-pg="years" onclick="goMenu('years')"><span class="ic" style="background:#ede9fe">📅</span><b>السنوات الدراسية</b><small>الأرشيف والنسخ الاحتياطي</small></div>
     </div>
   </div>
@@ -1159,6 +1160,20 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="btn btn-gold" style="flex:1" id="cbk-ok" onclick="backupApply()" disabled>↩️ استرجاع</button>
       <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-backup')">إغلاق</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-offline">
+  <div class="modal">
+    <h3>📴 العمل دون إنترنت</h3>
+    <div style="font-size:12.5px;color:#555;line-height:1.8;margin-bottom:8px">بعد أول دخول يعمل التطبيق دون إنترنت: تدوّن الدرجات والغياب والتحضير، وكل تعديل يُحفظ على هاتفك ويُرفع تلقائيًا عند عودة الاتصال. هذه الشاشة تبيّن ما هو جاهز على هاتفك.</div>
+    <div id="off-body" style="font-size:13px;line-height:2"></div>
+    <div id="off-prog" style="display:none;margin:8px 0"><div style="height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden"><div id="off-bar" style="height:100%;width:0;background:var(--gm);transition:width .2s"></div></div><div id="off-pt" style="font-size:12px;color:#555;margin-top:4px"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-green" style="flex:1" id="off-go" onclick="offDownload(false)">⬇️ تنزيل الناقص</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-offline')">إغلاق</button>
+    </div>
+    <div style="font-size:11.5px;color:#6b7280;line-height:1.8;margin-top:8px">ما يحتاج إنترنت دائمًا: أول تسجيل دخول على الهاتف، والمزامنة بين الأجهزة، وإنشاء الحسابات والنسخ إلى GitHub. يُنصح بالتنزيل على شبكة واي فاي.</div>
   </div>
 </div>
 
@@ -3530,6 +3545,101 @@ function backupApply(){
   showToast('✅ تم الاسترجاع: '+P.t.ns+' تلميذ جديد، '+P.t.g+' درجة، '+P.t.a+' غياب');
 }
 
+
+// ============ العمل دون إنترنت: تجهيز الملفات التي كانت تُحمَّل عند أول استعمال فقط ============
+const OFF_D='madrassety-docs-v1',OFF_X='madrassety-ext-v1';
+const OFF_LIBS=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+const OFF_RDR=['lib/pdfjs/pdf.min.mjs','lib/pdfjs/pdf.worker.min.mjs'];
+let offBusy=false,offAutoDone=false;
+const offAbs=u=>/^https?:/.test(u)?u:new URL(u,document.baseURI).href;
+function offItems(){
+  const lv={};
+  if(isAdmin)PREP_BOOKS.forEach(b=>{lv[b.lv]=1;});
+  else myClasses().forEach(ci=>{const l=prepLevel(ci);if(l)lv[l]=1;});
+  const all=!Object.keys(lv).length,pages=[];
+  TDOCS.filter(d=>all||lv[d.lv]).forEach(d=>tdPages(d,1,d.last).forEach(p=>pages.push(tdSrc(d,p))));
+  return [
+    {id:'libs',name:'مكتبة حفظ الكشوف PDF',urls:OFF_LIBS,cache:OFF_X,auto:true},
+    {id:'plans',name:'الدروس الجاهزة من الكتب',urls:PREP_BOOKS.filter(b=>all||lv[b.lv]).map(b=>offAbs(b.f)),cache:OFF_D,auto:true},
+    {id:'rdr',name:'قارئ الكتب والوثائق',urls:OFF_RDR.map(offAbs),cache:OFF_D,auto:false,mb:'1.8'},
+    {id:'pages',name:'صفحات وثائق المنهاج',urls:pages.map(offAbs),cache:OFF_D,auto:false,mb:'7'}
+  ];
+}
+async function offHas(u){try{return !!(await caches.match(u,{ignoreSearch:true}));}catch(e){return false;}}
+async function offStatus(){
+  const its=offItems(),out=[];
+  for(const it of its){
+    const have=(await Promise.all(it.urls.map(offHas))).filter(Boolean).length;
+    out.push({it,have,total:it.urls.length});
+  }
+  let sdk=false;try{const ks=await (await caches.open(OFF_X)).keys();sdk=ks.some(k=>k.url.indexOf('firebase-firestore')>=0);}catch(e){}
+  let pers=null;try{if(navigator.storage&&navigator.storage.persisted)pers=await navigator.storage.persisted();}catch(e){}
+  return {rows:out,sdk,pers};
+}
+async function offFetchOne(it,u){
+  const c=await caches.open(it.cache);
+  if(it.cache===OFF_X){const r=await fetch(u,{mode:'no-cors'});await c.put(u,r);return;}   // ملفات cdnjs: استجابة معتمة تكفي لوسم script
+  const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error('http '+r.status);await c.put(u,r);
+}
+function offProg(done,total){
+  const w=$('off-prog');if(!w)return;
+  w.style.display=total?'':'none';
+  $('off-bar').style.width=(total?Math.round(done*100/total):0)+'%';
+  $('off-pt').textContent=done+' من '+total;
+}
+async function offDownload(onlyAuto){
+  if(offBusy||!('caches' in window))return {done:0,fail:0};
+  if(!navigator.onLine){if(!onlyAuto)showToast('⚠️ يلزم اتصال بالإنترنت للتنزيل');return {done:0,fail:0};}
+  offBusy=true;const btn=$('off-go');if(btn)btn.disabled=true;
+  let done=0,fail=0,total=0;
+  try{
+    const todo=[];
+    for(const it of offItems()){if(onlyAuto&&!it.auto)continue;for(const u of it.urls){if(!(await offHas(u)))todo.push([it,u]);}}
+    total=todo.length;offProg(0,total);
+    let i=0;
+    const worker=async()=>{while(i<todo.length){const [it,u]=todo[i++];if(!navigator.onLine)return;
+      try{await offFetchOne(it,u);}catch(e){fail++;}
+      done++;offProg(done,total);}};
+    await Promise.all([worker(),worker(),worker(),worker()]);
+  }finally{offBusy=false;if(btn)btn.disabled=false;}
+  if(!onlyAuto){
+    const left=done<total||(total&&!navigator.onLine);
+    showToast(fail?('⚠️ تعذّر تنزيل '+fail+' ملف'):(left?'⚠️ انقطع الاتصال، أعد المحاولة':(total?'✅ اكتمل التنزيل':'✅ كل شيء جاهز')));
+  }
+  if($('modal-offline').classList.contains('open'))offRender();
+  return {done,fail};
+}
+async function offRender(){
+  const b=$('off-body');if(!b)return;
+  if(!('caches' in window)){b.innerHTML='<b style="color:#b91c1c">متصفحك لا يدعم التخزين للعمل دون إنترنت.</b>';return;}
+  const st=await offStatus(),ico=(h,t)=>h>=t&&t>0?'✅':(h?'⏳':'⬜');
+  const n=pendingCount();
+  let h='<div>✅ التطبيق وبياناتك محفوظة على هذا الهاتف</div>'
+    +'<div>'+(st.sdk?'✅':'⬜')+' خدمة الدخول والمزامنة'+(st.sdk?'':' <small style="color:#92400e">(تُحفظ تلقائيًا بعد أول دخول بالإنترنت)</small>')+'</div>';
+  let missing=0;
+  st.rows.forEach(r=>{
+    if(!r.total)return;
+    h+='<div>'+ico(r.have,r.total)+' '+esc(r.it.name)+' <small style="color:#6b7280">('+r.have+'/'+r.total+(r.it.mb&&r.have<r.total?' · ≈ '+r.it.mb+' م.ب':'')+')</small></div>';
+    if(r.have<r.total)missing+=r.total-r.have;
+  });
+  h+='<div>'+(st.pers===true?'✅ التخزين محميّ من الحذف التلقائي':(st.pers===false?'⚠️ قد يحذف الهاتف الملفات المخزّنة إن امتلأ، ثبّت التطبيق على الشاشة الرئيسية':''))+'</div>';
+  h+='<div>'+(n?'⏳ '+n+' تعديل بانتظار الرفع عند عودة الاتصال':'☁️ لا توجد تعديلات معلّقة')+'</div>';
+  b.innerHTML=h;
+  const go=$('off-go');if(go){go.style.display=missing?'':'none';}
+}
+function openOffline(){
+  offProg(0,0);offRender();openModal('modal-offline');
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(()=>offRender()).catch(()=>{});}catch(e){}
+}
+// تنزيل هادئ للملفات الصغيرة (مكتبة PDF + دروس مستوى المعلم) مرة في الجلسة بعد الدخول
+function offAuto(){
+  if(offAutoDone||role==='none'||viewingYear||!navigator.onLine||!('caches' in window))return;
+  try{if(navigator.connection&&navigator.connection.saveData)return;}catch(e){}
+  offAutoDone=true;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+  offDownload(true).catch(()=>{});
+}
+
 // ============ السنوات الدراسية والأرشيف ============
 let viewingYear=null,liveSnap=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -3984,6 +4094,18 @@ async function fbLogin(user,pass){
 // بدء سريع: إن سبق الدخول على هذا الجهاز نعرض النسخة المخزَّنة فورًا (للقراءة فقط) ثم نحدّثها من الخادم في الخلفية
 function beginSync(){syncing=true;document.body.classList.add('syncing');$('sync-banner').style.display='block';}
 function endSync(){syncing=false;document.body.classList.remove('syncing');$('sync-banner').style.display='none';}
+// اتصال غير فعلي عند البدء: نعيد محاولة المزامنة كل نحو 30 ثانية حتى تنجح مرة، دون حجب الشاشة
+let netRetryT=null;
+function netRetrySoon(ms){
+  clearTimeout(netRetryT);
+  netRetryT=setTimeout(async()=>{
+    if(role==='none')return;
+    if(navigator.onLine&&!syncing&&!saving){
+      try{if(hasDirty(dirty))await saveToCloud();else await pullLatest(false);}catch(e){}
+    }
+    if(!lastPull&&role!=='none')netRetrySoon();
+  },ms||30000);
+}
 async function startAuth(){
   let c=null;try{c=JSON.parse(localStorage.getItem(PROF_KEY)||'null');}catch(e){}
   let fast=false;
@@ -3999,10 +4121,13 @@ async function startAuth(){
       }
     }catch(e){endSync();}
   }
-  const waitMs=window.__FB_WAIT_MS||30000;
+  const waitMs=window.__FB_WAIT_MS||10000;
   const FB=fast?await Promise.race([window.fbReady,new Promise(r=>setTimeout(()=>r(null),waitMs))]):await window.fbReady;
   if(!FB){
-    if(fast){restoreDirty();normalizeState();endSync();if(hasDirty(dirty))setTimeout(()=>sv(true),800);showToast('📴 تعذّر الاتصال — تعمل على النسخة المخزَّنة في هاتفك');return;}
+    if(fast){restoreDirty();normalizeState();endSync();if(hasDirty(dirty))setTimeout(()=>sv(true),800);showToast('📴 تعذّر الاتصال — تعمل على النسخة المخزَّنة في هاتفك');
+      // إن وصلت خدمة الدخول متأخرة (شبكة بطيئة) نزامن حينها دون إعادة فتح التطبيق
+      window.fbReady.then(async fb=>{if(!fb)return;try{await fb.auth.authStateReady();}catch(e){}if(role!=='none'&&fb.auth.currentUser)netRetrySoon(1500);});
+      return;}
     // لا توجد خدمة (دون اتصال في أول مرة): نستعمل الملف المخزَّن إن وُجد
     if(c&&localStorage.getItem('mr_school_v4')){PROF=c;try{S=JSON.parse(localStorage.getItem('mr_school_v4'));}catch(e){}normalizeState();restoreDirty();normalizeState();hideAuth();setRole(c.staffId!=null?'teacher':'admin',c.staffId);return;}
     showAuth('retry');return;
@@ -4015,10 +4140,12 @@ async function startAuth(){
 async function enterApp(user,fast){
   const FB=await window.fbReady,{db,Fs,Au}=FB;
   const bail=(mode,msg)=>{if(fast){endSync();setRole('none');}showAuth(mode,msg);};
-  let prof=null;
+  let prof=null,reached=false;
   try{
     if(!navigator.onLine)throw new Error('offline');
-    const sn=await withTO(Fs.getDoc(Fs.doc(db,'users',user.uid)),12000,'timeout');
+    // بدء سريع: إن لم يردّ الخادم خلال 5 ثوانٍ فالاتصال غير فعلي (واي فاي بلا إنترنت أو شبكة ضعيفة) فلا نُبقي الشاشة مقفلة
+    const sn=await withTO(Fs.getDoc(Fs.doc(db,'users',user.uid)),fast?5000:12000,'timeout');
+    reached=true;
     if(sn.exists()){prof=sn.data();try{localStorage.setItem(PROF_KEY,JSON.stringify(Object.assign({uid:user.uid},prof)));}catch(e){}}
     else{try{await Au.signOut(FB.auth);}catch(e){}bail('login','هذا الحساب غير مفعّل لدى المدرسة. اطلب من المدير تفعيله.');return;}
   }catch(e){
@@ -4027,7 +4154,9 @@ async function enterApp(user,fast){
     if(!prof){bail('retry');return;}
   }
   PROF=prof;
-  const ok=await loadFromCloud();
+  let ok;
+  if(fast&&!reached){ok=false;window.lastSyncErr='لا اتصال فعلي';setSyncStatus('err');netRetrySoon();}
+  else ok=await loadFromCloud();
   normalizeState();
   if(!ok&&!localStorage.getItem('mr_school_v4')){bail('retry');return;}
   restoreDirty();normalizeState();
@@ -4037,7 +4166,7 @@ async function enterApp(user,fast){
     // الدور لم يتغير: نحدّث الشاشة الحالية دون إعادة التنقل
     endSync();checkSession();updateHdr();refreshAll();prepSyncSoon(1500);
     if(hasDirty(dirty))setTimeout(()=>sv(true),800);
-    setTimeout(autoBackupTick,4000);
+    setTimeout(autoBackupTick,4000);setTimeout(offAuto,25000);
   }else{endSync();setRole(nr,nid);}
 }
 function checkSession(){
@@ -4135,6 +4264,7 @@ function setRole(r,id){
   refreshAll();
   prepSyncSoon(1500);
   setTimeout(autoBackupTick,4000);
+  setTimeout(offAuto,25000);
 }
 function openMe(){
   if(role==='none')return;
