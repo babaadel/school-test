@@ -1,0 +1,128 @@
+name: Build Android APK
+
+# يبني ملف APK لتطبيق «مدرستي» (Capacitor) من ملفات الموقع نفسها دون تعديل المستودع،
+# وينشره في صفحة Releases (الوسم apk-latest من الفرع الرئيسي، وapk-preview من أي فرع تجريبي).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/apk-build]
+    paths:
+      - index.html
+      - manifest.json
+      - icon-*.png
+      - plans/**
+      - docs/**
+      - lib/**
+      - apk-assets/**
+      - .github/workflows/apk.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare the web app (www)
+        run: python3 apk-assets/prepare.py . www
+
+      - name: PDF libraries (kept inside the app)
+        run: |
+          curl -fsSL -o www/lib/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
+          curl -fsSL -o www/lib/jspdf.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
+          ls -la www/lib
+
+      - name: Bundle Firebase inside the app
+        run: |
+          FBV=$(cat www/fb/VERSION)
+          mkdir build-fb
+          cd build-fb
+          npm init -y > /dev/null
+          npm install "firebase@$FBV" esbuild@0.24 --no-audit --no-fund || npm install firebase@latest esbuild@0.24 --no-audit --no-fund
+          cp ../apk-assets/firebase-entry.js entry.js
+          npx esbuild entry.js --bundle --format=esm --platform=browser --minify --legal-comments=none --outfile=../www/fb/firebase-bundle.js
+          cd ..
+          ls -la www/fb
+          node -e "console.log('firebase in bundle:', require('./build-fb/node_modules/firebase/package.json').version)"
+
+      - name: Create the Android project (Capacitor)
+        env:
+          CI: "true"
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init Madrassety com.babaadel.madrassety --web-dir www
+          npx cap add android
+          cp -r apk-assets/res/. android/app/src/main/res/
+          MA=$(find android/app/src/main/java -name MainActivity.java | head -1)
+          echo "MainActivity at $MA"
+          cp apk-assets/MainActivity.java "$MA"
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">مدرستي</string>|; s|<string name="title_activity_main">.*</string>|<string name="title_activity_main">مدرستي</string>|' android/app/src/main/res/values/strings.xml
+          grep -n "app_name" android/app/src/main/res/values/strings.xml || true
+          grep -n "fileprovider" android/app/src/main/AndroidManifest.xml || true
+          npx cap sync android
+
+      - name: Signing key (optional)
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Using the fixed signing key from the repository secret."
+          else
+            echo "No signing secret: a temporary key is used (updating over an installed copy needs uninstalling it first)."
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk madrassety.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madrassety-apk
+          path: madrassety.apk
+
+      - name: Keep the prepared web files (without the heavy folders) for checking
+        run: |
+          mkdir www-check
+          cp -r www/index.html www/fb www/lib www/manifest.json www-check/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www-check
+          path: www-check
+          retention-days: 3
+
+      - name: Publish the APK on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=apk-latest
+          PRE=""
+          TITLE="مدرستي - ملف APK للأندرويد"
+          if [ "$GITHUB_REF_NAME" != "main" ]; then
+            TAG=apk-preview
+            PRE="--prerelease"
+            TITLE="مدرستي - نسخة تجريبية من الفرع $GITHUB_REF_NAME"
+          fi
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" madrassety.apk $PRE --target "$GITHUB_SHA" --title "$TITLE" --notes "حمّل madrassety.apk وثبّته على الجوال. آخر تحديث: $(date -u +%Y-%m-%d)"
