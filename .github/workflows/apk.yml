@@ -83,8 +83,10 @@ jobs:
           KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$KS" ]; then
-            mkdir -p ~/.android
-            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/stable.keystore"
+            echo "STABLE_KS=$RUNNER_TEMP/stable.keystore" >> "$GITHUB_ENV"
+            # the signing configuration is set explicitly in Gradle (the default debug keystore path was not picked up)
+            cat apk-assets/stable-signing.gradle >> android/app/build.gradle
             echo "Using the fixed signing key from the repository secret."
           else
             echo "No signing secret: a temporary key is used (updating over an installed copy needs uninstalling it first)."
@@ -93,6 +95,19 @@ jobs:
       - name: Build the APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Check which key signed the APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$APK" 'META-INF/*.RSA' > "$RUNNER_TEMP/cert.rsa"
+          APKFP=$(keytool -printcert -file "$RUNNER_TEMP/cert.rsa" | grep -m1 'SHA256:' | sed 's/^[^:]*: *//')
+          echo "APK signing key SHA-256: $APKFP"
+          if [ -n "$STABLE_KS" ]; then
+            KSFP=$(keytool -list -keystore "$STABLE_KS" -storepass android -alias androiddebugkey | grep -m1 'SHA-256' | sed 's/^[^:]*: *//')
+            echo "Fixed key SHA-256:       $KSFP"
+            if [ "$APKFP" != "$KSFP" ]; then echo "::error::The APK was not signed with the key from the secret"; exit 1; fi
+            echo "OK: the APK is signed with the fixed key."
+          fi
 
       - name: Collect the APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk madrassety.apk
