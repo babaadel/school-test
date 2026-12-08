@@ -645,9 +645,9 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       </details>
       <div id="res-list"></div>
     </details>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pr-names-t" checked onchange="prNamesSet('t',this.checked)"> اطبع اسم المعلم تحت التوقيع</label>
+    <div id="pr-names-tl" style="margin-top:8px"></div>
     <label class="chk"><input type="checkbox" id="pr-names-d" checked onchange="prNamesSet('d',this.checked)"> اطبع اسم المدير تحت التوقيع</label>
-    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم، ويظهر اسم معلم القسم إن كان مسنَدًا إليه.</div>
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم. إن كان للقسم عدة معلمين فاختر من تُطبع أسماؤهم، ومن تركت اسمه غير مفعَّل لا يظهر اسمه في الكشف. يُحفظ اختيارك على هذا الجهاز.</div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
       <button class="btn btn-blue btn-full" onclick="downloadPDF()">⬇️ تحميل الكشف بصيغة PDF</button>
@@ -2973,7 +2973,7 @@ const BUL_CSS=`
 .bul table.bul-cls td.r{text-align:right;white-space:normal;word-break:break-word;padding:5px 5px 5px 2px}
 .bul table.bul-cls td.rs,.bul.kp table.bul-cls td.rs{font-size:16px;font-weight:900;line-height:1.2;-webkit-text-stroke:.35px currentColor;text-shadow:.35px 0 0 currentColor}
 .bul .bul-info b.ok{color:#15803d}.bul .bul-info b.no{color:#dc2626}.bul .bul-info b.wk{color:#c2410c}
-.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
+.bul table.bul-cls td.xab{font-weight:900;letter-spacing:.2px}.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
 @media print{.bul table.bul-cls td{font-size:14px;font-weight:800;padding:5px 1px}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:8px 1px}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:165px}.bul table.bul-cls{min-width:0!important}.bul-wrap{overflow:visible}body{background:#fff!important;min-height:0!important}.bul{margin:0 auto;max-width:none;break-after:auto;page-break-after:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bul.bulc{break-after:page;page-break-after:always}.bul.bulc:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc){height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;padding:2.5mm 4mm;display:flex;flex-direction:column}.bul.pgend{break-after:page;page-break-after:always}.bul.pgend:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc) .bul-side{font-size:16px;font-weight:800;line-height:1.2}.bul:not(.bulc) .bul-logo{width:46px;height:46px}.bul:not(.bulc) .bul-exam{font-size:13px;margin:1px 0}.bul:not(.bulc) .bul-banner{font-size:15px;padding:1px 0;margin-bottom:2px}.bul:not(.bulc) .bul-info{margin-bottom:2px;font-size:10.5px}.bul:not(.bulc) th,.bul:not(.bulc) td{padding:.6px 3px;font-size:14px;font-weight:800;line-height:1.2}.bul:not(.bulc) .v{font-size:14px}.bul:not(.bulc) .res{font-size:19px}.bul:not(.bulc) .bul-sign{min-height:18px;margin-top:auto;padding-top:3px;font-size:11px}.bul:not(.bulc) .bul-rank{margin-bottom:1px}.bul:not(.bulc) .bul-rank>span{padding:1px 12px;font-size:11.5px}@page{size:A4;margin:10mm}}
 
 .bul.kp{display:flex;flex-direction:column;position:relative;padding-bottom:11mm}
@@ -3072,10 +3072,13 @@ function selPrType(t,el){
   if(t!=='class'&&curPrEx===4){const e3=document.querySelectorAll('#pr-exams .etab')[2];if(e3)selPrExam(3,e3);}
 }
 function fillPrStu(){
+  renderPrTch();
   const sel=$('pr-stu');if(!sel)return;
   const old=sel.value;
   const stus=getStuByClass(curPrC);
-  sel.innerHTML=`<option value="all">كل طلاب القسم (${stus.length})</option>`+stus.map(s=>`<option value="${s.id}">${esc(s.callNum||'—')} — ${esc(s.name)}</option>`).join('');
+  const ab=s=>curPrEx<3&&isExAbs(s.id,curPrEx);   // غائب عن هذا الامتحان: لا كشف فردي له
+  const nAb=stus.filter(ab).length;
+  sel.innerHTML=`<option value="all">كل طلاب القسم (${stus.length-nAb})${nAb?' — يُستثنى الغائبون ('+nAb+')':''}</option>`+stus.map(s=>`<option value="${s.id}">${esc(s.callNum||'—')} — ${esc(s.name)}${ab(s)?' (غائب)':''}</option>`).join('');
   if(old&&[...stus.map(s=>String(s.id)),'all'].includes(old))sel.value=old;
   renderResSel();
 }
@@ -3224,7 +3227,10 @@ function buildBulletins(ci,exam,which){
   if(!all.length)return '<div class="empty">لا يوجد طلاب في هذا القسم</div>';
   const fin=s=>parseFloat(exam===3?calcYearAvg(s.id,ci):calcAvg(s.id,exam,ci));
   const rankOf=s=>1+all.filter(o=>fin(o)>fin(s)).length;
-  const list=which&&which!=='all'?all.filter(s=>String(s.id)===String(which)):all.slice().sort((a,b)=>rankOf(a)-rankOf(b)||parseFloat(a.callNum||0)-parseFloat(b.callNum||0));
+  const noCard=s=>exam<3&&isExAbs(s.id,exam);   // الغائب عن الامتحان الأول أو الثاني: لا كشف فردي له (الثالث يضم المعدل السنوي فيبقى له كشف)
+  if(which&&which!=='all'){const one=all.find(s=>String(s.id)===String(which));if(one&&noCard(one))return '<div class="empty">'+esc(one.name)+' '+(isF(one)?'مسجَّلة غائبة':'مسجَّل غائبًا')+' عن هذا الامتحان، فلا كشف فردي '+(isF(one)?'لها':'له')+'.</div>';}
+  const list=which&&which!=='all'?all.filter(s=>String(s.id)===String(which)):all.filter(s=>!noCard(s)).sort((a,b)=>rankOf(a)-rankOf(b)||parseFloat(a.callNum||0)-parseFloat(b.callNum||0));
+  if(!list.length)return '<div class="empty">كل تلاميذ القسم مسجَّلون غائبين عن هذا الامتحان، فلا كشوف فردية.</div>';
   // كل ورقة (كشفان) في غلاف pg2 له هامش علوي وجانبي في الطباعة، فيتكرر الهامش في كل صفحة (حشو body لا يتكرر إلا في الأولى)
   const parts=list.map((s,i)=>buildBulletin(s,ci,exam,rankOf(s),false)+(i%2===0&&i<list.length-1?'<div class="cutline"></div>':''));
   let out='';for(let i=0;i<parts.length;i+=2)out+='<div class="pg2">'+parts[i]+(parts[i+1]||'')+'</div>';
@@ -3301,12 +3307,12 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
       ${rows}
 
     </table>
-    ${signHtml(ci,prNamesT&&!noNames,prNamesD&&!noNames)}
+    ${signHtml(ci,!noNames,prNamesD&&!noNames)}
   </div>`;
 }
 
 // ============ KASHF - الكشف الرسمي العمودي ============
-function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderResSel();}
+function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');fillPrStu();}
 
 function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
@@ -3380,9 +3386,9 @@ function buildKashf(ci,exam){
       <td>${esc(s.callNum||'—')}</td>
       <td class="r${nl>1?' w':''}">${esc(s.name)}</td>
       <td>${esc(s.schoolNum||'—')}</td>
-      ${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):'—'}</td>`).join('')}
+      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):'—'}</td>`).join('')}
       ${isAn?'':`<td>${d.has?`<span class="v">${calcTotal(s.id,exam,ci)}</span>`:'—'}</td>
-      <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}
+      <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
       <td class="${RESC[d.res]||''} rs">${resLines(d).map(esc).join('<br>')}</td>
     </tr>`;
@@ -3405,7 +3411,7 @@ function buildKashf(ci,exam){
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
-  const sign=signHtml(ci,prNamesT,prNamesD);
+  const sign=signHtml(ci,true,prNamesD);
   return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
@@ -4201,19 +4207,32 @@ function roleLbl(st){const r=(st&&st.role)||'';if(!r)return '';return stIsF(st)?
 function dirRec(){return (S.staff||[]).find(isDirRec);}
 function dirTitle(d){return stIsF(d)?'مديرة المدرسة':'مدير المدرسة';}
 function classTchs(ci){return (S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role)&&(x.classIdxs||[]).includes(ci));}
-// خيار الطباعة: اسم معلم القسم واسم المدير تحت التوقيع (يُحفظ على الجهاز، وهو مفعّل افتراضيًا)
-// خياران مستقلان: اسم المعلم، واسم المدير (الإعداد القديم الواحد يُنقل إليهما إن لم يُضبطا بعد)
-const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d';
-let prNamesT=true,prNamesD=true;
-try{const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY);prNamesT=t===null?old:t!=='0';prNamesD=d===null?old:d!=='0';}catch(e){}
-setTimeout(()=>{const a=document.getElementById('pr-names-t'),b=document.getElementById('pr-names-d');if(a)a.checked=prNamesT;if(b)b.checked=prNamesD;},0);
-function prNamesSet(which,v){v=!!v;if(which==='t'){prNamesT=v;try{localStorage.setItem(PRNT_KEY,v?'1':'0');}catch(e){}}else{prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
+// خيارات الطباعة تحت التوقيع (تُحفظ على الجهاز): اسم المدير (مفعّل افتراضيًا)، وأسماء المعلمين فرادى: كل معلم يُطبع اسمه إلا من استُثني
+// (الإعداد القديم الواحد لأسماء المعلمين: إن كان مُطفأً تُستثنى أسماء المعلمين الحاليين مرة واحدة)
+const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d',PRNX_KEY='madrassety_prnames_x';
+let prNamesD=true,prExcl=[],prLegacyOff=false;
+try{
+  const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY),x=localStorage.getItem(PRNX_KEY);
+  prNamesD=d===null?old:d!=='0';
+  if(x!==null)prExcl=(JSON.parse(x)||[]).map(String);else if(!(t===null?old:t!=='0'))prLegacyOff=true;
+}catch(e){}
+setTimeout(()=>{const b=document.getElementById('pr-names-d');if(b)b.checked=prNamesD;},0);
+function prxSave(){try{localStorage.setItem(PRNX_KEY,JSON.stringify(prExcl));}catch(e){}}
+function prNamesSet(which,v){v=!!v;if(which==='d'){prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
+function prTchSet(id,v){id=String(id);prExcl=prExcl.filter(x=>x!==id);if(!v)prExcl.push(id);prxSave();}
+function renderPrTch(){
+  const box=document.getElementById('pr-names-tl');if(!box)return;
+  if(prLegacyOff){const all=(S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role));if(all.length){prExcl=all.map(x=>String(x.id));prLegacyOff=false;prxSave();}}
+  const ts=classTchs(curPrC);
+  box.innerHTML=ts.length?ts.map(x=>'<label class="chk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(prExcl.includes(String(x.id))?'':' checked')+' onchange="prTchSet(this.dataset.id,this.checked)"> اطبع اسم '+(stIsF(x)?'المعلمة':'المعلم')+': <b>'+esc(x.name)+'</b></label>').join(''):'<div style="font-size:12px;color:#6b7280">لا معلم مُسنَد إلى هذا القسم، فيبقى مكان اسم المعلم فارغًا.</div>';
+}
 // تذييل التوقيع في الكشف والبطاقة: العنوان يتبع جنس معلم القسم (المعلم/المعلمة) وجنس المدير، والأسماء إن فُعِّل الخيار
 function signHtml(ci,nt,nd){
   const ts=classTchs(ci),d=dirRec();
+  const shown=nt?ts.filter(x=>!prExcl.includes(String(x.id))):[];   // المعلمون الذين تُطبع أسماؤهم
   let t;
   if(!ts.length)t='المعلم / المعلمة:';
-  else if(nt)t=ts.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
+  else if(shown.length)t=shown.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
   else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
   const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(nd&&d?' '+esc(d.name):'');
   return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
@@ -4415,7 +4434,11 @@ function setRole(r,id){
   if(r==='teacher'&&!isAdmin){
     const mc=myClasses();
     if(mc.length){curSC=curGC=curAC=curRkC=curPrC=mc[0];}
-    if(!restoreNav())showPage('att',$('tab-att'));
+    if(!restoreNav()){
+      // أول فتح للتطبيق على هذا الجهاز: يبدأ المعلم من «وثائق المعلم» (مرة واحدة)، وبعدها من «الحضور والغياب»
+      let first=false;try{const k='madrassety_firstdocs_'+meId;if(!localStorage.getItem(k)){localStorage.setItem(k,'1');first=true;}}catch(e){}
+      if(first&&$('tab-tdocs'))showPage('tdocs',$('tab-tdocs'));else showPage('att',$('tab-att'));
+    }
   }else{
     if(!restoreNav())showPage('att',$('tab-att'));
   }
@@ -5418,7 +5441,7 @@ function renderPrep(){
     if(!prepAdminEnsure(st.id,[prepD.slice(0,7)],()=>{const s2=prepStaff(),pg=document.getElementById('page-prep');if(s2&&s2.id===st.id&&pg&&pg.classList.contains('active'))renderPrep();})){
       box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">⏳ جارٍ جلب تحضير المعلم من السحابة…</span></div>';return;}
   }
-  if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🔒 أخفى المعلم «'+esc(st.name)+'» دفتر تحضيره عن المدير.</span></div>';return;}
+  if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">📭 لا يوجد تحضير لعرضه.</span></div>';return;}   // لا يُذكر للمدير أن المعلم أخفاه
   prepSyncUi();
   if(!isAdmin)prepWarm(st);
   const mine=prepAll()[st.id]||{};
@@ -6476,7 +6499,7 @@ function tdRatio(d,p){return d.letter.some(r=>p>=r[0]&&p<=r[1])?'1275/1650':'124
 function tdSecOf(d,p){const s=d.secs.find(x=>p>=x[1]&&p<=x[2]);return s?s[0]:'';}
 // المدير لا يرى تحضير معلم أخفاه عنه
 function prepLocked(st){return isAdmin&&!!st&&docsHidden(st.id);}
-function prepGuard(st){if(prepLocked(st)){showToast('🔒 أخفى المعلم وثائقه عنك');return true;}return false;}
+function prepGuard(st){if(prepLocked(st)){showToast('📭 لا يوجد تحضير لعرضه');return true;}return false;}
 function tdShare(h){
   const st=prepStaff();if(!st||isAdmin||viewingYear)return;
   docsSetHidden(st.id,h);renderTdocs();
@@ -6495,11 +6518,8 @@ function renderTdocs(){
   else if(isAdmin){
     if(prepAErr[st.id])sh.innerHTML=prepAdminErrHtml(st.id);
     else if(!prepAdminEnsure(st.id,[],()=>{const pg=document.getElementById('page-tdocs');if(pg&&pg.classList.contains('active'))renderTdocs();}))
-      sh.innerHTML='<div class="td-sh"><div>⏳ جارٍ جلب حالة دفتر التحضير من السحابة…</div></div>';
-    else{
-      const hid=docsHidden(st.id);
-      sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 أخفى المعلم دفتر تحضيره عنك':'👁️ المعلم يُظهر لك دفتر تحضيره')+'<small>الجدول وفرق الكناسة ووثائق المنهاج ليست سرّية، والتحضير وحده يملك المعلم إخفاءه.</small></div></div>';
-    }
+      sh.innerHTML='<div class="td-sh"><div>⏳ جارٍ التحميل…</div></div>';
+    else sh.innerHTML='';   // لا لافتة للمدير عن حالة إخفاء الدفتر
   }else{
     const hid=docsHidden(st.id);
     sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 دفتر تحضيرك مخفي عن المدير':'👁️ دفتر تحضيرك ظاهر للمدير')+'<small>أنت من يقرّر: أخفِه ما شئت وأظهره له متى أردت.</small></div>'
@@ -6515,7 +6535,7 @@ function tdocRender(){
   const LVN=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'];
   let prepCard='';
   if(st){
-    if(prepLocked(st))prepCard='<button class="td-card lock" disabled><span class="i">📓</span><span><b>دفتر التحضير</b><small>🔒 أخفاه المعلم عنك</small></span></button>';
+    if(prepLocked(st))prepCard='';   // دفتر مخفي عن المدير: لا بطاقة له ولا إشارة إلى إخفائه
     else if(isAdmin)prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>ما حضّره '+esc(st.name)+' (يُقرأ من السحابة)</small></span></button>';
     else{
       const n=Object.keys(prepAll()[st.id]||{}).length,ms=prepMonthStat(st,todayISO());
