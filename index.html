@@ -645,9 +645,9 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       </details>
       <div id="res-list"></div>
     </details>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pr-names-t" checked onchange="prNamesSet('t',this.checked)"> اطبع اسم المعلم تحت التوقيع</label>
+    <div id="pr-names-tl" style="margin-top:8px"></div>
     <label class="chk"><input type="checkbox" id="pr-names-d" checked onchange="prNamesSet('d',this.checked)"> اطبع اسم المدير تحت التوقيع</label>
-    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم، ويظهر اسم معلم القسم إن كان مسنَدًا إليه.</div>
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم. إن كان للقسم عدة معلمين فاختر من تُطبع أسماؤهم، ومن تركت اسمه غير مفعَّل لا يظهر اسمه في الكشف. يُحفظ اختيارك على هذا الجهاز.</div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
       <button class="btn btn-blue btn-full" onclick="downloadPDF()">⬇️ تحميل الكشف بصيغة PDF</button>
@@ -1118,6 +1118,18 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="modal-bg" id="modal-sabs">
+  <div class="modal">
+    <h3>🚫 الغياب عن الامتحان</h3>
+    <div id="sa-who" style="font-weight:800;margin-bottom:8px"></div>
+    <button type="button" class="btn btn-full" id="sa-whole" style="background:#fee2e2;color:#991b1b" onclick="saWhole()">🚫 غائب عن الامتحان كله</button>
+    <div style="font-size:12.5px;color:#555;margin:12px 0 4px;font-weight:700">أو غائب عن مواد محدّدة ويمتحن في بقية المواد:</div>
+    <div id="sa-list"></div>
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin-top:6px">المادة التي غاب عنها تُحسب صفرًا في المجموع والمعدل، ويظهر «غ» مكان درجتها في الكشوف، وتُحذف درجتها المدوّنة. وإن دُوِّنت لها درجة لاحقًا زال الغياب عنها.</div>
+    <div class="modal-footer"><button class="btn btn-gold" style="flex:1" onclick="saSave()">✅ حفظ</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-sabs')">إلغاء</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-move">
   <div class="modal">
     <h3>🔀 نقل تلميذ إلى قسم آخر</h3>
@@ -1293,6 +1305,11 @@ const SUB_DOMS={
 };
 const DOMSEP='›';
 function domKey(sub,dom){return sub+DOMSEP+dom;}
+// غائب عن مادة واحدة (ويمتحن في بقية المواد): علامة «_sa›المادة» = 1، وتُحذف درجة المادة فتُحسب صفرًا في المجموع والمعدل، ويظهر «غ» مكان درجتها
+const SAK='_sa'+DOMSEP;
+function isSubAbs(id,ex,sub){const g=(((S.grades||{})[id]||{})[ex])||{};return !!g[SAK+sub]&&g[sub]===undefined;}   // إن دُوِّنت لها درجة بعد ذلك فالدرجة هي المعتمدة
+function subAbsN(id,ex,ci){return getSubs(ci).filter(x=>isSubAbs(id,ex,x.name)).length;}
+function saClear(stu,ex,sub){const g=((S.grades||{})[stu.id]||{})[ex];if(g&&g[SAK+sub]){delete g[SAK+sub];markG(stu.id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');}}
 // مستوى القسم (0..5 = السنة الأولى..السادسة): الأقسام الستة الأولى بترتيبها، والقسم المضاف له مستواه في S.classLv
 function lvOf(ci){ci=Number(ci);if(ci<6)return ci;const v=S.classLv&&S.classLv[ci];return (Number.isInteger(v)&&v>=0&&v<=5)?v:5;}
 function getSubs(ci){const l=lvOf(ci);return SUBS.filter(s=>s.coeff[l]>0);}
@@ -1462,9 +1479,10 @@ function logLine(it){
   if(it.k==='__imp')return {who:'لصق قائمة',what:'📥 '+(cn||'القسم')+': جديد '+(it.a||0)+'، محدَّث '+(it.u||0),chg:''};
   if(it.k==='__staff')return {who:it.n||'—',what:'👨‍🏫 '+it.a+' عضو في الطاقم',chg:''};
   if(it.k==='__move')return {who:it.n||'—',what:'🔀 نقل من «'+((S.classes||[])[it.o]||'?')+'» إلى «'+(cn||'?')+'»',chg:''};
-  const lab=it.k==='_res'?'النتيجة':(it.k==='_men'?'التقدير':(it.k==='_absent'?'الغياب عن الامتحان':String(it.k).split(DOMSEP).join(' › ')));
+  const isSa=String(it.k).indexOf(SAK)===0;
+  const lab=it.k==='_res'?'النتيجة':(it.k==='_men'?'التقدير':(it.k==='_absent'?'الغياب عن الامتحان':(isSa?'الغياب عن مادة «'+String(it.k).slice(SAK.length)+'»':String(it.k).split(DOMSEP).join(' › '))));
   const st=(S.students||[]).find(x=>x.id===it.s);
-  const fv=x=>{if(it.k==='_absent')return (x===''||x===null||x===undefined)?wPres(st):wAbs(st);if(x===''||x===null||x===undefined)return '—';return it.k==='_res'?resL(x,st):x;};
+  const fv=x=>{if(it.k==='_absent'||isSa)return (x===''||x===null||x===undefined)?wPres(st):wAbs(st);if(x===''||x===null||x===undefined)return '—';return it.k==='_res'?resL(x,st):x;};
   return {who:it.n||'—',what:lab+' — الامتحان '+exn,chg:'<span style="color:#b91c1c">'+esc(fv(it.o))+'</span> ← <b style="color:#166534">'+esc(fv(it.v))+'</b>'};
 }
 function logCatOf(it){const k=String(it.k||'');if(k.indexOf('__att')===0)return 'att';if(['__add','__edit','__del','__move','__imp','__rst'].includes(k))return 'stu';if(k==='__staff')return 'staff';return 'grade';}
@@ -2569,7 +2587,7 @@ function setG(id,ex,sub,val){
     delete S.grades[id][ex][sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');
   }else{
     const v=Math.min(max,Math.max(0,num));
-    S.grades[id][ex][sub]=v;markG(id,ex,sub,v);logGrade(stu,ex,sub,old,v);
+    S.grades[id][ex][sub]=v;markG(id,ex,sub,v);logGrade(stu,ex,sub,old,v);saClear(stu,ex,sub);
   }
 }
 // درجة مجال من مادة مركّبة: تُحفظ بمفتاح «المادة›المجال» ويُحدَّث مجموع المادة تلقائيًا (لا يتجاوز درجتها)
@@ -2597,7 +2615,7 @@ function setD(id,ex,sub,dom,val,q){
     const room=Math.max(0,Math.round((max-others)*100)/100);
     const v=Math.max(0,Math.min(num,room));
     if(num>room&&!q)showToast('⚠️ مجموع «'+sub+'» لا يتجاوز '+max+' — المتاح لهذا المجال '+room);
-    g[k]=v;markG(id,ex,k,v);logGrade(stu,ex,k,oldD,v);
+    g[k]=v;markG(id,ex,k,v);logGrade(stu,ex,k,oldD,v);saClear(stu,ex,sub);
   }
   let any=false,sum=0;dms.forEach(d=>{const x=g[domKey(sub,d)];if(x!==undefined){any=true;sum+=parseFloat(x)||0;}});
   const oldT=g[sub];
@@ -2636,6 +2654,45 @@ function toggleExAbs(id){
   markG(id,ex,'_absent',was?'':1);logGrade(stu,ex,'_absent',was?1:'',was?'':1);
   gradeRowRefresh(id);sv();updateStats();
   showToast(was?'↩️ أُلغي الغياب':'🚫 '+(fm?'سُجّلت غائبة':'سُجّل غائبًا')+' عن الامتحان');
+}
+// نافذة «الغياب عن الامتحان»: غائب عن الامتحان كله، أو عن مواد محددة ويمتحن في البقية
+let saId=null;
+function saOpen(id){
+  const stu=(S.students||[]).find(x=>x.id===id);
+  if(!stu||viewingYear)return;
+  if(!canGrade(stu.classIdx)){showToast('⚠️ الدرجات يدوّنها المعلم المسنَد إليه القسم فقط');return;}
+  if(examIsClosed(curEx)){showToast('🔒 هذا الامتحان مغلق');return;}
+  saId=id;
+  const g=((S.grades||{})[id]||{})[curEx]||{};
+  document.getElementById('sa-who').textContent=stu.name+' — الامتحان '+['','الأول','الثاني','الثالث'][curEx];
+  document.getElementById('sa-list').innerHTML=getSubs(curGC).map(x=>{
+    const dm=SUB_DOMS[x.name],has=g[x.name]!==undefined||(dm&&dm.some(d=>g[domKey(x.name,d)]!==undefined));
+    return '<label class="chk" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-sub="'+esc(x.name)+'"'+(isSubAbs(id,curEx,x.name)?' checked':'')+'> <span>'+esc(x.name)+(has?' <small style="color:#6b7280">(لها درجة مدوّنة)</small>':'')+'</span></label>';
+  }).join('');
+  document.getElementById('sa-whole').textContent='🚫 '+wAbs(stu)+' عن الامتحان كله';
+  openModal('modal-sabs');
+}
+function saWhole(){const id=saId;closeModal('modal-sabs');if(id!==null)toggleExAbs(id);}
+function saSave(){
+  const id=saId,stu=(S.students||[]).find(x=>x.id===id);
+  if(!stu||viewingYear||!canGrade(stu.classIdx)||examIsClosed(curEx)){closeModal('modal-sabs');return;}
+  const ex=curEx,boxes=[...document.querySelectorAll('#sa-list input[data-sub]')];
+  if(!S.grades)S.grades={};if(!S.grades[id])S.grades[id]={};if(!S.grades[id][ex])S.grades[id][ex]={};
+  const g=S.grades[id][ex];
+  const hasGrade=sub=>{const dm=SUB_DOMS[sub];return g[sub]!==undefined||(dm&&dm.some(d=>g[domKey(sub,d)]!==undefined));};
+  const toAbs=boxes.filter(b=>b.checked&&!isSubAbs(id,ex,b.dataset.sub)).map(b=>b.dataset.sub);
+  const toBack=boxes.filter(b=>!b.checked&&isSubAbs(id,ex,b.dataset.sub)).map(b=>b.dataset.sub);
+  const loses=toAbs.filter(hasGrade);
+  if(loses.length&&!confirm('ستُحذف الدرجة المدوّنة في: '+loses.join('، ')+'\nلأن '+(isF(stu)?'التلميذة':'التلميذ')+' '+(isF(stu)?'غائبة':'غائب')+' عنها. متابعة؟'))return;
+  toAbs.forEach(sub=>{
+    const old=g[sub];
+    if(old!==undefined){delete g[sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');}
+    (SUB_DOMS[sub]||[]).forEach(d=>{const k=domKey(sub,d),o=g[k];if(o!==undefined){delete g[k];markG(id,ex,k,null);logGrade(stu,ex,k,o,'');}});
+    g[SAK+sub]=1;markG(id,ex,SAK+sub,1);logGrade(stu,ex,SAK+sub,'',1);
+  });
+  toBack.forEach(sub=>{delete g[SAK+sub];markG(id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');});
+  closeModal('modal-sabs');
+  if(toAbs.length||toBack.length){gradeRowRefresh(id);sv();updateStats();showToast('✅ حُفظ الغياب عن المواد');}
 }
 function calcTotal(id,ex,ci){
   if(isExAbs(id,ex))return 0;   // الغائب يُحسب صفرًا (درجاته المدوّنة تبقى محفوظة ومخفية)
@@ -2703,7 +2760,7 @@ function renderGrades(){
     const tn=(S.staff||[]).filter(s=>(s.classIdxs||[]).includes(curGC)).map(s=>esc(s.name)).join('، ');
     gnote=`<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:12px;text-align:center">👁️ عرض فقط — يدوّن الدرجات المعلم المسنَد إليه هذا القسم${tn?' ('+tn+')':''}</div>`;
   }
-  else if(canG)gnote='<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;text-align:center">💡 اكتب مجموع «اللغة العربية» و«التربية الإسلامية» و«الرياضيات» مباشرة في خانة كل مادة، أو اضغط على اسم المادة في أعلى الجدول لتدوين درجات مجالاتها فيصبح مجموعها تلقائيًا.</div><div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px;text-align:center">💡 غاب تلميذ عن الامتحان؟ اضغط خانة «الغياب» في صفّه فيظهر «غائب»</div>';
+  else if(canG)gnote='<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;text-align:center">💡 اكتب مجموع «اللغة العربية» و«التربية الإسلامية» و«الرياضيات» مباشرة في خانة كل مادة، أو اضغط على اسم المادة في أعلى الجدول لتدوين درجات مجالاتها فيصبح مجموعها تلقائيًا.</div><div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px;text-align:center">💡 غاب تلميذ عن الامتحان كله أو عن مادة واحدة؟ اضغط خانة «الغياب» في صفّه واختر</div>';
   wrap.innerHTML=gnote+`<table><thead>${th}</thead><tbody>${rows}</tbody></table>`;
 }
 function gradeRowHtml(stu){
@@ -2712,6 +2769,7 @@ function gradeRowHtml(stu){
   const abs=isExAbs(stu.id,curEx),can=canGrade(curGC)&&!examIsClosed(curEx);
   const inputs=subs.map((s,si)=>{
     const dm=SUB_DOMS[s.name];
+    if(!abs&&isSubAbs(stu.id,curEx,s.name))return`<td class="sa-c"${(dm&&s.name===curDomSub)?` colspan="${dm.length+1}"`:''}${can?` onclick="saOpen(${stu.id})" title="غائب عن هذه المادة — اضغط للتعديل"`:''}>غ</td>`;
     if(!dm)return`<td><input class="gi" type="number" min="0" max="${s.coeff[lvOf(curGC)]}" step="0.5"
     value="${(!abs&&g[s.name]!==undefined)?g[s.name]:''}"
     ${(can&&!abs)?'':'disabled'} onchange="setG(${stu.id},${curEx},'${s.name}',this.value);liveUpdate(${stu.id})"></td>`;
@@ -2732,9 +2790,10 @@ function gradeRowHtml(stu){
     extra=`${ec(1)}${ec(2)}${ec(3)}<td class="avg-cell ${grCls(yr)}" id="yr-${stu.id}">${yr}</td>`;
   }
   const ac=absTotal(stu.id,curGC);
+  const sn=abs?0:subAbsN(stu.id,curEx,curGC),snT=sn?`<small class="sa-n">غ ${sn} ${sn>2?'مواد':'مادة'}</small>`:'';
   const absCell=can
-    ?`<td class="abs-td"><button type="button" class="abs-btn${abs?' on':''}" onclick="toggleExAbs(${stu.id})">${abs?wAbs(stu):(ac||'—')}${(abs&&ac)?`<small>${ac} غياب</small>`:''}</button></td>`
-    :`<td class="abs-td">${abs?`<span class="abs-chip">${wAbs(stu)}</span>`:(ac||'—')}</td>`;
+    ?`<td class="abs-td"><button type="button" class="abs-btn${abs?' on':''}" onclick="${abs?'toggleExAbs':'saOpen'}(${stu.id})">${abs?wAbs(stu):(ac||'—')}${(abs&&ac)?`<small>${ac} غياب</small>`:''}${snT}</button></td>`
+    :`<td class="abs-td">${abs?`<span class="abs-chip">${wAbs(stu)}</span>`:(ac||'—')}${snT}</td>`;
   return`<tr id="row-${stu.id}"${abs?' class="abs-row"':''}>
     <td>${esc(stu.callNum||'—')}</td><td class="r">${esc(stu.name)}${(stu.nameFr&&canFrNames())?`<br><small dir="ltr" style="color:#2563eb;font-weight:700">${esc(stu.nameFr)}</small>`:''}</td>
     ${inputs}
@@ -2894,7 +2953,7 @@ function gbApply(){
   P.cells.forEach(({stu,f,v})=>{
     if(!S.grades[stu.id])S.grades[stu.id]={};if(!S.grades[stu.id][ex])S.grades[stu.id][ex]={};
     const g=S.grades[stu.id][ex];
-    if(f.k==='S'){const old=g[f.sub];g[f.sub]=v;markG(stu.id,ex,f.sub,v);logGrade(stu,ex,f.sub,old,v);done++;}
+    if(f.k==='S'){const old=g[f.sub];g[f.sub]=v;markG(stu.id,ex,f.sub,v);logGrade(stu,ex,f.sub,old,v);saClear(stu,ex,f.sub);done++;}
     else{
       domAsk[ex+'|'+f.sub]=1;   // وافق المستخدم في المعاينة على استبدال المجموع القديم
       if(setD(stu.id,ex,f.sub,f.dom,String(v),true)!==false){done++;if(Number(g[domKey(f.sub,f.dom)])!==v)capped++;}
@@ -2973,7 +3032,8 @@ const BUL_CSS=`
 .bul table.bul-cls td.r{text-align:right;white-space:normal;word-break:break-word;padding:5px 5px 5px 2px}
 .bul table.bul-cls td.rs,.bul.kp table.bul-cls td.rs{font-size:16px;font-weight:900;line-height:1.2;-webkit-text-stroke:.35px currentColor;text-shadow:.35px 0 0 currentColor}
 .bul .bul-info b.ok{color:#15803d}.bul .bul-info b.no{color:#dc2626}.bul .bul-info b.wk{color:#c2410c}
-.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
+.sa-c{background:#fef2f2;color:#b91c1c;font-weight:900;text-align:center;cursor:pointer}.abs-btn small.sa-n{display:block;font-size:9.5px;font-weight:800;color:#b91c1c;line-height:1.1}.abs-btn.on small.sa-n{color:inherit}
+.bul table.bul-cls td.xab{font-weight:900;letter-spacing:.2px}.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
 @media print{.bul table.bul-cls td{font-size:14px;font-weight:800;padding:5px 1px}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:8px 1px}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:165px}.bul table.bul-cls{min-width:0!important}.bul-wrap{overflow:visible}body{background:#fff!important;min-height:0!important}.bul{margin:0 auto;max-width:none;break-after:auto;page-break-after:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bul.bulc{break-after:page;page-break-after:always}.bul.bulc:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc){height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;padding:2.5mm 4mm;display:flex;flex-direction:column}.bul.pgend{break-after:page;page-break-after:always}.bul.pgend:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc) .bul-side{font-size:16px;font-weight:800;line-height:1.2}.bul:not(.bulc) .bul-logo{width:46px;height:46px}.bul:not(.bulc) .bul-exam{font-size:13px;margin:1px 0}.bul:not(.bulc) .bul-banner{font-size:15px;padding:1px 0;margin-bottom:2px}.bul:not(.bulc) .bul-info{margin-bottom:2px;font-size:10.5px}.bul:not(.bulc) th,.bul:not(.bulc) td{padding:.6px 3px;font-size:14px;font-weight:800;line-height:1.2}.bul:not(.bulc) .v{font-size:14px}.bul:not(.bulc) .res{font-size:19px}.bul:not(.bulc) .bul-sign{min-height:18px;margin-top:auto;padding-top:3px;font-size:11px}.bul:not(.bulc) .bul-rank{margin-bottom:1px}.bul:not(.bulc) .bul-rank>span{padding:1px 12px;font-size:11.5px}@page{size:A4;margin:10mm}}
 
 .bul.kp{display:flex;flex-direction:column;position:relative;padding-bottom:11mm}
@@ -3072,10 +3132,13 @@ function selPrType(t,el){
   if(t!=='class'&&curPrEx===4){const e3=document.querySelectorAll('#pr-exams .etab')[2];if(e3)selPrExam(3,e3);}
 }
 function fillPrStu(){
+  renderPrTch();
   const sel=$('pr-stu');if(!sel)return;
   const old=sel.value;
   const stus=getStuByClass(curPrC);
-  sel.innerHTML=`<option value="all">كل طلاب القسم (${stus.length})</option>`+stus.map(s=>`<option value="${s.id}">${esc(s.callNum||'—')} — ${esc(s.name)}</option>`).join('');
+  const ab=s=>curPrEx<3&&isExAbs(s.id,curPrEx);   // غائب عن هذا الامتحان: لا كشف فردي له
+  const nAb=stus.filter(ab).length;
+  sel.innerHTML=`<option value="all">كل طلاب القسم (${stus.length-nAb})${nAb?' — يُستثنى الغائبون ('+nAb+')':''}</option>`+stus.map(s=>`<option value="${s.id}">${esc(s.callNum||'—')} — ${esc(s.name)}${ab(s)?' (غائب)':''}</option>`).join('');
   if(old&&[...stus.map(s=>String(s.id)),'all'].includes(old))sel.value=old;
   renderResSel();
 }
@@ -3186,7 +3249,7 @@ function renderResSel(){
 function hasAnn(id){return hasGr(id,1)||hasGr(id,2)||hasGr(id,3);}
 function hasGr(id,ex){
   const g=((S.grades||{})[id]||{})[ex]||{};
-  return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);
+  return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&k.indexOf('_sa›')!==0&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);
 }
 function buildPrint(){
   if(docMode)return docMode.html;
@@ -3224,7 +3287,10 @@ function buildBulletins(ci,exam,which){
   if(!all.length)return '<div class="empty">لا يوجد طلاب في هذا القسم</div>';
   const fin=s=>parseFloat(exam===3?calcYearAvg(s.id,ci):calcAvg(s.id,exam,ci));
   const rankOf=s=>1+all.filter(o=>fin(o)>fin(s)).length;
-  const list=which&&which!=='all'?all.filter(s=>String(s.id)===String(which)):all.slice().sort((a,b)=>rankOf(a)-rankOf(b)||parseFloat(a.callNum||0)-parseFloat(b.callNum||0));
+  const noCard=s=>exam<3&&isExAbs(s.id,exam);   // الغائب عن الامتحان الأول أو الثاني: لا كشف فردي له (الثالث يضم المعدل السنوي فيبقى له كشف)
+  if(which&&which!=='all'){const one=all.find(s=>String(s.id)===String(which));if(one&&noCard(one))return '<div class="empty">'+esc(one.name)+' '+(isF(one)?'مسجَّلة غائبة':'مسجَّل غائبًا')+' عن هذا الامتحان، فلا كشف فردي '+(isF(one)?'لها':'له')+'.</div>';}
+  const list=which&&which!=='all'?all.filter(s=>String(s.id)===String(which)):all.filter(s=>!noCard(s)).sort((a,b)=>rankOf(a)-rankOf(b)||parseFloat(a.callNum||0)-parseFloat(b.callNum||0));
+  if(!list.length)return '<div class="empty">كل تلاميذ القسم مسجَّلون غائبين عن هذا الامتحان، فلا كشوف فردية.</div>';
   // كل ورقة (كشفان) في غلاف pg2 له هامش علوي وجانبي في الطباعة، فيتكرر الهامش في كل صفحة (حشو body لا يتكرر إلا في الأولى)
   const parts=list.map((s,i)=>buildBulletin(s,ci,exam,rankOf(s),false)+(i%2===0&&i<list.length-1?'<div class="cutline"></div>':''));
   let out='';for(let i=0;i<parts.length;i+=2)out+='<div class="pg2">'+parts[i]+(parts[i+1]||'')+'</div>';
@@ -3261,7 +3327,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
     else if(r<=n){
       const sb=subs[r-1];const v=abx?undefined:g[sb.name];
       c1=`<td class="sub">${esc(sb.name)}</td>`;
-      c2=`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
+      c2=(!abx&&isSubAbs(stu.id,exam,sb.name))?`<td><span class="v no">${wAbs(stu)}</span></td>`:`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
     }else if(r===n+1){
       c1='<td class="sub">المجموع</td>';
       c2=`<td><span class="v">${has?calcTotal(stu.id,exam,ci)+'\\'+mt:'—'}</span></td>`;
@@ -3301,12 +3367,12 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
       ${rows}
 
     </table>
-    ${signHtml(ci,prNamesT&&!noNames,prNamesD&&!noNames)}
+    ${signHtml(ci,!noNames,prNamesD&&!noNames)}
   </div>`;
 }
 
 // ============ KASHF - الكشف الرسمي العمودي ============
-function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderResSel();}
+function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');fillPrStu();}
 
 function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
@@ -3380,9 +3446,9 @@ function buildKashf(ci,exam){
       <td>${esc(s.callNum||'—')}</td>
       <td class="r${nl>1?' w':''}">${esc(s.name)}</td>
       <td>${esc(s.schoolNum||'—')}</td>
-      ${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):'—'}</td>`).join('')}
+      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):((!d.abs&&isSubAbs(s.id,exam,sb.name))?'<span class="no">غ</span>':'—')}</td>`).join('')}
       ${isAn?'':`<td>${d.has?`<span class="v">${calcTotal(s.id,exam,ci)}</span>`:'—'}</td>
-      <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}
+      <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
       <td class="${RESC[d.res]||''} rs">${resLines(d).map(esc).join('<br>')}</td>
     </tr>`;
@@ -3405,7 +3471,7 @@ function buildKashf(ci,exam){
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
-  const sign=signHtml(ci,prNamesT,prNamesD);
+  const sign=signHtml(ci,true,prNamesD);
   return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
@@ -4201,19 +4267,32 @@ function roleLbl(st){const r=(st&&st.role)||'';if(!r)return '';return stIsF(st)?
 function dirRec(){return (S.staff||[]).find(isDirRec);}
 function dirTitle(d){return stIsF(d)?'مديرة المدرسة':'مدير المدرسة';}
 function classTchs(ci){return (S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role)&&(x.classIdxs||[]).includes(ci));}
-// خيار الطباعة: اسم معلم القسم واسم المدير تحت التوقيع (يُحفظ على الجهاز، وهو مفعّل افتراضيًا)
-// خياران مستقلان: اسم المعلم، واسم المدير (الإعداد القديم الواحد يُنقل إليهما إن لم يُضبطا بعد)
-const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d';
-let prNamesT=true,prNamesD=true;
-try{const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY);prNamesT=t===null?old:t!=='0';prNamesD=d===null?old:d!=='0';}catch(e){}
-setTimeout(()=>{const a=document.getElementById('pr-names-t'),b=document.getElementById('pr-names-d');if(a)a.checked=prNamesT;if(b)b.checked=prNamesD;},0);
-function prNamesSet(which,v){v=!!v;if(which==='t'){prNamesT=v;try{localStorage.setItem(PRNT_KEY,v?'1':'0');}catch(e){}}else{prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
+// خيارات الطباعة تحت التوقيع (تُحفظ على الجهاز): اسم المدير (مفعّل افتراضيًا)، وأسماء المعلمين فرادى: كل معلم يُطبع اسمه إلا من استُثني
+// (الإعداد القديم الواحد لأسماء المعلمين: إن كان مُطفأً تُستثنى أسماء المعلمين الحاليين مرة واحدة)
+const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d',PRNX_KEY='madrassety_prnames_x';
+let prNamesD=true,prExcl=[],prLegacyOff=false;
+try{
+  const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY),x=localStorage.getItem(PRNX_KEY);
+  prNamesD=d===null?old:d!=='0';
+  if(x!==null)prExcl=(JSON.parse(x)||[]).map(String);else if(!(t===null?old:t!=='0'))prLegacyOff=true;
+}catch(e){}
+setTimeout(()=>{const b=document.getElementById('pr-names-d');if(b)b.checked=prNamesD;},0);
+function prxSave(){try{localStorage.setItem(PRNX_KEY,JSON.stringify(prExcl));}catch(e){}}
+function prNamesSet(which,v){v=!!v;if(which==='d'){prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
+function prTchSet(id,v){id=String(id);prExcl=prExcl.filter(x=>x!==id);if(!v)prExcl.push(id);prxSave();}
+function renderPrTch(){
+  const box=document.getElementById('pr-names-tl');if(!box)return;
+  if(prLegacyOff){const all=(S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role));if(all.length){prExcl=all.map(x=>String(x.id));prLegacyOff=false;prxSave();}}
+  const ts=classTchs(curPrC);
+  box.innerHTML=ts.length?ts.map(x=>'<label class="chk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(prExcl.includes(String(x.id))?'':' checked')+' onchange="prTchSet(this.dataset.id,this.checked)"> اطبع اسم '+(stIsF(x)?'المعلمة':'المعلم')+': <b>'+esc(x.name)+'</b></label>').join(''):'<div style="font-size:12px;color:#6b7280">لا معلم مُسنَد إلى هذا القسم، فيبقى مكان اسم المعلم فارغًا.</div>';
+}
 // تذييل التوقيع في الكشف والبطاقة: العنوان يتبع جنس معلم القسم (المعلم/المعلمة) وجنس المدير، والأسماء إن فُعِّل الخيار
 function signHtml(ci,nt,nd){
   const ts=classTchs(ci),d=dirRec();
+  const shown=nt?ts.filter(x=>!prExcl.includes(String(x.id))):[];   // المعلمون الذين تُطبع أسماؤهم
   let t;
   if(!ts.length)t='المعلم / المعلمة:';
-  else if(nt)t=ts.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
+  else if(shown.length)t=shown.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
   else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
   const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(nd&&d?' '+esc(d.name):'');
   return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
@@ -4415,7 +4494,8 @@ function setRole(r,id){
   if(r==='teacher'&&!isAdmin){
     const mc=myClasses();
     if(mc.length){curSC=curGC=curAC=curRkC=curPrC=mc[0];}
-    if(!restoreNav())showPage('att',$('tab-att'));
+    // كل فتح جديد للتطبيق يبدأ المعلم من «وثائق المعلم» (وإعادة تحميل الصفحة في الجلسة نفسها ترجعه إلى ما كان فيه)
+    if(!restoreNav())showPage($('tab-tdocs')?'tdocs':'att',$('tab-tdocs')||$('tab-att'));
   }else{
     if(!restoreNav())showPage('att',$('tab-att'));
   }
@@ -4803,7 +4883,7 @@ function stSet(m,el){stMode=m;document.querySelectorAll('#st-modes .etab').forEa
 function stExSet(n,el){stEx=n;document.querySelectorAll('#st-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderStats();}
 function stMonthSet(v){if(v){stMonth=v;renderStats();}}
 function classTeachers(ci){return (S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).includes(ci)).map(x=>x.name);}
-function hasVal(id,ex,name){const v=(((S.grades||{})[id]||{})[ex]||{})[name];return v!==undefined&&v!==''&&v!==null;}
+function hasVal(id,ex,name){const v=(((S.grades||{})[id]||{})[ex]||{})[name];return (v!==undefined&&v!==''&&v!==null)||isSubAbs(id,ex,name);}
 function progData(ex){
   return S.classes.map((c,ci)=>{
     const stus=getStuByClass(ci);if(!stus.length)return null;
@@ -5418,7 +5498,7 @@ function renderPrep(){
     if(!prepAdminEnsure(st.id,[prepD.slice(0,7)],()=>{const s2=prepStaff(),pg=document.getElementById('page-prep');if(s2&&s2.id===st.id&&pg&&pg.classList.contains('active'))renderPrep();})){
       box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">⏳ جارٍ جلب تحضير المعلم من السحابة…</span></div>';return;}
   }
-  if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#854d0e">🔒 أخفى المعلم «'+esc(st.name)+'» دفتر تحضيره عن المدير.</span></div>';return;}
+  if(prepLocked(st)){box.innerHTML='<div class="stu-count"><span style="font-size:12px;color:#666">📭 لا يوجد تحضير لعرضه.</span></div>';return;}   // لا يُذكر للمدير أن المعلم أخفاه
   prepSyncUi();
   if(!isAdmin)prepWarm(st);
   const mine=prepAll()[st.id]||{};
@@ -6476,7 +6556,7 @@ function tdRatio(d,p){return d.letter.some(r=>p>=r[0]&&p<=r[1])?'1275/1650':'124
 function tdSecOf(d,p){const s=d.secs.find(x=>p>=x[1]&&p<=x[2]);return s?s[0]:'';}
 // المدير لا يرى تحضير معلم أخفاه عنه
 function prepLocked(st){return isAdmin&&!!st&&docsHidden(st.id);}
-function prepGuard(st){if(prepLocked(st)){showToast('🔒 أخفى المعلم وثائقه عنك');return true;}return false;}
+function prepGuard(st){if(prepLocked(st)){showToast('📭 لا يوجد تحضير لعرضه');return true;}return false;}
 function tdShare(h){
   const st=prepStaff();if(!st||isAdmin||viewingYear)return;
   docsSetHidden(st.id,h);renderTdocs();
@@ -6495,11 +6575,8 @@ function renderTdocs(){
   else if(isAdmin){
     if(prepAErr[st.id])sh.innerHTML=prepAdminErrHtml(st.id);
     else if(!prepAdminEnsure(st.id,[],()=>{const pg=document.getElementById('page-tdocs');if(pg&&pg.classList.contains('active'))renderTdocs();}))
-      sh.innerHTML='<div class="td-sh"><div>⏳ جارٍ جلب حالة دفتر التحضير من السحابة…</div></div>';
-    else{
-      const hid=docsHidden(st.id);
-      sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 أخفى المعلم دفتر تحضيره عنك':'👁️ المعلم يُظهر لك دفتر تحضيره')+'<small>الجدول وفرق الكناسة ووثائق المنهاج ليست سرّية، والتحضير وحده يملك المعلم إخفاءه.</small></div></div>';
-    }
+      sh.innerHTML='<div class="td-sh"><div>⏳ جارٍ التحميل…</div></div>';
+    else sh.innerHTML='';   // لا لافتة للمدير عن حالة إخفاء الدفتر
   }else{
     const hid=docsHidden(st.id);
     sh.innerHTML='<div class="td-sh'+(hid?' off':'')+'"><div>'+(hid?'🔒 دفتر تحضيرك مخفي عن المدير':'👁️ دفتر تحضيرك ظاهر للمدير')+'<small>أنت من يقرّر: أخفِه ما شئت وأظهره له متى أردت.</small></div>'
@@ -6515,7 +6592,7 @@ function tdocRender(){
   const LVN=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'];
   let prepCard='';
   if(st){
-    if(prepLocked(st))prepCard='<button class="td-card lock" disabled><span class="i">📓</span><span><b>دفتر التحضير</b><small>🔒 أخفاه المعلم عنك</small></span></button>';
+    if(prepLocked(st))prepCard='';   // دفتر مخفي عن المدير: لا بطاقة له ولا إشارة إلى إخفائه
     else if(isAdmin)prepCard='<button class="td-card" onclick="tdLink(\'prep\')"><span class="i">📓</span><span><b>دفتر التحضير</b><small>ما حضّره '+esc(st.name)+' (يُقرأ من السحابة)</small></span></button>';
     else{
       const n=Object.keys(prepAll()[st.id]||{}).length,ms=prepMonthStat(st,todayISO());
@@ -7036,7 +7113,7 @@ function xlResultsSheets(ex){
     stus.forEach(s=>{
       const abs=isExAbs(s.id,ex),has=hasGr(s.id,ex)&&!abs,g=(((S.grades||{})[s.id]||{})[ex])||{};
       const r=[{v:numOrStr(s.callNum),s:3},{v:String(s.schoolNum||''),s:3},{v:s.name,s:2},{v:s.gender||'',s:3}];
-      subs.forEach(sb=>{const v=parseFloat(g[sb.name]);r.push({v:(!abs&&!isNaN(v))?v:null,s:3});});
+      subs.forEach(sb=>{const v=parseFloat(g[sb.name]);r.push({v:(!abs&&!isNaN(v))?v:((!abs&&isSubAbs(s.id,ex,sb.name))?'غ':null),s:3});});
       r.push({v:has?calcTotal(s.id,ex,ci):null,s:3},{v:has?parseFloat(calcAvg(s.id,ex,ci)):null,s:7});
       if(ex===3)r.push({v:has?parseFloat(calcYearAvg(s.id,ci)):null,s:7});
       const res=getRes(s.id,ex);
@@ -7265,7 +7342,7 @@ function chartsHtml(ex,month){
 // ---------- 3) ملف التلميذ عبر السنوات + كشف المسار ----------
 let pfId=null;
 function gTot(G,id,ex,ci){const g=((G||{})[id]||{})[ex]||{};if(g._absent)return 0;return getSubs(ci).reduce((a,s)=>a+(parseFloat(g[s.name])||0),0);}
-function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);}
+function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&k.indexOf('_sa›')!==0&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);}
 function gAbs(G,id,ex){return !!((((G||{})[id]||{})[ex]||{})._absent);}
 function pfSources(){
   const src=[];
