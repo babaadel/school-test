@@ -353,6 +353,9 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .viewer .dash-item.admin-only{display:none}
 @keyframes dfade{from{opacity:0}to{opacity:1}}
 @keyframes dslide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.gs-box{margin:8px 0;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 8px}.gs-box summary{cursor:pointer;font-weight:700;font-size:13px}
+.gs-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f7}.gs-rg{display:flex;gap:5px;align-items:center;flex-wrap:nowrap}.gs-rg span{font-size:12px;white-space:nowrap}
+.gs-rg input[type=number]{width:62px;padding:5px 4px;text-align:center;font-size:13px}.gs-rg select{padding:5px 4px;font-size:12px;width:auto}.gs-rg .men-in{width:110px;min-width:0}.gs-rg .btn{padding:4px 8px}.gs-warn{font-size:11.5px;color:#b45309;margin:6px 0;line-height:1.7}
 .res-box{margin-top:10px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px}.res-box summary{cursor:pointer;font-weight:800;font-size:14px}.res-box summary small{font-weight:600;color:#555}
 .dev-sign{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;color:#e0b100}.dev-sign b{font-weight:800;color:#fff}
 /* مكتبة الدروس المحضّرة: تصفّح كتاب المادة */
@@ -631,11 +634,19 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fg" id="pr-stu-wrap" style="margin-top:8px"><label>الطالب</label><select id="pr-stu"></select></div>
     <details class="res-box" id="res-box">
       <summary>✅ عمود النتيجة <small id="res-sum"></small></summary>
-      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة.</div>
+      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة من السلّم أدناه. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة.</div>
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
+      <details class="gs-box" id="gs-box">
+        <summary>📐 سلّم النتيجة والتقدير حسب المعدل</summary>
+        <div style="font-size:12px;color:#666;margin:6px 0">لكل نطاق من المعدل حدّد النتيجة والتقدير، ثم اضغط «تعبئة حسب المعدل» ليُطبَّق على كل تلاميذ القسم دفعة واحدة. يُحفظ السلّم على هذا الجهاز، وتبقى لك حرية تعديل أي تلميذ يدويًا.</div>
+        <datalist id="gs-men"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>
+        <div id="gs-list"></div>
+        <div class="btn-group"><button class="btn btn-blue btn-sm" onclick="gsAdd()">➕ نطاق جديد</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="gsPreset()">📋 استبدال بسلّم مقترح</button></div>
+      </details>
       <div id="res-list"></div>
     </details>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pr-names" checked onchange="prNamesSet(this.checked)"> اطبع اسم المعلم واسم المدير تحت التوقيع</label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pr-names-t" checked onchange="prNamesSet('t',this.checked)"> اطبع اسم المعلم تحت التوقيع</label>
+    <label class="chk"><input type="checkbox" id="pr-names-d" checked onchange="prNamesSet('d',this.checked)"> اطبع اسم المدير تحت التوقيع</label>
     <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم، ويظهر اسم معلم القسم إن كان مسنَدًا إليه.</div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
@@ -2238,6 +2249,7 @@ function renderStaff(){
     }
     const priv=isAdmin||s.id===meId;
     const info=priv?[
+      stGender(s)?`الجنس: <b>${esc(stGender(s))}</b>`:'',
       s.nni?`رقم بطاقة التعريف: <b dir="ltr">${esc(s.nni)}</b>`:'',
       s.fin?`الدليل المالي: <b>${esc(s.fin)}</b>`:'',
       s.phone?`الهاتف: <b dir="ltr">${esc(s.phone)}</b>`:'',
@@ -2936,14 +2948,18 @@ const BUL_CSS=`
 .bul-info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:11.5px;font-weight:700;margin-bottom:8px}
 .bul-info b{color:#1d4ed8;font-weight:700}
 .bul-rank{text-align:left;margin:0 0 5px}.bul-rank>span{display:inline-block;border:2.2px solid #dc2626;border-radius:6px;padding:2px 14px;font-size:13px;font-weight:800;color:#dc2626}.bul-rank>span+span{margin-right:8px}.bul-rank .v{color:#dc2626!important}
-.cutline{border-top:1.5px dashed #777;height:0;margin:5mm 0}
+.cutline{border-top:1.5px dashed #777;height:0;margin:4.5mm 0}
 .bul table{width:100%;border-collapse:collapse;table-layout:fixed}
 .bul th,.bul td{border:2.2px solid #000;padding:6px 3px;text-align:center;vertical-align:middle;font-size:14px;font-weight:800}
 .bul th{font-weight:800;background:#fff;color:#000;white-space:normal;line-height:1.35;font-size:14px}
 .bul td.sub{font-weight:800}
+/* جداول الكشوف الموسومة (ek): كل خط داخلي يُرسم مرة واحدة فقط (لا يتضاعف في PDF)، والإطار الخارجي أغلظ منه */
+.bul table.ek{border-collapse:separate;border-spacing:0}
+.bul table.ek th,.bul table.ek td{border:0;border-left:2.2px solid #000;border-bottom:2.2px solid #000}
+.bul table.ek .eT{border-top:3.6px solid #000}.bul table.ek .eR{border-right:3.6px solid #000}.bul table.ek .eL{border-left:3.6px solid #000}.bul table.ek .eB{border-bottom:3.6px solid #000}
 .bul .v{font-size:14px;font-weight:800;direction:ltr;unicode-bidi:isolate}
 .bul .ok{color:#15803d}.bul .no{color:#dc2626}.bul .wk{color:#c2410c}
-.bul .res{font-size:14px;font-weight:800}
+.bul .res{font-size:19px;font-weight:900;line-height:1.5;-webkit-text-stroke:.4px currentColor;text-shadow:.4px 0 0 currentColor}
 .bul .mot{font-size:14px;font-weight:800;line-height:1.7;padding:6px}
 .bul-sign{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:800;min-height:56px}
 .bul-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -2954,9 +2970,10 @@ const BUL_CSS=`
 .bul .rt{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;margin:0 auto;height:104px;line-height:1.2}
 .bul table.bul-cls td{font-size:14px;font-weight:800;padding:9px 1px;line-height:1.3}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:10px 2px;line-height:1.25}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:170px}
 .bul table.bul-cls td.r{text-align:right;white-space:normal;word-break:break-word;padding:5px 5px 5px 2px}
+.bul table.bul-cls td.rs,.bul.kp table.bul-cls td.rs{font-size:16px;font-weight:900;line-height:1.2;-webkit-text-stroke:.35px currentColor;text-shadow:.35px 0 0 currentColor}
 .bul .bul-info b.ok{color:#15803d}.bul .bul-info b.no{color:#dc2626}.bul .bul-info b.wk{color:#c2410c}
 .bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
-@media print{.bul table.bul-cls td{font-size:14px;font-weight:800;padding:5px 1px}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:8px 1px}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:165px}.bul table.bul-cls{min-width:0!important}.bul-wrap{overflow:visible}body{background:#fff!important;min-height:0!important}.bul{margin:0 auto;max-width:none;break-after:auto;page-break-after:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bul.bulc{break-after:page;page-break-after:always}.bul.bulc:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc){height:132mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;padding:2.5mm 4mm;display:flex;flex-direction:column}.bul.pgend{break-after:page;page-break-after:always}.bul.pgend:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc) .bul-side{font-size:16px;font-weight:800;line-height:1.2}.bul:not(.bulc) .bul-logo{width:46px;height:46px}.bul:not(.bulc) .bul-exam{font-size:13px;margin:1px 0}.bul:not(.bulc) .bul-banner{font-size:15px;padding:1px 0;margin-bottom:2px}.bul:not(.bulc) .bul-info{margin-bottom:2px;font-size:10.5px}.bul:not(.bulc) th,.bul:not(.bulc) td{padding:.6px 3px;font-size:14px;font-weight:800;line-height:1.2}.bul:not(.bulc) .v{font-size:14px}.bul:not(.bulc) .res{font-size:14px}.bul:not(.bulc) .bul-sign{min-height:18px;margin-top:auto;padding-top:3px;font-size:11px}.bul:not(.bulc) .bul-rank{margin-bottom:1px}.bul:not(.bulc) .bul-rank>span{padding:1px 12px;font-size:11.5px}@page{size:A4;margin:10mm}}
+@media print{.bul table.bul-cls td{font-size:14px;font-weight:800;padding:5px 1px}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:8px 1px}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:165px}.bul table.bul-cls{min-width:0!important}.bul-wrap{overflow:visible}body{background:#fff!important;min-height:0!important}.bul{margin:0 auto;max-width:none;break-after:auto;page-break-after:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bul.bulc{break-after:page;page-break-after:always}.bul.bulc:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc){height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;padding:2.5mm 4mm;display:flex;flex-direction:column}.bul.pgend{break-after:page;page-break-after:always}.bul.pgend:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc) .bul-side{font-size:16px;font-weight:800;line-height:1.2}.bul:not(.bulc) .bul-logo{width:46px;height:46px}.bul:not(.bulc) .bul-exam{font-size:13px;margin:1px 0}.bul:not(.bulc) .bul-banner{font-size:15px;padding:1px 0;margin-bottom:2px}.bul:not(.bulc) .bul-info{margin-bottom:2px;font-size:10.5px}.bul:not(.bulc) th,.bul:not(.bulc) td{padding:.6px 3px;font-size:14px;font-weight:800;line-height:1.2}.bul:not(.bulc) .v{font-size:14px}.bul:not(.bulc) .res{font-size:19px}.bul:not(.bulc) .bul-sign{min-height:18px;margin-top:auto;padding-top:3px;font-size:11px}.bul:not(.bulc) .bul-rank{margin-bottom:1px}.bul:not(.bulc) .bul-rank>span{padding:1px 12px;font-size:11.5px}@page{size:A4;margin:10mm}}
 
 .bul.kp{display:flex;flex-direction:column;position:relative;padding-bottom:11mm}
 .bul.kp .kp-no{position:absolute;left:0;right:0;bottom:3mm;text-align:center;font-size:13px;font-weight:800;direction:rtl}
@@ -2971,7 +2988,7 @@ const BUL_CSS=`
 .bul.kp table.bul-cls td.r{white-space:nowrap;overflow:hidden;padding:0 5px 0 1px;text-align:right}
 .bul.kp table.bul-cls td.r.w{white-space:normal;line-height:1.2;padding:2px 5px 2px 1px}
 .bul.kp .bul-exam{margin:6px 0 4px}.bul.kp .bul-banner{margin-bottom:6px;padding:4px 0;font-size:19px}.bul.kp .bul-info{margin-bottom:5px}
-@media print{.bul.bulc.kp{height:272mm;overflow:hidden;margin:0;padding:2mm 2mm 11mm;border-width:4px;break-after:page;page-break-after:always}.bul.bulc.kp.kl{height:186mm}.bul.bulc.kp:last-child{break-after:auto;page-break-after:auto}.bul.kp table.bul-cls td{padding:0 1px}.bul.kp table.bul-cls thead tr{height:150px}.bul.kp table.bul-cls td.r{padding:0 5px 0 1px}}
+@media print{.bul.bulc.kp{height:271mm;overflow:hidden;margin:0;padding:2mm 2mm 11mm;border-width:4px;break-after:page;page-break-after:always}.bul.bulc.kp.kl{height:184mm}.bul.bulc.kp:last-child{break-after:auto;page-break-after:auto}.bul.kp table.bul-cls td{padding:0 1px}.bul.kp table.bul-cls thead tr{height:150px}.bul.kp table.bul-cls td.r{padding:0 5px 0 1px}}
 .dcp{break-after:page;page-break-after:always}.dcp:last-child{break-after:auto;page-break-after:auto}
 textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-family:Arial,Tahoma,sans-serif;font-size:13px;background:#f0fdf4;color:var(--text);outline:none;width:100%;resize:vertical;line-height:1.6}textarea:focus{border-color:var(--ga);background:#fff}
 .pp-row{display:flex;align-items:center;gap:8px;border:1px solid #e5e7eb;border-radius:10px;padding:7px 9px;margin-bottom:6px;background:#fff;cursor:pointer}.pp-row.done{background:#f0fdf4;border-color:#86efac}
@@ -3092,18 +3109,66 @@ function setRes(id,ex,v){
   markG(id,ex,'_res',v||'');logGrade(stu,ex,'_res',old,v||'');return true;
 }
 function pickRes(id,v){const rx=rxOf(),cur=getRes(id,rx),nr=cur===v?'':v;setRes(id,rx,nr);if(nr!=='p')setMen(id,rx,'');sv();renderResSel();}
+// ===== سلّم النتيجة والتقدير حسب المعدل (يُحفظ على الجهاز) =====
+const GSCALE_KEY='madrassety_gscale';
+const GS_DEF=[{f:0,t:9.99,r:'f',m:''},{f:10,t:20,r:'p',m:''}];   // مثل السلوك القديم: 10 فأكثر ناجح، وأقل من ذلك راسب
+const GS_PRESET=[{f:0,t:9.99,r:'f',m:''},{f:10,t:11.99,r:'p',m:'مقبول'},{f:12,t:13.99,r:'p',m:'حسن'},{f:14,t:15.99,r:'p',m:'جيد'},{f:16,t:17.99,r:'p',m:'جيد جدا'},{f:18,t:20,r:'p',m:'ممتاز'}];
+let gScale=null;
+function gsGet(){
+  if(!gScale){
+    try{const a=JSON.parse(localStorage.getItem(GSCALE_KEY)||'null');
+      if(Array.isArray(a))gScale=a.map(x=>({f:parseFloat(x.f),t:parseFloat(x.t),r:['p','w','f'].includes(x.r)?x.r:'p',m:String(x.m||'')})).filter(x=>isFinite(x.f)&&isFinite(x.t));}catch(e){}
+    if(!gScale||!gScale.length)gScale=GS_DEF.map(x=>({...x}));
+  }
+  return gScale;
+}
+function gsStore(){try{localStorage.setItem(GSCALE_KEY,JSON.stringify(gScale));}catch(e){}}
+function gsPick(avg){const a=Math.round(avg*100)/100;if(!isFinite(a))return null;return gsGet().slice().sort((x,y)=>x.f-y.f).find(x=>a>=x.f&&a<=x.t)||null;}
+function gsSet(i,k,v){
+  const g=gsGet()[i];if(!g)return;
+  if(k==='f'||k==='t'){let n=parseFloat(String(v).replace(',','.'));if(!isFinite(n))n=k==='f'?0:20;g[k]=Math.round(Math.max(0,Math.min(20,n))*100)/100;}
+  else if(k==='r'){g.r=['p','w','f'].includes(v)?v:'p';if(g.r!=='p')g.m='';}
+  else g.m=String(v||'').trim();
+  gsStore();renderGs();
+}
+function gsAdd(){const a=gsGet(),top=a.reduce((m,x)=>Math.max(m,x.t),-1);a.push({f:Math.min(20,Math.round((top+0.01)*100)/100),t:20,r:'p',m:''});gsStore();renderGs();}
+function gsDel(i){const a=gsGet();a.splice(i,1);if(!a.length)gScale=GS_DEF.map(x=>({...x}));gsStore();renderGs();}
+function gsPreset(){gScale=GS_PRESET.map(x=>({...x}));gsStore();renderGs();showToast('✅ وُضع سلّم مقترح، عدّل أي نطاق كما تشاء');}
+function gsWarn(){
+  const a=gsGet().slice().sort((x,y)=>x.f-y.f),w=[];
+  a.forEach((x,i)=>{
+    if(x.t<x.f)w.push('في أحد النطاقات «من» أكبر من «إلى»');
+    if(i>0){const p=a[i-1];if(x.f<=p.t)w.push('نطاقان متداخلان قرب '+x.f+' (يُؤخذ الأول)');else if(x.f-p.t>0.0101)w.push('فراغ بين '+p.t+' و'+x.f+': من يقع معدله هناك تبقى نتيجته فارغة');}
+  });
+  if(a.length){if(a[0].f>0)w.push('لا نطاق يغطي المعدلات الأقل من '+a[0].f);const l=a[a.length-1];if(l.t<20)w.push('لا نطاق يغطي المعدلات الأعلى من '+l.t);}
+  return [...new Set(w)];
+}
+function renderGs(){
+  const box=$('gs-list');if(!box)return;
+  const op=(v,l,c)=>`<option value="${v}"${c===v?' selected':''}>${l}</option>`;
+  const w=gsWarn();
+  box.innerHTML=gsGet().map((x,i)=>`<div class="gs-row">
+      <div class="gs-rg"><span>من</span><input type="number" inputmode="decimal" step="0.01" min="0" max="20" value="${x.f}" onchange="gsSet(${i},'f',this.value)"><span>إلى</span><input type="number" inputmode="decimal" step="0.01" min="0" max="20" value="${x.t}" onchange="gsSet(${i},'t',this.value)"></div>
+      <div class="gs-rg"><select onchange="gsSet(${i},'r',this.value)">${op('p','ناجح',x.r)}${op('w','مزيد من العمل',x.r)}${op('f','راسب',x.r)}</select>
+        <input class="men-in" list="gs-men" placeholder="التقدير" value="${esc(x.m)}"${x.r!=='p'?' disabled':''} onchange="gsSet(${i},'m',this.value)">
+        <button class="btn btn-red btn-sm" onclick="gsDel(${i})" title="حذف النطاق">🗑</button></div>
+    </div>`).join('')+(w.length?'<div class="gs-warn">⚠️ '+w.map(esc).join('<br>⚠️ ')+'</div>':'');
+}
 function resAuto(){
-  let n=0;
+  let n=0,miss=0;
   getStuByClass(curPrC).forEach(st=>{
     if(!(curPrEx===4?hasAnn(st.id):hasGr(st.id,curPrEx)))return;
     if(curPrEx<3&&isExAbs(st.id,curPrEx))return;   // الغائب عن الامتحان لا تُملأ نتيجته آليًا
     const f=parseFloat(curPrEx>=3?calcYearAvg(st.id,curPrC):calcAvg(st.id,curPrEx,curPrC));
-    if(setRes(st.id,rxOf(),f>=10?'p':'f'))n++;
+    const row=gsPick(f);
+    if(!row){miss++;return;}
+    if(setRes(st.id,rxOf(),row.r)){n++;setMen(st.id,rxOf(),row.r==='p'?row.m:'');}
   });
-  sv();renderResSel();showToast(n?'✅ تمت التعبئة حسب المعدل، يمكنك تعديل أي تلميذ':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم');
+  sv();renderResSel();showToast(n?('✅ تمت التعبئة حسب السلّم'+(miss?' — '+miss+' تلميذ خارج النطاقات تُرك فارغًا':'')+'، يمكنك تعديل أي تلميذ'):(miss?'⚠️ معدلات التلاميذ خارج نطاقات السلّم':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم'));
 }
 function resClear(){const rx=rxOf();getStuByClass(curPrC).forEach(st=>{setRes(st.id,rx,'');setMen(st.id,rx,'');});sv();renderResSel();}
 function renderResSel(){
+  renderGs();
   const box=$('res-list');if(!box)return;
   const stus=getStuByClass(curPrC),ok=canGrade(curPrC);
   const rx=rxOf(),np=stus.filter(x=>getRes(x.id,rx)==='p').length,nf=stus.filter(x=>getRes(x.id,rx)==='f').length,nw=stus.filter(x=>getRes(x.id,rx)==='w').length;
@@ -3124,7 +3189,34 @@ function hasGr(id,ex){
 }
 function buildPrint(){
   if(docMode)return docMode.html;
-  return prType==='class'?buildKashf(curPrC,curPrEx):buildBulletins(curPrC,curPrEx,$('pr-stu').value);
+  return markEdges(prType==='class'?buildKashf(curPrC,curPrEx):buildBulletins(curPrC,curPrEx,$('pr-stu').value));
+}
+// يوسم خلايا الحافة الخارجية لكل جدول (eT أعلى، eB أسفل، eR يمين، eL يسار) اعتمادًا على rowspan/colspan، ويضيف الصنف ek
+function markEdges(html){
+  const d=document.createElement('div');d.innerHTML=html;
+  d.querySelectorAll('.bul table').forEach(tb=>{
+    const rows=[...tb.rows],occ=[];let nc=0;
+    rows.forEach((tr,r)=>{
+      occ[r]=occ[r]||[];let c=0;
+      [...tr.cells].forEach(cell=>{
+        while(occ[r][c])c++;
+        const rs=cell.rowSpan||1,cs=cell.colSpan||1;
+        cell._m={r,c,rs,cs};
+        for(let i=0;i<rs;i++){occ[r+i]=occ[r+i]||[];for(let j=0;j<cs;j++)occ[r+i][c+j]=1;}
+        c+=cs;nc=Math.max(nc,c);
+      });
+    });
+    const nr=rows.length;
+    rows.forEach(tr=>[...tr.cells].forEach(cell=>{
+      const m=cell._m;
+      if(m.r===0)cell.classList.add('eT');
+      if(m.r+m.rs>=nr)cell.classList.add('eB');
+      if(m.c===0)cell.classList.add('eR');
+      if(m.c+m.cs>=nc)cell.classList.add('eL');
+    }));
+    tb.classList.add('ek');
+  });
+  return d.innerHTML;
 }
 function buildBulletins(ci,exam,which){
   const all=getStuByClass(ci);
@@ -3174,7 +3266,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
       c2=`<td><span class="v ${has?cls(avg):''}">${has?f2(avg)+'\\20':'—'}</span></td>`;
     }
     let c3='',c4='';
-    const remark=`${resV?`<div class="res ${RESC[resV]}">${resL(resV,stu)}</div>${resV==='p'&&getMen(stu.id,exam)?`<div class="res" style="font-size:12px;margin-top:2px">بتقدير: ${esc(getMen(stu.id,exam))}</div>`:''}`:''}`;
+    const remark=`${resV?`<div class="res ${RESC[resV]}">${resL(resV,stu)}</div>${resV==='p'&&getMen(stu.id,exam)?`<div class="res" style="font-size:15px;margin-top:2px">بتقدير: ${esc(getMen(stu.id,exam))}</div>`:''}`:''}`;
     if(isE3){
       if(r===0)c3='<th>معدل الامتحان الأول</th>';
       else if(r===1)c3=`<td rowspan="${sz[0]}">${exAvg(1)}</td>`;
@@ -3205,7 +3297,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
       ${rows}
 
     </table>
-    ${signHtml(ci,prNames&&!noNames)}
+    ${signHtml(ci,prNamesT&&!noNames,prNamesD&&!noNames)}
   </div>`;
 }
 
@@ -3234,6 +3326,7 @@ function bulHeader(ci,examTitle,ttl){
 
 const KP_R1=21,KP_R2=35,KPL_R1=10,KPL_R2=23;   // سعة الصفحة الأولى (مع الرأسية) وبقية الصفحات، بوحدة صف واحد
 function _tw(txt,font){const c=_tw.c||(_tw.c=document.createElement('canvas').getContext('2d'));c.font=font;return c.measureText(String(txt)).width;}
+let kashfPdfMode=false;
 function buildKashf(ci,exam){
   // exam 1..3: كشف الامتحان (مواد + مجموع + معدل)، exam 4: كشف المعدل السنوي (معدلات الامتحانات الثلاثة والمعدل العام)
   const isAn=exam===4,rx=isAn?3:exam;
@@ -3248,7 +3341,7 @@ function buildKashf(ci,exam){
   const total=data.length,pass=data.filter(d=>d.res==='p').length,fail=data.filter(d=>d.res==='f').length,work=data.filter(d=>d.res==='w').length,gc=genderCounts(stus);
   const rt=t=>`<th><div class="rt">${t}</div></th>`;
   // ===== عرض الأعمدة: عمود الاسم على قدر أطول اسم، والباقي على قدر محتواه =====
-  const F="800 14px Arial,Tahoma,sans-serif",W=prOrient==='l'?1030:710;   // عرض الجدول المطبوع بالبكسل
+  const F="800 14px Arial,Tahoma,sans-serif",W=prOrient==='l'?(kashfPdfMode?1030:1005):(kashfPdfMode?710:678);   // عرض الجدول المطبوع بالبكسل
   const mw=(arr,min)=>Math.max(min||0,...arr.map(t=>_tw(t,F)));
   const nameNeed=Math.ceil(mw(data.map(d=>d.s.name)))+12;
   const wRank=Math.ceil(mw(data.map(d=>d.rank),0))+5,wCall=Math.ceil(mw(data.map(d=>d.s.callNum||'—'),0))+5;
@@ -3256,7 +3349,8 @@ function buildKashf(ci,exam){
   const wSub=subs.map(sb=>Math.max(22,Math.ceil(mw(data.map(d=>d.abs?'—':((((S.grades||{})[d.s.id]||{})[exam]||{})[sb.name])??'—'),0))+4));
   const wTot=Math.max(26,Math.ceil(mw(data.map(d=>calcTotal(d.s.id,exam,ci)),0))+5),wAvg=Math.ceil(_tw('00,00',F))+5;
   const resLines=d=>{if(d.res==='p'){const m=getMen(d.s.id,rx);return m?[resL('p',d.s),m]:[resL('p',d.s)];}if(d.res==='f')return [resL('f',d.s)];if(d.res==='w')return ['مزيد من','العمل'];return [];};
-  const wRes=Math.ceil(Math.min(90,Math.max(_tw('ناجح',F),_tw('راسب',F),_tw('ناجحة',F),_tw('راسبة',F),...data.flatMap(resLines).map(t=>_tw(t,F)))))+5;
+  const FR="900 16px Arial,Tahoma,sans-serif";   // خط عمود النتيجة أكبر وأسمك قليلًا من بقية الجدول
+  const wRes=Math.ceil(Math.min(104,Math.max(_tw('ناجح',FR),_tw('راسب',FR),_tw('ناجحة',FR),_tw('راسبة',FR),...data.flatMap(resLines).map(t=>_tw(t,FR)))))+6;
   const others=[Math.max(18,wRank),Math.max(18,wCall),Math.max(40,wSnum),...wSub,...(isAn?[wAvg,wAvg,wAvg,wAvg]:[wTot,wAvg]),wRes];
   const oSum=others.reduce((a,b)=>a+b,0);
   let nameW,scale=1;
@@ -3286,9 +3380,9 @@ function buildKashf(ci,exam){
       ${isAn?'':`<td>${d.has?`<span class="v">${calcTotal(s.id,exam,ci)}</span>`:'—'}</td>
       <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
-      <td class="${RESC[d.res]||''}">${resLines(d).map(esc).join('<br>')}</td>
+      <td class="${RESC[d.res]||''} rs">${resLines(d).map(esc).join('<br>')}</td>
     </tr>`;
-    return {html,w:lines===1?1:1+0.4*(lines-1)};
+    return {html,w:lines===1?1:1+0.55*(lines-1)};
   });
   const ncol=isAn?9:n+8;
   if(!items.length)items.push({html:`<tr><td colspan="${ncol}">لا يوجد طلاب</td></tr>`,w:1});
@@ -3307,11 +3401,11 @@ function buildKashf(ci,exam){
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
-  const sign=signHtml(ci,prNames);
+  const sign=signHtml(ci,prNamesT,prNamesD);
   return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
-function pageStyleCss(){if(docMode)return '@page{size:A4 '+(docMode.land?'landscape':'portrait')+';margin:8mm}@media print{body{padding:0!important}}';return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:8mm 8mm 12mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:8mm 10mm!important;box-sizing:border-box}}';}
+function pageStyleCss(){if(docMode)return '@page{size:A4 '+(docMode.land?'landscape':'portrait')+';margin:8mm}@media print{body{padding:0!important}}';return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:13mm 12mm 11mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:16mm 12mm 0!important;box-sizing:border-box}}';}
 function setPageStyle(){
   let st=document.getElementById('pg-style');
   if(!st){st=document.createElement('style');st.id='pg-style';document.head.appendChild(st);}
@@ -3389,7 +3483,7 @@ async function downloadPDF(){
     const hostW=isCls?(land?1062:733):760;
     host=document.createElement('div');
     host.style.cssText='position:absolute;left:-99999px;top:0;background:#fff;width:'+hostW+'px';
-    host.innerHTML=buildPrint();
+    kashfPdfMode=true;try{host.innerHTML=buildPrint();}finally{kashfPdfMode=false;}
     document.body.appendChild(host);
     host.querySelectorAll('.bul').forEach(b=>{b.style.maxWidth='none';b.style.margin='0';b.style.width='100%';b.style.outline='none';});
     host.querySelectorAll('.bul-wrap').forEach(w=>w.style.overflow='visible');
@@ -3398,22 +3492,22 @@ async function downloadPDF(){
     await pdfRtImgs(host);
     const {jsPDF}=window.jspdf;
     const pdf=new jsPDF({orientation:land?'l':'p',unit:'mm',format:'a4'});
-    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=8;
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=12;
     const w=pw-2*m,maxH=ph-2*m;
     const els=[...host.querySelectorAll('.bul')];
     let first=true;
     if(!isCls){
-      const half=maxH/2-2;let firstBottom=m;
+      // كل كشف في نصف ورقة: يتوسط نصفه عموديًا وأفقيًا، وخط القص في منتصف الورقة تمامًا فلا يمسّ القصّ أي كشف
+      const slot=maxH/2,fit=slot-9;
       for(let i=0;i<els.length;i+=2){
         if(i>0)pdf.addPage();
         for(let j=0;j<2&&i+j<els.length;j++){
           const c=await html2canvas(els[i+j],{scale:2,backgroundColor:'#fff',useCORS:true});
           let ww=w,hh=c.height*ww/c.width;
-          if(hh>half){hh=half;ww=c.width*hh/c.height;}
-          pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',m+(w-ww)/2,m+j*(maxH/2+2),ww,hh);
-          if(j===0)firstBottom=m+hh;
+          if(hh>fit){hh=fit;ww=c.width*hh/c.height;}
+          pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',m+(w-ww)/2,m+j*slot+(slot-hh)/2,ww,hh);
         }
-        if(i+1<els.length){const ly=(firstBottom+m+maxH/2+2)/2;pdf.setDrawColor(120);pdf.setLineDashPattern([2,2],0);pdf.line(m,ly,pw-m,ly);pdf.setLineDashPattern([],0);}
+        if(i+1<els.length){const ly=ph/2;pdf.setDrawColor(120);pdf.setLineDashPattern([2,2],0);pdf.line(m,ly,pw-m,ly);pdf.setLineDashPattern([],0);}
       }
     }else{
       const pageH=Math.round(hostW*maxH/w);
@@ -4104,18 +4198,20 @@ function dirRec(){return (S.staff||[]).find(isDirRec);}
 function dirTitle(d){return stIsF(d)?'مديرة المدرسة':'مدير المدرسة';}
 function classTchs(ci){return (S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role)&&(x.classIdxs||[]).includes(ci));}
 // خيار الطباعة: اسم معلم القسم واسم المدير تحت التوقيع (يُحفظ على الجهاز، وهو مفعّل افتراضيًا)
-const PRNAMES_KEY='madrassety_prnames';
-let prNames=true;try{prNames=localStorage.getItem(PRNAMES_KEY)!=='0';}catch(e){}
-setTimeout(()=>{const c=document.getElementById('pr-names');if(c)c.checked=prNames;},0);
-function prNamesSet(v){prNames=!!v;try{localStorage.setItem(PRNAMES_KEY,v?'1':'0');}catch(e){}}
+// خياران مستقلان: اسم المعلم، واسم المدير (الإعداد القديم الواحد يُنقل إليهما إن لم يُضبطا بعد)
+const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d';
+let prNamesT=true,prNamesD=true;
+try{const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY);prNamesT=t===null?old:t!=='0';prNamesD=d===null?old:d!=='0';}catch(e){}
+setTimeout(()=>{const a=document.getElementById('pr-names-t'),b=document.getElementById('pr-names-d');if(a)a.checked=prNamesT;if(b)b.checked=prNamesD;},0);
+function prNamesSet(which,v){v=!!v;if(which==='t'){prNamesT=v;try{localStorage.setItem(PRNT_KEY,v?'1':'0');}catch(e){}}else{prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
 // تذييل التوقيع في الكشف والبطاقة: العنوان يتبع جنس معلم القسم (المعلم/المعلمة) وجنس المدير، والأسماء إن فُعِّل الخيار
-function signHtml(ci,names){
+function signHtml(ci,nt,nd){
   const ts=classTchs(ci),d=dirRec();
   let t;
   if(!ts.length)t='المعلم / المعلمة:';
-  else if(names)t=ts.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
+  else if(nt)t=ts.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
   else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
-  const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(names&&d?' '+esc(d.name):'');
+  const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(nd&&d?' '+esc(d.name):'');
   return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
 }
 function meObj(){return role==='teacher'?(S.staff||[]).find(s=>s.id===meId):null;}
