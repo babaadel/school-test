@@ -1118,6 +1118,18 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="modal-bg" id="modal-sabs">
+  <div class="modal">
+    <h3>🚫 الغياب عن الامتحان</h3>
+    <div id="sa-who" style="font-weight:800;margin-bottom:8px"></div>
+    <button type="button" class="btn btn-full" id="sa-whole" style="background:#fee2e2;color:#991b1b" onclick="saWhole()">🚫 غائب عن الامتحان كله</button>
+    <div style="font-size:12.5px;color:#555;margin:12px 0 4px;font-weight:700">أو غائب عن مواد محدّدة ويمتحن في بقية المواد:</div>
+    <div id="sa-list"></div>
+    <div style="font-size:11px;color:#6b7280;line-height:1.7;margin-top:6px">المادة التي غاب عنها تُحسب صفرًا في المجموع والمعدل، ويظهر «غ» مكان درجتها في الكشوف، وتُحذف درجتها المدوّنة. وإن دُوِّنت لها درجة لاحقًا زال الغياب عنها.</div>
+    <div class="modal-footer"><button class="btn btn-gold" style="flex:1" onclick="saSave()">✅ حفظ</button><button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-sabs')">إلغاء</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-move">
   <div class="modal">
     <h3>🔀 نقل تلميذ إلى قسم آخر</h3>
@@ -1293,6 +1305,11 @@ const SUB_DOMS={
 };
 const DOMSEP='›';
 function domKey(sub,dom){return sub+DOMSEP+dom;}
+// غائب عن مادة واحدة (ويمتحن في بقية المواد): علامة «_sa›المادة» = 1، وتُحذف درجة المادة فتُحسب صفرًا في المجموع والمعدل، ويظهر «غ» مكان درجتها
+const SAK='_sa'+DOMSEP;
+function isSubAbs(id,ex,sub){const g=(((S.grades||{})[id]||{})[ex])||{};return !!g[SAK+sub]&&g[sub]===undefined;}   // إن دُوِّنت لها درجة بعد ذلك فالدرجة هي المعتمدة
+function subAbsN(id,ex,ci){return getSubs(ci).filter(x=>isSubAbs(id,ex,x.name)).length;}
+function saClear(stu,ex,sub){const g=((S.grades||{})[stu.id]||{})[ex];if(g&&g[SAK+sub]){delete g[SAK+sub];markG(stu.id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');}}
 // مستوى القسم (0..5 = السنة الأولى..السادسة): الأقسام الستة الأولى بترتيبها، والقسم المضاف له مستواه في S.classLv
 function lvOf(ci){ci=Number(ci);if(ci<6)return ci;const v=S.classLv&&S.classLv[ci];return (Number.isInteger(v)&&v>=0&&v<=5)?v:5;}
 function getSubs(ci){const l=lvOf(ci);return SUBS.filter(s=>s.coeff[l]>0);}
@@ -1462,9 +1479,10 @@ function logLine(it){
   if(it.k==='__imp')return {who:'لصق قائمة',what:'📥 '+(cn||'القسم')+': جديد '+(it.a||0)+'، محدَّث '+(it.u||0),chg:''};
   if(it.k==='__staff')return {who:it.n||'—',what:'👨‍🏫 '+it.a+' عضو في الطاقم',chg:''};
   if(it.k==='__move')return {who:it.n||'—',what:'🔀 نقل من «'+((S.classes||[])[it.o]||'?')+'» إلى «'+(cn||'?')+'»',chg:''};
-  const lab=it.k==='_res'?'النتيجة':(it.k==='_men'?'التقدير':(it.k==='_absent'?'الغياب عن الامتحان':String(it.k).split(DOMSEP).join(' › ')));
+  const isSa=String(it.k).indexOf(SAK)===0;
+  const lab=it.k==='_res'?'النتيجة':(it.k==='_men'?'التقدير':(it.k==='_absent'?'الغياب عن الامتحان':(isSa?'الغياب عن مادة «'+String(it.k).slice(SAK.length)+'»':String(it.k).split(DOMSEP).join(' › '))));
   const st=(S.students||[]).find(x=>x.id===it.s);
-  const fv=x=>{if(it.k==='_absent')return (x===''||x===null||x===undefined)?wPres(st):wAbs(st);if(x===''||x===null||x===undefined)return '—';return it.k==='_res'?resL(x,st):x;};
+  const fv=x=>{if(it.k==='_absent'||isSa)return (x===''||x===null||x===undefined)?wPres(st):wAbs(st);if(x===''||x===null||x===undefined)return '—';return it.k==='_res'?resL(x,st):x;};
   return {who:it.n||'—',what:lab+' — الامتحان '+exn,chg:'<span style="color:#b91c1c">'+esc(fv(it.o))+'</span> ← <b style="color:#166534">'+esc(fv(it.v))+'</b>'};
 }
 function logCatOf(it){const k=String(it.k||'');if(k.indexOf('__att')===0)return 'att';if(['__add','__edit','__del','__move','__imp','__rst'].includes(k))return 'stu';if(k==='__staff')return 'staff';return 'grade';}
@@ -2569,7 +2587,7 @@ function setG(id,ex,sub,val){
     delete S.grades[id][ex][sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');
   }else{
     const v=Math.min(max,Math.max(0,num));
-    S.grades[id][ex][sub]=v;markG(id,ex,sub,v);logGrade(stu,ex,sub,old,v);
+    S.grades[id][ex][sub]=v;markG(id,ex,sub,v);logGrade(stu,ex,sub,old,v);saClear(stu,ex,sub);
   }
 }
 // درجة مجال من مادة مركّبة: تُحفظ بمفتاح «المادة›المجال» ويُحدَّث مجموع المادة تلقائيًا (لا يتجاوز درجتها)
@@ -2597,7 +2615,7 @@ function setD(id,ex,sub,dom,val,q){
     const room=Math.max(0,Math.round((max-others)*100)/100);
     const v=Math.max(0,Math.min(num,room));
     if(num>room&&!q)showToast('⚠️ مجموع «'+sub+'» لا يتجاوز '+max+' — المتاح لهذا المجال '+room);
-    g[k]=v;markG(id,ex,k,v);logGrade(stu,ex,k,oldD,v);
+    g[k]=v;markG(id,ex,k,v);logGrade(stu,ex,k,oldD,v);saClear(stu,ex,sub);
   }
   let any=false,sum=0;dms.forEach(d=>{const x=g[domKey(sub,d)];if(x!==undefined){any=true;sum+=parseFloat(x)||0;}});
   const oldT=g[sub];
@@ -2636,6 +2654,45 @@ function toggleExAbs(id){
   markG(id,ex,'_absent',was?'':1);logGrade(stu,ex,'_absent',was?1:'',was?'':1);
   gradeRowRefresh(id);sv();updateStats();
   showToast(was?'↩️ أُلغي الغياب':'🚫 '+(fm?'سُجّلت غائبة':'سُجّل غائبًا')+' عن الامتحان');
+}
+// نافذة «الغياب عن الامتحان»: غائب عن الامتحان كله، أو عن مواد محددة ويمتحن في البقية
+let saId=null;
+function saOpen(id){
+  const stu=(S.students||[]).find(x=>x.id===id);
+  if(!stu||viewingYear)return;
+  if(!canGrade(stu.classIdx)){showToast('⚠️ الدرجات يدوّنها المعلم المسنَد إليه القسم فقط');return;}
+  if(examIsClosed(curEx)){showToast('🔒 هذا الامتحان مغلق');return;}
+  saId=id;
+  const g=((S.grades||{})[id]||{})[curEx]||{};
+  document.getElementById('sa-who').textContent=stu.name+' — الامتحان '+['','الأول','الثاني','الثالث'][curEx];
+  document.getElementById('sa-list').innerHTML=getSubs(curGC).map(x=>{
+    const dm=SUB_DOMS[x.name],has=g[x.name]!==undefined||(dm&&dm.some(d=>g[domKey(x.name,d)]!==undefined));
+    return '<label class="chk" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-sub="'+esc(x.name)+'"'+(isSubAbs(id,curEx,x.name)?' checked':'')+'> <span>'+esc(x.name)+(has?' <small style="color:#6b7280">(لها درجة مدوّنة)</small>':'')+'</span></label>';
+  }).join('');
+  document.getElementById('sa-whole').textContent='🚫 '+wAbs(stu)+' عن الامتحان كله';
+  openModal('modal-sabs');
+}
+function saWhole(){const id=saId;closeModal('modal-sabs');if(id!==null)toggleExAbs(id);}
+function saSave(){
+  const id=saId,stu=(S.students||[]).find(x=>x.id===id);
+  if(!stu||viewingYear||!canGrade(stu.classIdx)||examIsClosed(curEx)){closeModal('modal-sabs');return;}
+  const ex=curEx,boxes=[...document.querySelectorAll('#sa-list input[data-sub]')];
+  if(!S.grades)S.grades={};if(!S.grades[id])S.grades[id]={};if(!S.grades[id][ex])S.grades[id][ex]={};
+  const g=S.grades[id][ex];
+  const hasGrade=sub=>{const dm=SUB_DOMS[sub];return g[sub]!==undefined||(dm&&dm.some(d=>g[domKey(sub,d)]!==undefined));};
+  const toAbs=boxes.filter(b=>b.checked&&!isSubAbs(id,ex,b.dataset.sub)).map(b=>b.dataset.sub);
+  const toBack=boxes.filter(b=>!b.checked&&isSubAbs(id,ex,b.dataset.sub)).map(b=>b.dataset.sub);
+  const loses=toAbs.filter(hasGrade);
+  if(loses.length&&!confirm('ستُحذف الدرجة المدوّنة في: '+loses.join('، ')+'\nلأن '+(isF(stu)?'التلميذة':'التلميذ')+' '+(isF(stu)?'غائبة':'غائب')+' عنها. متابعة؟'))return;
+  toAbs.forEach(sub=>{
+    const old=g[sub];
+    if(old!==undefined){delete g[sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');}
+    (SUB_DOMS[sub]||[]).forEach(d=>{const k=domKey(sub,d),o=g[k];if(o!==undefined){delete g[k];markG(id,ex,k,null);logGrade(stu,ex,k,o,'');}});
+    g[SAK+sub]=1;markG(id,ex,SAK+sub,1);logGrade(stu,ex,SAK+sub,'',1);
+  });
+  toBack.forEach(sub=>{delete g[SAK+sub];markG(id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');});
+  closeModal('modal-sabs');
+  if(toAbs.length||toBack.length){gradeRowRefresh(id);sv();updateStats();showToast('✅ حُفظ الغياب عن المواد');}
 }
 function calcTotal(id,ex,ci){
   if(isExAbs(id,ex))return 0;   // الغائب يُحسب صفرًا (درجاته المدوّنة تبقى محفوظة ومخفية)
@@ -2703,7 +2760,7 @@ function renderGrades(){
     const tn=(S.staff||[]).filter(s=>(s.classIdxs||[]).includes(curGC)).map(s=>esc(s.name)).join('، ');
     gnote=`<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:12px;text-align:center">👁️ عرض فقط — يدوّن الدرجات المعلم المسنَد إليه هذا القسم${tn?' ('+tn+')':''}</div>`;
   }
-  else if(canG)gnote='<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;text-align:center">💡 اكتب مجموع «اللغة العربية» و«التربية الإسلامية» و«الرياضيات» مباشرة في خانة كل مادة، أو اضغط على اسم المادة في أعلى الجدول لتدوين درجات مجالاتها فيصبح مجموعها تلقائيًا.</div><div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px;text-align:center">💡 غاب تلميذ عن الامتحان؟ اضغط خانة «الغياب» في صفّه فيظهر «غائب»</div>';
+  else if(canG)gnote='<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;text-align:center">💡 اكتب مجموع «اللغة العربية» و«التربية الإسلامية» و«الرياضيات» مباشرة في خانة كل مادة، أو اضغط على اسم المادة في أعلى الجدول لتدوين درجات مجالاتها فيصبح مجموعها تلقائيًا.</div><div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px;text-align:center">💡 غاب تلميذ عن الامتحان كله أو عن مادة واحدة؟ اضغط خانة «الغياب» في صفّه واختر</div>';
   wrap.innerHTML=gnote+`<table><thead>${th}</thead><tbody>${rows}</tbody></table>`;
 }
 function gradeRowHtml(stu){
@@ -2712,6 +2769,7 @@ function gradeRowHtml(stu){
   const abs=isExAbs(stu.id,curEx),can=canGrade(curGC)&&!examIsClosed(curEx);
   const inputs=subs.map((s,si)=>{
     const dm=SUB_DOMS[s.name];
+    if(!abs&&isSubAbs(stu.id,curEx,s.name))return`<td class="sa-c"${(dm&&s.name===curDomSub)?` colspan="${dm.length+1}"`:''}${can?` onclick="saOpen(${stu.id})" title="غائب عن هذه المادة — اضغط للتعديل"`:''}>غ</td>`;
     if(!dm)return`<td><input class="gi" type="number" min="0" max="${s.coeff[lvOf(curGC)]}" step="0.5"
     value="${(!abs&&g[s.name]!==undefined)?g[s.name]:''}"
     ${(can&&!abs)?'':'disabled'} onchange="setG(${stu.id},${curEx},'${s.name}',this.value);liveUpdate(${stu.id})"></td>`;
@@ -2732,9 +2790,10 @@ function gradeRowHtml(stu){
     extra=`${ec(1)}${ec(2)}${ec(3)}<td class="avg-cell ${grCls(yr)}" id="yr-${stu.id}">${yr}</td>`;
   }
   const ac=absTotal(stu.id,curGC);
+  const sn=abs?0:subAbsN(stu.id,curEx,curGC),snT=sn?`<small class="sa-n">غ ${sn} ${sn>2?'مواد':'مادة'}</small>`:'';
   const absCell=can
-    ?`<td class="abs-td"><button type="button" class="abs-btn${abs?' on':''}" onclick="toggleExAbs(${stu.id})">${abs?wAbs(stu):(ac||'—')}${(abs&&ac)?`<small>${ac} غياب</small>`:''}</button></td>`
-    :`<td class="abs-td">${abs?`<span class="abs-chip">${wAbs(stu)}</span>`:(ac||'—')}</td>`;
+    ?`<td class="abs-td"><button type="button" class="abs-btn${abs?' on':''}" onclick="${abs?'toggleExAbs':'saOpen'}(${stu.id})">${abs?wAbs(stu):(ac||'—')}${(abs&&ac)?`<small>${ac} غياب</small>`:''}${snT}</button></td>`
+    :`<td class="abs-td">${abs?`<span class="abs-chip">${wAbs(stu)}</span>`:(ac||'—')}${snT}</td>`;
   return`<tr id="row-${stu.id}"${abs?' class="abs-row"':''}>
     <td>${esc(stu.callNum||'—')}</td><td class="r">${esc(stu.name)}${(stu.nameFr&&canFrNames())?`<br><small dir="ltr" style="color:#2563eb;font-weight:700">${esc(stu.nameFr)}</small>`:''}</td>
     ${inputs}
@@ -2894,7 +2953,7 @@ function gbApply(){
   P.cells.forEach(({stu,f,v})=>{
     if(!S.grades[stu.id])S.grades[stu.id]={};if(!S.grades[stu.id][ex])S.grades[stu.id][ex]={};
     const g=S.grades[stu.id][ex];
-    if(f.k==='S'){const old=g[f.sub];g[f.sub]=v;markG(stu.id,ex,f.sub,v);logGrade(stu,ex,f.sub,old,v);done++;}
+    if(f.k==='S'){const old=g[f.sub];g[f.sub]=v;markG(stu.id,ex,f.sub,v);logGrade(stu,ex,f.sub,old,v);saClear(stu,ex,f.sub);done++;}
     else{
       domAsk[ex+'|'+f.sub]=1;   // وافق المستخدم في المعاينة على استبدال المجموع القديم
       if(setD(stu.id,ex,f.sub,f.dom,String(v),true)!==false){done++;if(Number(g[domKey(f.sub,f.dom)])!==v)capped++;}
@@ -2973,6 +3032,7 @@ const BUL_CSS=`
 .bul table.bul-cls td.r{text-align:right;white-space:normal;word-break:break-word;padding:5px 5px 5px 2px}
 .bul table.bul-cls td.rs,.bul.kp table.bul-cls td.rs{font-size:16px;font-weight:900;line-height:1.2;-webkit-text-stroke:.35px currentColor;text-shadow:.35px 0 0 currentColor}
 .bul .bul-info b.ok{color:#15803d}.bul .bul-info b.no{color:#dc2626}.bul .bul-info b.wk{color:#c2410c}
+.sa-c{background:#fef2f2;color:#b91c1c;font-weight:900;text-align:center;cursor:pointer}.abs-btn small.sa-n{display:block;font-size:9.5px;font-weight:800;color:#b91c1c;line-height:1.1}.abs-btn.on small.sa-n{color:inherit}
 .bul table.bul-cls td.xab{font-weight:900;letter-spacing:.2px}.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
 @media print{.bul table.bul-cls td{font-size:14px;font-weight:800;padding:5px 1px}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:8px 1px}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:165px}.bul table.bul-cls{min-width:0!important}.bul-wrap{overflow:visible}body{background:#fff!important;min-height:0!important}.bul{margin:0 auto;max-width:none;break-after:auto;page-break-after:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bul.bulc{break-after:page;page-break-after:always}.bul.bulc:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc){height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;padding:2.5mm 4mm;display:flex;flex-direction:column}.bul.pgend{break-after:page;page-break-after:always}.bul.pgend:last-child{break-after:auto;page-break-after:auto}.bul:not(.bulc) .bul-side{font-size:16px;font-weight:800;line-height:1.2}.bul:not(.bulc) .bul-logo{width:46px;height:46px}.bul:not(.bulc) .bul-exam{font-size:13px;margin:1px 0}.bul:not(.bulc) .bul-banner{font-size:15px;padding:1px 0;margin-bottom:2px}.bul:not(.bulc) .bul-info{margin-bottom:2px;font-size:10.5px}.bul:not(.bulc) th,.bul:not(.bulc) td{padding:.6px 3px;font-size:14px;font-weight:800;line-height:1.2}.bul:not(.bulc) .v{font-size:14px}.bul:not(.bulc) .res{font-size:19px}.bul:not(.bulc) .bul-sign{min-height:18px;margin-top:auto;padding-top:3px;font-size:11px}.bul:not(.bulc) .bul-rank{margin-bottom:1px}.bul:not(.bulc) .bul-rank>span{padding:1px 12px;font-size:11.5px}@page{size:A4;margin:10mm}}
 
@@ -3189,7 +3249,7 @@ function renderResSel(){
 function hasAnn(id){return hasGr(id,1)||hasGr(id,2)||hasGr(id,3);}
 function hasGr(id,ex){
   const g=((S.grades||{})[id]||{})[ex]||{};
-  return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);
+  return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&k.indexOf('_sa›')!==0&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);
 }
 function buildPrint(){
   if(docMode)return docMode.html;
@@ -3267,7 +3327,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
     else if(r<=n){
       const sb=subs[r-1];const v=abx?undefined:g[sb.name];
       c1=`<td class="sub">${esc(sb.name)}</td>`;
-      c2=`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
+      c2=(!abx&&isSubAbs(stu.id,exam,sb.name))?`<td><span class="v no">${wAbs(stu)}</span></td>`:`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
     }else if(r===n+1){
       c1='<td class="sub">المجموع</td>';
       c2=`<td><span class="v">${has?calcTotal(stu.id,exam,ci)+'\\'+mt:'—'}</span></td>`;
@@ -3386,7 +3446,7 @@ function buildKashf(ci,exam){
       <td>${esc(s.callNum||'—')}</td>
       <td class="r${nl>1?' w':''}">${esc(s.name)}</td>
       <td>${esc(s.schoolNum||'—')}</td>
-      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):'—'}</td>`).join('')}
+      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):((!d.abs&&isSubAbs(s.id,exam,sb.name))?'<span class="no">غ</span>':'—')}</td>`).join('')}
       ${isAn?'':`<td>${d.has?`<span class="v">${calcTotal(s.id,exam,ci)}</span>`:'—'}</td>
       <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
@@ -4434,11 +4494,8 @@ function setRole(r,id){
   if(r==='teacher'&&!isAdmin){
     const mc=myClasses();
     if(mc.length){curSC=curGC=curAC=curRkC=curPrC=mc[0];}
-    if(!restoreNav()){
-      // أول فتح للتطبيق على هذا الجهاز: يبدأ المعلم من «وثائق المعلم» (مرة واحدة)، وبعدها من «الحضور والغياب»
-      let first=false;try{const k='madrassety_firstdocs_'+meId;if(!localStorage.getItem(k)){localStorage.setItem(k,'1');first=true;}}catch(e){}
-      if(first&&$('tab-tdocs'))showPage('tdocs',$('tab-tdocs'));else showPage('att',$('tab-att'));
-    }
+    // كل فتح جديد للتطبيق يبدأ المعلم من «وثائق المعلم» (وإعادة تحميل الصفحة في الجلسة نفسها ترجعه إلى ما كان فيه)
+    if(!restoreNav())showPage($('tab-tdocs')?'tdocs':'att',$('tab-tdocs')||$('tab-att'));
   }else{
     if(!restoreNav())showPage('att',$('tab-att'));
   }
@@ -4826,7 +4883,7 @@ function stSet(m,el){stMode=m;document.querySelectorAll('#st-modes .etab').forEa
 function stExSet(n,el){stEx=n;document.querySelectorAll('#st-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderStats();}
 function stMonthSet(v){if(v){stMonth=v;renderStats();}}
 function classTeachers(ci){return (S.staff||[]).filter(x=>!isDirRec(x)&&(x.classIdxs||[]).includes(ci)).map(x=>x.name);}
-function hasVal(id,ex,name){const v=(((S.grades||{})[id]||{})[ex]||{})[name];return v!==undefined&&v!==''&&v!==null;}
+function hasVal(id,ex,name){const v=(((S.grades||{})[id]||{})[ex]||{})[name];return (v!==undefined&&v!==''&&v!==null)||isSubAbs(id,ex,name);}
 function progData(ex){
   return S.classes.map((c,ci)=>{
     const stus=getStuByClass(ci);if(!stus.length)return null;
@@ -7056,7 +7113,7 @@ function xlResultsSheets(ex){
     stus.forEach(s=>{
       const abs=isExAbs(s.id,ex),has=hasGr(s.id,ex)&&!abs,g=(((S.grades||{})[s.id]||{})[ex])||{};
       const r=[{v:numOrStr(s.callNum),s:3},{v:String(s.schoolNum||''),s:3},{v:s.name,s:2},{v:s.gender||'',s:3}];
-      subs.forEach(sb=>{const v=parseFloat(g[sb.name]);r.push({v:(!abs&&!isNaN(v))?v:null,s:3});});
+      subs.forEach(sb=>{const v=parseFloat(g[sb.name]);r.push({v:(!abs&&!isNaN(v))?v:((!abs&&isSubAbs(s.id,ex,sb.name))?'غ':null),s:3});});
       r.push({v:has?calcTotal(s.id,ex,ci):null,s:3},{v:has?parseFloat(calcAvg(s.id,ex,ci)):null,s:7});
       if(ex===3)r.push({v:has?parseFloat(calcYearAvg(s.id,ci)):null,s:7});
       const res=getRes(s.id,ex);
@@ -7285,7 +7342,7 @@ function chartsHtml(ex,month){
 // ---------- 3) ملف التلميذ عبر السنوات + كشف المسار ----------
 let pfId=null;
 function gTot(G,id,ex,ci){const g=((G||{})[id]||{})[ex]||{};if(g._absent)return 0;return getSubs(ci).reduce((a,s)=>a+(parseFloat(g[s.name])||0),0);}
-function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);}
+function gHas(G,id,ex){const g=((G||{})[id]||{})[ex]||{};return Object.keys(g).some(k=>k!=='_absent'&&k!=='_res'&&k!=='_men'&&k.indexOf('_sa›')!==0&&g[k]!==undefined&&g[k]!==''&&g[k]!==null);}
 function gAbs(G,id,ex){return !!((((G||{})[id]||{})[ex]||{})._absent);}
 function pfSources(){
   const src=[];
