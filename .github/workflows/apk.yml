@@ -86,21 +86,7 @@ jobs:
             echo "$KS" | base64 -d > "$RUNNER_TEMP/stable.keystore"
             echo "STABLE_KS=$RUNNER_TEMP/stable.keystore" >> "$GITHUB_ENV"
             # the signing configuration is set explicitly in Gradle (the default debug keystore path was not picked up)
-            cat >> android/app/build.gradle <<'GRADLE'
-
-if (System.getenv('STABLE_KS')) {
-    android {
-        signingConfigs {
-            debug {
-                storeFile file(System.getenv('STABLE_KS'))
-                storePassword 'android'
-                keyAlias 'androiddebugkey'
-                keyPassword 'android'
-            }
-        }
-    }
-}
-GRADLE
+            cat apk-assets/stable-signing.gradle >> android/app/build.gradle
             echo "Using the fixed signing key from the repository secret."
           else
             echo "No signing secret: a temporary key is used (updating over an installed copy needs uninstalling it first)."

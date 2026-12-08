@@ -1,0 +1,14 @@
+
+// Appended to android/app/build.gradle by the workflow when the fixed-key secret exists.
+if (System.getenv('STABLE_KS')) {
+    android {
+        signingConfigs {
+            debug {
+                storeFile file(System.getenv('STABLE_KS'))
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+}
