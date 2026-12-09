@@ -294,6 +294,17 @@ tr td.dom-c,tr:nth-child(even) td.dom-c{background:#f6fff9}.dom-e{color:#9ca3af}
 :root{--gd:#0b4a32;--gm:#006233;--ga:#2e8b57;--gl:#cfe3d6;--gold:#e0b100;--bg:#f2f4f1;--red:#c8102e;--text:#17251c}
 body{background:var(--bg)}
 .gov-flag{height:6px;background:linear-gradient(90deg,#c8102e 0 33.3%,#e0b100 33.3% 66.6%,#006233 66.6% 100%)}
+/* علم موريتانيا يرفرف: شرائح عمودية تتحرك بتأخير متدرّج (خفيف على الجوال) */
+.fw{position:relative;flex:none;direction:ltr;margin:6px 8px 6px 10px}
+.fw::before{content:'';position:absolute;left:-5px;top:-6px;width:3px;height:calc(100% + 16px);background:linear-gradient(90deg,#d1d5db,#6b7280);border-radius:2px}
+.fw::after{content:'';position:absolute;left:-7px;top:-10px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe27a,#c99a00)}
+.fw-s{position:absolute;top:0;height:100%;background-repeat:no-repeat;animation:fw-w 1.6s ease-in-out infinite;animation-delay:var(--d);will-change:transform}
+.fw-s::after{content:'';position:absolute;inset:0;background:#000;opacity:0;animation:fw-sh 1.6s ease-in-out infinite;animation-delay:calc(var(--d) - .4s)}
+@keyframes fw-w{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--a)*-1))}75%{transform:translateY(var(--a))}}
+@keyframes fw-sh{0%,100%{opacity:0}25%{opacity:.2}75%{opacity:.04}}
+@media (prefers-reduced-motion:reduce){.fw-s,.fw-s::after{animation:none}}
+@media print{.fw{display:none!important}}
+@media (max-width:640px){.gov-header{position:relative}.gov-header>.fw{position:absolute;left:22px;top:18px;margin:0}}
 .gov-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:10px 14px;border-bottom:3px solid var(--gold);flex-wrap:wrap}
 .gov-id{display:flex;align-items:center;gap:10px}
 .gov-logo{width:76px;height:76px;flex:none}
@@ -507,6 +518,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="user-chip" id="user-chip" onclick="openMe()">👤</button>
     </div>
   </div>
+  <div class="fw" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
 </header>
 <nav class="tabs">
     <div class="tab" id="tab-menu" onclick="toggleMenu()">☰ القائمة<span class="tbadge" id="today-badge" style="display:none"></span><span class="tbadge ann-b" style="display:none;background:#2563eb"></span></div>
@@ -7936,6 +7948,21 @@ if('serviceWorker' in navigator){
     }catch(e){}
     setTimeout(go,3000);
   },{passive:true});
+})();
+// علم الجمهورية الإسلامية الموريتانية (2:3): أخضر وبه هلال ونجمة ذهبيان وشريطان أحمران في الأعلى والأسفل بنسبة 20/60/20
+(function(){
+  const SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="none"><rect width="300" height="200" fill="#00A95C"/><rect width="300" height="40" fill="#C8102E"/><rect y="160" width="300" height="40" fill="#C8102E"/><path d="M75 74A75 66 0 0 0 225 74A75 46 0 0 1 75 74Z" fill="#FFC400"/><polygon points="150.0,60.0 154.5,73.8 169.0,73.8 157.3,82.4 161.8,96.2 150.0,87.6 138.2,96.2 142.7,82.4 131.0,73.8 145.5,73.8" fill="#FFC400"/></svg>';
+  const IMG='url("data:image/svg+xml,'+encodeURIComponent(SVG)+'")';
+  const T=1.6;
+  document.querySelectorAll('.fw[data-flag]').forEach(el=>{
+    const w=+el.dataset.flag||78,h=Math.round(w*2/3),N=Math.max(14,Math.round(w/4)),sw=w/N,A=h*0.065;
+    el.style.width=w+'px';el.style.height=h+'px';
+    for(let i=0;i<N;i++){
+      const d=document.createElement('i');d.className='fw-s';
+      d.style.cssText='left:'+(i*sw).toFixed(2)+'px;width:'+(sw+0.7).toFixed(2)+'px;background-image:'+IMG+';background-size:'+w+'px '+h+'px;background-position:-'+(i*sw).toFixed(2)+'px 0;--a:'+(A*(0.12+0.88*i/(N-1))).toFixed(2)+'px;--d:-'+(T*(1-i/N)).toFixed(2)+'s';
+      el.appendChild(d);
+    }
+  });
 })();
 // أيقونة التبويب (favicon) من شعار المدرسة نفسه
 (function(){
