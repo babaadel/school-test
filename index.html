@@ -368,7 +368,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .chk{display:flex;align-items:center;gap:6px;background:#f0fdf4;border:1.5px solid #d1fae5;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700;margin:0;cursor:pointer;color:var(--text)}
 .chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .auth-overlay{position:fixed;inset:0;background:linear-gradient(135deg,var(--gd),var(--gm));z-index:3000;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-.auth-box{background:white;border-radius:18px;padding:20px;width:100%;max-width:380px}
+.auth-box{background:white;border-radius:18px;padding:20px;width:100%;max-width:380px;position:relative}
+.auth-box>.fw-au{position:absolute;left:26px;top:22px;margin:0}
 .auth-title{font-size:17px;font-weight:800;color:var(--gd);text-align:center;margin-bottom:6px}
 .auth-sub{font-size:12px;color:var(--gray);text-align:center;margin-bottom:14px;line-height:1.8}
 .auth-err{color:var(--red);font-size:12px;font-weight:700;min-height:16px;margin-top:4px;text-align:center}
@@ -505,7 +506,6 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="g3" id="hdr-dist">مفتشية التعليم بمقاطعة كنكوصة</div>
     </div>
   </div>
-  <div class="fw" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
   <div class="gov-side">
     <div class="gov-site"><div class="gs1" id="hdr-school">منصة النتائج المدرسية</div><div class="gs2">البوابة الرقمية للنتائج المدرسية</div></div>
     <div class="gov-stats">
@@ -519,6 +519,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="user-chip" id="user-chip" onclick="openMe()">👤</button>
     </div>
   </div>
+  <div class="fw" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
 </header>
 <nav class="tabs">
     <div class="tab" id="tab-menu" onclick="toggleMenu()">☰ القائمة<span class="tbadge" id="today-badge" style="display:none"></span><span class="tbadge ann-b" style="display:none;background:#2563eb"></span></div>
@@ -1287,7 +1288,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 
 <div class="auth-overlay" id="auth-overlay">
   <div class="auth-box">
-    <div class="fw" data-flag="96" style="width:96px;height:64px;margin:6px auto 14px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
+    <div class="fw fw-au" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
     <img id="au-logo" class="auth-logo" alt="">
     <div class="auth-title" id="au-title"></div>
     <div class="auth-sub" id="au-sub"></div>
