@@ -7886,6 +7886,57 @@ if('serviceWorker' in navigator){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
   }).catch(()=>{});});
 }
+// السحب من أعلى الصفحة للتحديث: داخل تطبيق الأندرويد فقط (متصفح كروم فيه هذه الميزة أصلًا، وWebView لا يوفّرها)
+(function(){
+  if(!window.AndroidApp)return;
+  let y0=0,x0=0,pull=0,on=false,busy=false,el=null;
+  const TH=95;
+  const mk=()=>{if(el)return el;el=document.createElement('div');el.id='ptr';
+    el.style.cssText='position:fixed;top:0;left:50%;z-index:3500;transform:translate(-50%,-70px);background:#1a3a2a;color:#fff;border-radius:0 0 18px 18px;padding:9px 20px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;transition:transform .18s;white-space:nowrap';
+    document.body.appendChild(el);return el;};
+  const show=(d,txt)=>{const e=mk();e.textContent=txt;e.style.transform='translate(-50%,'+(Math.min(d,TH+10)*0.6-70)+'px)';};
+  const hide=()=>{if(el)el.style.transform='translate(-50%,-70px)';};
+  // لا نبدأ السحب إن كانت اللمسة داخل نافذة/شاشة كاملة (قارئ الكتب مثلًا) أو داخل عنصر مُمرَّر لأسفل أو حقل إدخال
+  const okStart=t=>{
+    if(window.scrollY>0||(document.scrollingElement&&document.scrollingElement.scrollTop>0))return false;
+    if(document.querySelector('.modal-bg.open'))return false;
+    for(let n=t;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
+      const tg=n.tagName;
+      if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||n.isContentEditable)return false;
+      const cs=getComputedStyle(n);
+      if(n.scrollTop>0)return false;
+      if(cs.position==='fixed'&&n.offsetWidth>=innerWidth*0.9&&n.offsetHeight>=innerHeight*0.9)return false;
+    }
+    return true;
+  };
+  document.addEventListener('touchstart',e=>{
+    on=false;pull=0;
+    if(busy||e.touches.length!==1||!okStart(e.target))return;
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;on=true;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!on||busy)return;
+    const t=e.touches[0],dy=t.clientY-y0,dx=Math.abs(t.clientX-x0);
+    if(dy<=0||dx>dy*0.8||window.scrollY>0){if(pull>0)hide();pull=0;if(dy<=0||window.scrollY>0)on=false;return;}
+    pull=dy;if(dy>12)show(dy,dy>=TH?'🔄 اترك للتحديث':'⬇️ اسحب للتحديث');
+  },{passive:true});
+  const done=()=>{on=false;pull=0;hide();};
+  document.addEventListener('touchcancel',done,{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(!on||busy){done();return;}
+    if(pull<TH){done();return;}
+    busy=true;on=false;show(TH,'⏳ جارٍ التحديث…');
+    try{persistDirty();}catch(e){}
+    let fin=false;
+    const go=()=>{if(fin)return;fin=true;location.reload();};
+    // نطلب من عامل الخدمة البحث عن نسخة أحدث؛ إن وصلت أُعيد التحميل فورًا وإلا بعد مهلة قصيرة
+    try{
+      const sw=navigator.serviceWorker;
+      if(sw){sw.addEventListener('controllerchange',()=>setTimeout(go,150));sw.getRegistration().then(r=>{if(r&&navigator.onLine)r.update().catch(()=>{});}).catch(()=>{});}
+    }catch(e){}
+    setTimeout(go,3000);
+  },{passive:true});
+})();
 // أيقونة التبويب (favicon) من شعار المدرسة نفسه
 (function(){
   const img=new Image();
