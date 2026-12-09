@@ -1160,10 +1160,10 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 <div class="modal-bg" id="modal-gbulk">
   <div class="modal">
     <h3 id="gb-title">📋 لصق درجات من Excel</h3>
-    <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">انسخ من Excel <b>عمودًا (أو عدة أعمدة)</b> من الدرجات والصقه هنا. تُوزَّع القيم على التلاميذ <b>من الأول إلى الأخير بترتيب القائمة</b>، وتبقى الخانة الفارغة كما هي. إن كان عندك عدة أعمدة فاختر المادة التي يبدأ بها أول عمود.</div>
+    <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">الصق هنا <b>رسالة واتساب</b> فيها أسماء التلاميذ ودرجاتهم (مثل «1- أحمد ولد سالم 15» أو «أحمد: 15»)، أو <b>عمودًا (أو عدة أعمدة)</b> منسوخًا من Excel. تُطابَق كل درجة <b>باسم التلميذ أو رقم ندائه</b>، وإن لم تكن فيها أسماء فتُوزَّع على التلاميذ <b>بترتيب القائمة</b>. تظهر لك معاينة قبل التدوين. اكتب <b>«غ»</b> مكان الدرجة لتسجيل غياب التلميذ عن المادة. وإن كان في كل سطر عدة درجات فاختر المادة التي تبدأ بها.</div>
     <div class="fr"><div class="fg"><label>المادة (أول عمود)</label><select id="gb-start" onchange="gbPreview()"></select></div></div>
-    <label class="chk" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:12.5px"><input type="checkbox" id="gb-key" onchange="gbPreview()" style="margin-top:3px"> <span>أول عمود فيما ألصقه هو <b>رقم النداء أو اسم التلميذ</b> (تُطابَق به الدرجة بدل الترتيب)</span></label>
-    <textarea id="gb-text" rows="7" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box;direction:ltr;text-align:left" placeholder="15&#10;12,5&#10;18&#10;..." oninput="gbPreview()"></textarea>
+    <label class="chk" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:12.5px"><input type="checkbox" id="gb-key" onchange="gbKeyTouched=true;gbPreview()" style="margin-top:3px"> <span>كل سطر فيه <b>اسم التلميذ أو رقم ندائه</b> (تُطابَق به الدرجة بدل الترتيب) <small style="color:#6b7280">— يُضبط تلقائيًا عند وجود أسماء</small></span></label>
+    <textarea id="gb-text" rows="7" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box" dir="auto" placeholder="1- أحمد ولد سالم 15&#10;2- فاطمة بنت المختار 12,5&#10;3- عبد الله ولد محمد غ&#10;..." oninput="gbPreview()"></textarea>
     <div id="gb-info" style="font-size:12px;line-height:1.8;min-height:20px;margin:6px 0"></div>
     <div class="modal-footer">
       <button class="btn btn-green" style="flex:1" id="gb-ok" onclick="gbApply()" disabled>✅ تدوين</button>
@@ -2673,6 +2673,18 @@ function saOpen(id){
   document.getElementById('sa-whole').textContent='🚫 '+wAbs(stu)+' عن الامتحان كله';
   openModal('modal-sabs');
 }
+// تسجيل الغياب عن مادة (on=true: تُحذف درجتها ومجالاتها وتُوسم) أو إلغاؤه
+function saSet(stu,ex,sub,on){
+  const id=stu.id;
+  if(!S.grades)S.grades={};if(!S.grades[id])S.grades[id]={};if(!S.grades[id][ex])S.grades[id][ex]={};
+  const g=S.grades[id][ex];
+  if(on){
+    const old=g[sub];
+    if(old!==undefined){delete g[sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');}
+    (SUB_DOMS[sub]||[]).forEach(d=>{const k=domKey(sub,d),o=g[k];if(o!==undefined){delete g[k];markG(id,ex,k,null);logGrade(stu,ex,k,o,'');}});
+    g[SAK+sub]=1;markG(id,ex,SAK+sub,1);logGrade(stu,ex,SAK+sub,'',1);
+  }else{delete g[SAK+sub];markG(id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');}
+}
 function saWhole(){const id=saId;closeModal('modal-sabs');if(id!==null)toggleExAbs(id);}
 function saSave(){
   const id=saId,stu=(S.students||[]).find(x=>x.id===id);
@@ -2685,13 +2697,8 @@ function saSave(){
   const toBack=boxes.filter(b=>!b.checked&&isSubAbs(id,ex,b.dataset.sub)).map(b=>b.dataset.sub);
   const loses=toAbs.filter(hasGrade);
   if(loses.length&&!confirm('ستُحذف الدرجة المدوّنة في: '+loses.join('، ')+'\nلأن '+(isF(stu)?'التلميذة':'التلميذ')+' '+(isF(stu)?'غائبة':'غائب')+' عنها. متابعة؟'))return;
-  toAbs.forEach(sub=>{
-    const old=g[sub];
-    if(old!==undefined){delete g[sub];markG(id,ex,sub,null);logGrade(stu,ex,sub,old,'');}
-    (SUB_DOMS[sub]||[]).forEach(d=>{const k=domKey(sub,d),o=g[k];if(o!==undefined){delete g[k];markG(id,ex,k,null);logGrade(stu,ex,k,o,'');}});
-    g[SAK+sub]=1;markG(id,ex,SAK+sub,1);logGrade(stu,ex,SAK+sub,'',1);
-  });
-  toBack.forEach(sub=>{delete g[SAK+sub];markG(id,ex,SAK+sub,'');logGrade(stu,ex,SAK+sub,1,'');});
+  toAbs.forEach(sub=>saSet(stu,ex,sub,true));
+  toBack.forEach(sub=>saSet(stu,ex,sub,false));
   closeModal('modal-sabs');
   if(toAbs.length||toBack.length){gradeRowRefresh(id);sv();updateStats();showToast('✅ حُفظ الغياب عن المواد');}
 }
@@ -2842,19 +2849,52 @@ function gbFields(st){
   if(st.k==='S')return subs.slice(st.i).map(sb=>({k:'S',sub:sb.name,label:sb.name,max:sb.coeff[l]}));
   return SUB_DOMS[st.sub].slice(st.i).map(d=>({k:'D',sub:st.sub,dom:d,label:st.sub+' › '+d,max:st.max}));
 }
+// رسائل واتساب: «1- أحمد ولد سالم 15» أو «أحمد: 15» أو «[13:05] فلان: ...» ، وغ/غائب مكان الدرجة = غياب عن المادة
+const GB_ABS=/^(غ|غائب|غائبة|غياب|abs|absent)$/i;
+const GB_STOP=new Set(['ولد','بنت','بن','ابن','ابنة','ال']);
+function gbIsVal(t){return /^\d+(?:[.,٫]\d+)?(?:\/\d+)?$/.test(t)||GB_ABS.test(t);}
+function gbWa(line){
+  const l=GB_D(line).replace(/[‎‏‪-‮]/g,'')
+    .replace(/^\s*\[[^\]]{3,40}\]\s*[^:]{1,40}:\s*/,'')
+    .replace(/^\s*\d{1,2}:\d{2}\s*(?:[صمAPap][Mm]?)?\s*[-–]\s*[^:]{1,40}:\s*/,'')
+    .replace(/[*_~`]/g,'').replace(/[\p{Extended_Pictographic}\u200d\ufe0f•●▪▫◦·✔✓☑]/gu,' ');
+  const toks=[];
+  l.split(/[\s;|]+/).filter(Boolean).forEach(t=>{t=t.replace(/[،؛:：]+$/,'');if(!t||/^[\-–—=>:|.]+$/.test(t))return;toks.push(t);});
+  let call=null;
+  if(toks.length){
+    const m=toks[0].match(/^\(?(\d+)\)?[-.):\]]+$/),m2=toks[0].match(/^\(?(\d+)[-.)\]:]+(\D.*)$/);
+    if(m&&toks.length>1&&/[^\d\s.,\-\/:()]/.test(toks[1])){call=parseInt(m[1]);toks.shift();}
+    else if(m2){call=parseInt(m2[1]);toks[0]=m2[2];}
+    else if(/^\d+$/.test(toks[0])&&toks.length>1&&/[^\d\s.,\-\/:()]/.test(toks[1])&&!gbIsVal(toks[1])){call=parseInt(toks[0]);toks.shift();}
+  }
+  let j=toks.length;while(j>0&&gbIsVal(toks[j-1]))j--;
+  const name=toks.slice(0,j).join(' ').replace(/[\-–—:،]+$/,'').trim();
+  let vals=toks.slice(j).map(v=>v.replace(/\/\d+$/,''));
+  if(!name&&call===null&&vals.length>=2){call=parseInt(vals.shift());}
+  if(!vals.length)return null;
+  const r=[name||(call===null?'':String(call))].concat(vals);r.call=call;r.name=name;return r;
+}
+// هل النص أسطر فيها أسماء (واتساب أو جدول بأسماء)؟ فنطابق بالاسم لا بالترتيب
+function gbDetect(text){
+  const ls=String(text||'').split(/\r?\n/).map(x=>GB_D(x).trim()).filter(Boolean);
+  if(!ls.length)return false;
+  const hit=ls.filter(x=>{const t=x.split(/[\s\t;|]+/).filter(Boolean);return t.some(w=>/[A-Za-z\u0600-\u06FF]{2,}/.test(w)&&!GB_ABS.test(w))&&(/\d/.test(x)||t.some(w=>GB_ABS.test(w)));}).length;
+  return hit>=Math.ceil(ls.length/2);
+}
+let gbKeyTouched=false;
 function gbParse(text,key){
   const lines=String(text||'').replace(/[‎‏‪-‮]/g,'').split(/\r?\n/);
   while(lines.length&&!lines[lines.length-1].trim())lines.pop();
   const hasTab=lines.some(l=>l.indexOf('\t')>=0),hasSep=lines.some(l=>/[;|]/.test(l));
+  if(key&&!hasTab){return lines.map(gbWa).filter(Boolean);}
   const split=l=>{
     if(hasTab)return l.split('\t').map(c=>c.trim());
     if(hasSep)return l.split(/[;|]/).map(c=>c.trim());
-    if(key){const m=l.trim().match(/^(.*?)[\s:،-]+(\d[\d.,٠-٩۰-۹]*)$/);return m?[m[1].trim(),m[2]]:[l.trim()];}
     return [l.trim()];
   };
   const rows=lines.map(split);
   while(rows.length&&rows[0].every(c=>c===''))rows.shift();   // أسطر فارغة في البداية
-  if(rows.length){const r0=rows[0].slice(key?1:0);if(r0.some(c=>c!=='')&&!r0.some(c=>gbNum(c)!==null))rows.shift();}   // سطر العناوين
+  if(rows.length){const r0=rows[0].slice(key?1:0);if(r0.some(c=>c!=='')&&!r0.some(c=>gbNum(c)!==null||GB_ABS.test(c)))rows.shift();}   // سطر العناوين
   return rows;
 }
 function gbPlan(){
@@ -2862,7 +2902,7 @@ function gbPlan(){
   const st=gbT[parseInt($('gb-start').value)||0]||gbT[0],key=$('gb-key').checked;
   const fields=st?gbFields(st):[];
   const rows=gbParse($('gb-text').value,key);
-  const P={stus,fields,key,nrows:rows.length,cells:[],err:'',warn:[],cnt:{ok:0,repl:0,same:0,over:0,bad:0,abs:0,dom:0,empty:0,nomatch:0,repTot:0},who:new Set(),extra:0,ncols:0,sample:[]};
+  const P={stus,fields,key,nrows:rows.length,cells:[],saCells:[],unm:[],amb:[],err:'',warn:[],cnt:{ok:0,repl:0,same:0,over:0,bad:0,abs:0,dom:0,empty:0,nomatch:0,repTot:0,sa:0,amb:0},who:new Set(),extra:0,ncols:0,sample:[]};
   if(!rows.length)return P;
   let pairs=[];
   if(!key){
@@ -2872,11 +2912,18 @@ function gbPlan(){
   }else{
     const byCall=new Map(),byName=new Map();
     stus.forEach(x=>{const n=parseInt(x.callNum);if(n)byCall.set(n,x);byName.set(nrmName(x.name),x);});
+    const tk=t=>nrmName(t).split(' ').filter(w=>w&&!GB_STOP.has(w)),sTok=stus.map(x=>({x,t:tk(x.name)}));
     const seen=new Set();
     rows.forEach(r=>{
-      const k=GB_D(r[0]||'').trim();let stu=null;
-      if(/^\d+$/.test(k))stu=byCall.get(parseInt(k))||null;else if(k)stu=byName.get(nrmName(k))||null;
-      if(!stu||seen.has(stu.id)){if(k||r.length>1)P.cnt.nomatch++;return;}
+      const k0=GB_D(r[0]||'').trim(),isNum=/^\d+$/.test(k0);
+      const nm=r.name!==undefined?r.name:(isNum?'':k0),cl=r.call!==undefined?r.call:(isNum?parseInt(k0):null);
+      let stu=null,amb=false;
+      if(nm){
+        stu=byName.get(nrmName(nm))||null;
+        if(!stu){const q=tk(nm);if(q.length){const c=sTok.filter(s=>q.every(w=>s.t.includes(w)));if(c.length===1)stu=c[0].x;else if(c.length>1)amb=true;}}
+      }else if(cl)stu=byCall.get(cl)||null;
+      if(amb){P.cnt.amb++;P.amb.push(nm);return;}
+      if(!stu||seen.has(stu.id)){if(nm||cl||r.length>1){P.cnt.nomatch++;if(!stu)P.unm.push(nm||String(cl));}return;}
       seen.add(stu.id);pairs.push({stu,cells:r.slice(1)});
     });
   }
@@ -2891,6 +2938,12 @@ function gbPlan(){
       if(j>=pr.cells.length)return;
       const raw=String(pr.cells[j]==null?'':pr.cells[j]).trim();
       if(raw===''){P.cnt.empty++;return;}
+      if(GB_ABS.test(raw)){
+        if(f.k!=='S'){P.cnt.bad++;return;}
+        if(abs){P.cnt.abs++;return;}
+        if(isSubAbs(stu.id,ex,f.sub)){P.cnt.same++;return;}
+        P.cnt.sa++;P.who.add(stu.id);P.saCells.push({stu,f});return;
+      }
       const v=gbNum(raw);
       if(v===null){P.cnt.bad++;return;}
       if(abs){P.cnt.abs++;return;}
@@ -2917,18 +2970,19 @@ function openGbulk(){
   const dgs=subD.map(sb=>`<optgroup label="مجالات ${esc(sb)}">${gbT.map((o,i)=>(o.k==='D'&&o.sub===sb)?`<option value="${i}">${esc(o.label)}</option>`:'').join('')}</optgroup>`).join('');
   $('gb-start').innerHTML=`<optgroup label="المواد (مجموع المادة)">${so}</optgroup>${dgs}`;
   $('gb-start').value='0';
-  $('gb-text').value='';$('gb-key').checked=false;
+  $('gb-text').value='';$('gb-key').checked=false;gbKeyTouched=false;
   $('gb-title').textContent='📋 لصق درجات — «'+S.classes[curGC]+'» — '+['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][curEx];
   gbPreview();openModal('modal-gbulk');
   setTimeout(()=>$('gb-text').focus(),150);
 }
 function gbPreview(){
+  if(!gbKeyTouched)$('gb-key').checked=gbDetect($('gb-text').value);
   const info=$('gb-info'),btn=$('gb-ok');
   if(!$('gb-text').value.trim()){info.innerHTML='';btn.disabled=true;btn.textContent='✅ تدوين';return;}
   const P=gbPlan(),c=P.cnt;let h='';
   if(P.err){info.innerHTML='<b style="color:#b91c1c">'+esc(P.err)+'</b>';btn.disabled=true;btn.textContent='✅ تدوين';return;}
   if(P.ncols>1)h+='<div style="color:#075985">الأعمدة: '+P.fields.slice(0,P.ncols).map((f,i)=>(i+1)+' ← '+esc(f.label)).join('، ')+'</div>';
-  if(P.cells.length){h+='<b style="color:#166534">سيُدوَّن '+P.cells.length+' درجة لـ '+P.who.size+' تلميذ</b>'+(c.repl?' <span style="color:#92400e">(منها '+c.repl+' تستبدل درجة موجودة)</span>':'');}
+  if(P.cells.length||P.saCells.length){h+='<b style="color:#166534">سيُدوَّن '+P.cells.length+' درجة'+(P.saCells.length?' و'+P.saCells.length+' غياب عن مادة':'')+' لـ '+P.who.size+' تلميذ</b>'+(c.repl?' <span style="color:#92400e">(منها '+c.repl+' تستبدل درجة موجودة)</span>':'');}
   else h+='<b style="color:#b91c1c">لا توجد درجة صالحة للتدوين</b>';
   if(P.sample.length)h+='<div style="margin:4px 0;color:#444;direction:rtl;background:#f9fafb;border-radius:8px;padding:6px 8px">'+P.sample.map(x=>x?'<div>'+esc(x.n||'—')+' · '+esc(x.name)+' ← <b dir="ltr">'+esc(x.vals)+'</b></div>':'<div style="color:#9ca3af">…</div>').join('')+'</div>';
   const w=[];
@@ -2936,19 +2990,21 @@ function gbPreview(){
   if(c.bad)w.push('قيم غير رقمية أُهملت: '+c.bad);
   if(c.abs)w.push('خانات تلاميذ مسجَّلين غائبين عن الامتحان أُهملت: '+c.abs);
   if(c.dom)w.push('خانات مجموع مادة لها درجات مجالات أُهملت: '+c.dom+' (دوّنها بالمجالات)');
-  if(c.nomatch)w.push('أسطر لم تُطابق أي تلميذ: '+c.nomatch);
+  if(c.nomatch)w.push('أسطر لم تُطابق أي تلميذ: '+c.nomatch+(P.unm.length?' ('+P.unm.slice(0,4).join('، ')+(P.unm.length>4?'…':'')+')':''));
+  if(c.amb)w.push('أسماء تنطبق على أكثر من تلميذ فأُهملت، اكتب الاسم أوضح: '+P.amb.slice(0,3).join('، '));
   if(c.same)w.push('درجات مطابقة للموجود: '+c.same);
   if(c.repTot)w.push('سيُستبدل مجموع مدوَّن سابقًا بمجموع المجالات عند '+c.repTot+' (تلميذ، مادة)');
   if(P.extra)w.push('أعمدة زائدة عن مواد القسم أُهملت: '+P.extra);
   P.warn.forEach(x=>w.push(x));
   if(w.length)h+='<div style="color:#92400e">'+w.map(x=>'⚠️ '+esc(x)).join('<br>')+'</div>';
   info.innerHTML=h;
-  btn.disabled=!P.cells.length;btn.textContent=P.cells.length?('✅ تدوين '+P.cells.length+' درجة'):'✅ تدوين';
+  const tot=P.cells.length+P.saCells.length;
+  btn.disabled=!tot;btn.textContent=tot?('✅ تدوين '+tot+(P.saCells.length?' (منها '+P.saCells.length+' غياب)':' درجة')):'✅ تدوين';
 }
 function gbApply(){
   if(viewingYear||!canGrade(curGC)||examIsClosed(curEx))return;
   const P=gbPlan();
-  if(P.err||!P.cells.length)return;
+  if(P.err||!(P.cells.length||P.saCells.length))return;
   const ex=curEx;let done=0,capped=0;
   if(!S.grades)S.grades={};
   P.cells.forEach(({stu,f,v})=>{
@@ -2960,9 +3016,10 @@ function gbApply(){
       if(setD(stu.id,ex,f.sub,f.dom,String(v),true)!==false){done++;if(Number(g[domKey(f.sub,f.dom)])!==v)capped++;}
     }
   });
+  P.saCells.forEach(({stu,f})=>saSet(stu,ex,f.sub,true));
   sv();renderGrades();updateStats();
   closeModal('modal-gbulk');
-  showToast('✅ دُوِّنت '+done+' درجة'+(capped?' ('+capped+' ضُبطت على المتاح من مجموع المادة)':''));
+  showToast('✅ دُوِّنت '+done+' درجة'+(P.saCells.length?' و'+P.saCells.length+' غياب عن مادة':'')+(capped?' ('+capped+' ضُبطت على المتاح من مجموع المادة)':''));
 }
 
 // ============ RANKING ============
