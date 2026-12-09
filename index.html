@@ -298,8 +298,8 @@ body{background:var(--bg)}
 .fw{position:relative;flex:none;direction:ltr;margin:6px 8px 6px 10px}
 .fw::before{content:'';position:absolute;left:-5px;top:-6px;width:3px;height:calc(100% + 16px);background:linear-gradient(90deg,#d1d5db,#6b7280);border-radius:2px}
 .fw::after{content:'';position:absolute;left:-7px;top:-10px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe27a,#c99a00)}
-.fw-s{position:absolute;top:0;height:100%;background-repeat:no-repeat;animation:fw-w 2.6s ease-in-out infinite;animation-delay:var(--d);will-change:transform}
-.fw-s::after{content:'';position:absolute;inset:0;background:#000;opacity:0;animation:fw-sh 2.6s ease-in-out infinite;animation-delay:calc(var(--d) - .65s)}
+.fw-s{position:absolute;top:0;height:100%;background-repeat:no-repeat;animation:fw-w 1.6s ease-in-out infinite;animation-delay:var(--d);will-change:transform}
+.fw-s::after{content:'';position:absolute;inset:0;background:#000;opacity:0;animation:fw-sh 1.6s ease-in-out infinite;animation-delay:calc(var(--d) - .4s)}
 @keyframes fw-w{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--a)*-1))}75%{transform:translateY(var(--a))}}
 @keyframes fw-sh{0%,100%{opacity:0}25%{opacity:.2}75%{opacity:.04}}
 @media (prefers-reduced-motion:reduce){.fw-s,.fw-s::after{animation:none}}
@@ -368,8 +368,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .chk{display:flex;align-items:center;gap:6px;background:#f0fdf4;border:1.5px solid #d1fae5;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700;margin:0;cursor:pointer;color:var(--text)}
 .chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .auth-overlay{position:fixed;inset:0;background:linear-gradient(135deg,var(--gd),var(--gm));z-index:3000;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-.auth-box{background:white;border-radius:18px;padding:20px;width:100%;max-width:380px;position:relative}
-.auth-box>.fw-au{position:absolute;left:26px;top:22px;margin:0}
+.auth-box{background:white;border-radius:18px;padding:20px;width:100%;max-width:380px}
 .auth-title{font-size:17px;font-weight:800;color:var(--gd);text-align:center;margin-bottom:6px}
 .auth-sub{font-size:12px;color:var(--gray);text-align:center;margin-bottom:14px;line-height:1.8}
 .auth-err{color:var(--red);font-size:12px;font-weight:700;min-height:16px;margin-top:4px;text-align:center}
@@ -1288,7 +1287,6 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 
 <div class="auth-overlay" id="auth-overlay">
   <div class="auth-box">
-    <div class="fw fw-au" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
     <img id="au-logo" class="auth-logo" alt="">
     <div class="auth-title" id="au-title"></div>
     <div class="auth-sub" id="au-sub"></div>
@@ -7955,7 +7953,7 @@ if('serviceWorker' in navigator){
 (function(){
   const SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="none"><rect width="300" height="200" fill="#00A95C"/><rect width="300" height="40" fill="#C8102E"/><rect y="160" width="300" height="40" fill="#C8102E"/><path d="M75 74A75 66 0 0 0 225 74A75 46 0 0 1 75 74Z" fill="#FFC400"/><polygon points="150.0,60.0 154.5,73.8 169.0,73.8 157.3,82.4 161.8,96.2 150.0,87.6 138.2,96.2 142.7,82.4 131.0,73.8 145.5,73.8" fill="#FFC400"/></svg>';
   const IMG='url("data:image/svg+xml,'+encodeURIComponent(SVG)+'")';
-  const T=2.6;
+  const T=1.6;
   document.querySelectorAll('.fw[data-flag]').forEach(el=>{
     const w=+el.dataset.flag||78,h=Math.round(w*2/3),N=Math.max(14,Math.round(w/4)),sw=w/N,A=h*0.065;
     el.style.width=w+'px';el.style.height=h+'px';
