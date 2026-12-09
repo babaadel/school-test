@@ -57,7 +57,7 @@
     function show(){
       if(shown||!document.body)return;shown=true;
       var b=document.createElement('div');b.id='apk-upd-bar';
-      b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b45309;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 40px 10px 14px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);direction:rtl';
+      b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b45309;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px 40px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);direction:rtl';
       b.textContent='🔄 يتوفّر تحديث جديد للتطبيق — اضغط هنا للتنزيل ثم ثبّته';
       b.onclick=function(){try{window.open(DL);}catch(e){}};
       var x=document.createElement('span');x.textContent='✕';
