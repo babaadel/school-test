@@ -1,10 +1,12 @@
 // Service worker (v2 / Firebase): يفتح التطبيق دون إنترنت. لا يعترض أي طلب إلى Firebase أبداً.
-const V='madrassety-v2-100';
+const V='madrassety-v2-101';
 // مكتبات Firebase والخطوط في مخزن مستقل يبقى بين التحديثات (كانت تُحذف مع كل إصدار فتُحمَّل من جديد وتبطئ أول دخول)
 const X='madrassety-ext-v1';
 // وثائق المعلم (صفحات مصوَّرة كبيرة): تُحمَّل مرة واحدة وتبقى بين التحديثات ولا تُجلب من جديد
 const D='madrassety-docs-v1';
 const CORE=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png'];
+// صفحة تُعرض عند فتح التطبيق دون إنترنت وقبل أن يُحفظ أي شيء في المخزن (بدل الخطأ ERR_FAILED)
+const OFFLINE='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدرستي</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a3a2a;color:#fff;font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px;box-sizing:border-box"><div style="max-width:340px;line-height:1.9"><h1 style="margin:0 0 8px">مدرستي</h1><p>تعذّر فتح التطبيق الآن.</p><p>يحتاج الفتح الأول إلى اتصال بالإنترنت. بعد ذلك يعمل التطبيق دون إنترنت.</p><button onclick="location.reload()" style="margin-top:16px;background:#c9a227;color:#1a3a2a;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700;font-family:inherit">إعادة المحاولة</button></div></body></html>';
 const CACHE_HOSTS=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com','cdnjs.cloudflare.com'];
 const FIXED_HOSTS=['www.gstatic.com','fonts.gstatic.com'];   // ملفات بنسخ محدّدة لا تتغير: تُقدَّم من المخزن دون إعادة جلب
 self.addEventListener('install',e=>{
@@ -52,6 +54,8 @@ self.addEventListener('fetch',e=>{
     const net=fetch(req).then(r=>{if(r&&(r.ok||r.type==='opaque'))c.put(key,r.clone());return r;}).catch(()=>null);
     if(hit){e.waitUntil(net);return hit;}
     const r=await net;
-    return r||(req.mode==='navigate'?c.match('index.html'):Response.error());
+    if(r)return r;
+    if(req.mode==='navigate')return (await c.match('index.html'))||(await c.match('./'))||new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});
+    return Response.error();
   }));
 });

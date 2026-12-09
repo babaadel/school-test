@@ -12,11 +12,15 @@ import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -37,6 +41,18 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(new AppBridge(), "AndroidApp");
+            /* صفحة «تعذّر فتح التطبيق» تُحمَّل مباشرة من ملفات التطبيق (file:///android_asset) عند فشل تحميل الصفحة الرئيسية،
+               فلا تعتمد على الشبكة ولا على خادم Capacitor المحلي ولا على عامل الخدمة. */
+            this.bridge.setWebViewClient(new BridgeWebViewClient(this.bridge) {
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                    if (request != null && request.isForMainFrame()) {
+                        view.loadUrl("file:///android_asset/public/error.html");
+                        return;
+                    }
+                    super.onReceivedError(view, request, error);
+                }
+            });
         }
     }
 
