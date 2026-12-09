@@ -635,7 +635,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="shdr">
       <div class="sh-t">📝 إدخال الدرجات</div>
       <div style="display:flex;gap:6px"><button class="btn btn-sm" id="btn-close-exam" style="display:none;background:#fee2e2;color:#991b1b" onclick="toggleExamClosed()">🔒 إغلاق الامتحان</button>
-      <button class="btn btn-blue btn-sm" id="btn-paste-grades" style="display:none" onclick="openGbulk()">📋 لصق</button>
+      <button class="btn btn-blue btn-sm" id="btn-paste-grades" style="display:none" onclick="openGbulk()">📥 استيراد</button>
       <button class="btn btn-green btn-sm" id="btn-save-grades" onclick="saveGrades()">💾 حفظ</button></div>
     </div>
     <div id="exam-closed-note" style="display:none;background:#fef3c7;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:8px">🔒 هذا الامتحان مغلق، الدرجات للعرض فقط.</div>
@@ -1208,12 +1208,17 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 
 <div class="modal-bg" id="modal-gbulk">
   <div class="modal">
-    <h3 id="gb-title">📋 لصق درجات من Excel</h3>
-    <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">انسخ من Excel <b>عمودًا (أو عدة أعمدة)</b> من الدرجات والصقه هنا. تُوزَّع القيم على التلاميذ <b>من الأول إلى الأخير بترتيب القائمة</b>، وتبقى الخانة الفارغة كما هي. إن كان عندك عدة أعمدة فاختر المادة التي يبدأ بها أول عمود.</div>
-    <div class="fr"><div class="fg"><label>المادة (أول عمود)</label><select id="gb-start" onchange="gbPreview()"></select></div></div>
-    <label class="chk" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:12.5px"><input type="checkbox" id="gb-key" onchange="gbPreview()" style="margin-top:3px"> <span>أول عمود فيما ألصقه هو <b>رقم النداء أو اسم التلميذ</b> (تُطابَق به الدرجة بدل الترتيب)</span></label>
-    <textarea id="gb-text" rows="7" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box;direction:ltr;text-align:left" placeholder="15&#10;12,5&#10;18&#10;..." oninput="gbPreview()"></textarea>
+    <h3 id="gb-title">📥 استيراد / لصق الدرجات</h3>
+    <div id="gb-for" style="font-size:12px;font-weight:700;color:var(--gd);margin-bottom:6px;line-height:1.7"></div>
+    <div style="font-size:12px;color:#555;line-height:1.8;margin-bottom:8px">انسخ الجدول من Excel أو Google Sheets والصقه هنا، أو اختر ملف Excel (.xlsx) أو CSV.<br><b>الأعمدة:</b> رقم النداء أو الاسم (أو الاثنان معًا) ثم درجات المواد. ضع أسماء المواد في أول سطر. وإن لم تضع عمود نداء أو اسم فتُوزَّع الدرجات على التلاميذ بترتيب القائمة.</div>
+    <input type="file" id="gb-file" accept=".xlsx,.csv,.txt,.tsv" onchange="gbFile(this)" style="margin-bottom:6px;font-size:12px;max-width:100%">
+    <textarea id="gb-text" rows="7" style="width:100%;font-family:inherit;font-size:14px;padding:8px;border:2px solid #e5e7eb;border-radius:10px;box-sizing:border-box" placeholder="رقم النداء&#9;اللغة العربية&#9;الرياضيات&#10;1&#9;42&#9;35&#10;2&#9;38&#9;40" oninput="gbPreview()"></textarea>
     <div id="gb-info" style="font-size:12px;line-height:1.8;min-height:20px;margin:6px 0"></div>
+    <details style="font-size:12px;margin:4px 0 6px"><summary style="cursor:pointer;color:#075985;font-weight:700">بلا سطر أسماء المواد؟ خيارات</summary>
+      <div style="color:#555;line-height:1.8;margin:6px 0">إن لصقتَ عمودًا أو أعمدة دون أسماء المواد، اختر المادة التي يبدأ بها أول عمود وستُوزَّع الأعمدة التالية على المواد التي بعدها.</div>
+      <div class="fr"><div class="fg"><label>المادة (أول عمود)</label><select id="gb-start" onchange="gbPreview()"></select></div></div>
+      <label class="chk" style="display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:12.5px"><input type="checkbox" id="gb-key" onchange="gbPreview()" style="margin-top:3px"> <span>أول عمود فيما ألصقه هو <b>رقم النداء أو اسم التلميذ</b> (تُطابَق به الدرجة بدل الترتيب)</span></label>
+    </details>
     <div class="modal-footer">
       <button class="btn btn-green" style="flex:1" id="gb-ok" onclick="gbApply()" disabled>✅ تدوين</button>
       <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-gbulk')">إلغاء</button>
@@ -2906,55 +2911,123 @@ function gbParse(text,key){
   if(rows.length){const r0=rows[0].slice(key?1:0);if(r0.some(c=>c!=='')&&!r0.some(c=>gbNum(c)!==null))rows.shift();}   // سطر العناوين
   return rows;
 }
+// عناوين أعمدة النداء والاسم المعروفة في سطر العناوين
+const GB_CALLH=/^(رقم النداء|النداء|الرقم|رقم|م|n°|n|no|num)$/i,GB_NAMEH=/^(الاسم|الاسم الكامل|اسم التلميذ|اسم الطالب|التلميذ|التلميذة|الطالب|الطالبة|nom|name)$/i;
+// أسطر الجدول الملصوق (الفاصل Tab أو ; أو |) دون حذف سطر العناوين
+function gbSplitRows(text){
+  const lines=String(text||'').replace(/[‎‏‪-‮]/g,'').split(/\r?\n/);
+  while(lines.length&&!lines[lines.length-1].trim())lines.pop();
+  const hasTab=lines.some(l=>l.indexOf('\t')>=0),hasSep=lines.some(l=>/[;|]/.test(l));
+  const rows=lines.map(l=>(hasTab?l.split('\t'):hasSep?l.split(/[;|]/):[l]).map(c=>c.trim()));
+  while(rows.length&&rows[0].every(c=>c===''))rows.shift();
+  return rows;
+}
+// يبني خطة التدوين. إن بدأ الجدول بسطر عناوين (مواد/نداء/اسم) تُحدَّد الأعمدة بأسمائها، وإلا يُعمل بخيارات «بلا سطر أسماء المواد»
 function gbPlan(){
-  const ci=curGC,ex=curEx,stus=getStuByClass(ci);
-  const st=gbT[parseInt($('gb-start').value)||0]||gbT[0],key=$('gb-key').checked;
-  const fields=st?gbFields(st):[];
-  const rows=gbParse($('gb-text').value,key);
-  const P={stus,fields,key,nrows:rows.length,cells:[],err:'',warn:[],cnt:{ok:0,repl:0,same:0,over:0,bad:0,abs:0,dom:0,empty:0,nomatch:0,repTot:0},who:new Set(),extra:0,ncols:0,sample:[]};
-  if(!rows.length)return P;
-  let pairs=[];
-  if(!key){
-    if(rows.length>stus.length){P.err='عدد الأسطر ('+rows.length+') أكبر من عدد التلاميذ ('+stus.length+'). تأكد أنك لم تنسخ سطر العناوين أو سطر المجموع، أو أن القسم المختار صحيح.';return P;}
-    if(rows.length<stus.length)P.warn.push('عدد الأسطر ('+rows.length+') أقل من عدد التلاميذ ('+stus.length+'): ستُدوَّن الدرجات للأوائل فقط بحسب الترتيب.');
-    pairs=rows.map((r,i)=>({stu:stus[i],cells:r}));
-  }else{
-    const byCall=new Map(),byName=new Map();
-    stus.forEach(x=>{const n=parseInt(x.callNum);if(n)byCall.set(n,x);byName.set(nrmName(x.name),x);});
-    const seen=new Set();
-    rows.forEach(r=>{
-      const k=GB_D(r[0]||'').trim();let stu=null;
-      if(/^\d+$/.test(k))stu=byCall.get(parseInt(k))||null;else if(k)stu=byName.get(nrmName(k))||null;
-      if(!stu||seen.has(stu.id)){if(k||r.length>1)P.cnt.nomatch++;return;}
-      seen.add(stu.id);pairs.push({stu,cells:r.slice(1)});
+  const ci=curGC,ex=curEx,stus=getStuByClass(ci),nm=nrmName;
+  const P={stus,fields:[],key:false,nrows:0,cells:[],err:'',warn:[],cnt:{ok:0,repl:0,same:0,over:0,bad:0,abs:0,dom:0,empty:0,nomatch:0,repTot:0},who:new Set(),extra:0,ncols:0,sample:[],hdr:false,cols:[],unknown:[],unm:[]};
+  const all=gbSplitRows($('gb-text').value);
+  if(!all.length)return P;
+  const subs=getSubs(ci);
+  const findSub=h=>{
+    const n=nm(h);if(!n)return null;
+    const pp=String(h).split(DOMSEP);
+    if(pp.length===2){const s2=subs.find(x=>nm(x.name)===nm(pp[0])),d2=s2&&(SUB_DOMS[s2.name]||[]).find(d=>nm(d)===nm(pp[1]));if(d2)return {sub:s2.name,dom:d2};}
+    const s=subs.find(x=>nm(x.name)===n)||subs.find(x=>n.length>=3&&(nm(x.name).includes(n)||n.includes(nm(x.name))));
+    if(s)return {sub:s.name};
+    for(const x of subs){const d=(SUB_DOMS[x.name]||[]).find(dd=>nm(dd)===n);if(d)return {sub:x.name,dom:d};}
+    return null;
+  };
+  const byCall=new Map(),byName=new Map();
+  stus.forEach(x=>{const n=parseInt(x.callNum);if(n)byCall.set(n,x);byName.set(nm(x.name),x);});
+  const matchStu=(callV,nameV)=>{
+    let stu=null;
+    if(callV!==undefined&&callV!==''){const n=gbNum(callV);if(n!==null&&Number.isInteger(n))stu=byCall.get(n)||null;if(!stu&&n===null&&nameV===undefined)stu=byName.get(nm(callV))||null;}
+    if(!stu&&nameV){
+      const q=nm(nameV);stu=byName.get(q)||null;
+      if(!stu&&q.length>=4){const c=stus.filter(x=>{const y=nm(x.name);return y.includes(q)||q.includes(y);});if(c.length===1)stu=c[0];}
+    }
+    return stu;
+  };
+  const isHdr=all[0].some(c=>c!==''&&(GB_CALLH.test(c)||GB_NAMEH.test(c)||findSub(c)));
+  let pairs=[],fa=[];
+  if(isHdr){
+    P.hdr=true;
+    const r0=all[0],data=all.slice(1);let callC=-1,nameC=-1;
+    r0.forEach((c,i)=>{
+      if(c==='')return;
+      if(GB_CALLH.test(c)&&callC<0)callC=i;
+      else if(GB_NAMEH.test(c)&&nameC<0)nameC=i;
+      else{const t=findSub(c);if(t)fa[i]={k:t.dom?'D':'S',sub:t.sub,dom:t.dom,label:t.dom?t.sub+' › '+t.dom:t.sub,max:getCoeff(t.sub,ci)};else if(i>0||(callC<0&&nameC<0))P.unknown.push(c);}
     });
+    P.cols=fa.filter(Boolean).map(f=>f.label);
+    if(!P.cols.length){P.err='لم أجد أعمدة الدرجات. ضع أسماء المواد في أول سطر كما هي في جدول الدرجات.';return P;}
+    P.fields=fa;P.nrows=data.length;
+    if(callC<0&&nameC<0){
+      if(data.length>stus.length){P.err='عدد الأسطر ('+data.length+') أكبر من عدد التلاميذ ('+stus.length+'). تأكد أنك لم تنسخ سطر المجموع، أو أن القسم المختار صحيح.';return P;}
+      P.warn.push('لا يوجد عمود نداء أو اسم: تُوزَّع الدرجات على التلاميذ بترتيب القائمة'+(data.length<stus.length?' ('+data.length+' من '+stus.length+')':'')+'.');
+      pairs=data.map((r,i)=>({stu:stus[i],cells:r}));
+    }else{
+      P.key=true;const seen=new Set();
+      data.forEach(r=>{
+        const stu=matchStu(callC>=0?r[callC]:undefined,nameC>=0?r[nameC]:undefined);
+        if(!stu||seen.has(stu.id)){
+          const lab=(nameC>=0&&r[nameC])||(callC>=0&&r[callC])||'';
+          if(lab||fa.some((f,j)=>f&&r[j])){P.cnt.nomatch++;P.unm.push(lab||'—');}
+          return;
+        }
+        seen.add(stu.id);pairs.push({stu,cells:r});
+      });
+    }
+    P.ncols=P.cols.length;
+  }else{
+    const key=$('gb-key').checked;P.key=key;
+    const st=gbT[parseInt($('gb-start').value)||0]||gbT[0];
+    fa=st?gbFields(st):[];P.fields=fa;
+    const rows=gbParse($('gb-text').value,key);P.nrows=rows.length;
+    if(!rows.length)return P;
+    if(!key){
+      if(rows.length>stus.length){P.err='عدد الأسطر ('+rows.length+') أكبر من عدد التلاميذ ('+stus.length+'). تأكد أنك لم تنسخ سطر العناوين أو سطر المجموع، أو أن القسم المختار صحيح.';return P;}
+      if(rows.length<stus.length)P.warn.push('عدد الأسطر ('+rows.length+') أقل من عدد التلاميذ ('+stus.length+'): ستُدوَّن الدرجات للأوائل فقط بحسب الترتيب.');
+      pairs=rows.map((r,i)=>({stu:stus[i],cells:r}));
+    }else{
+      const seen=new Set();
+      rows.forEach(r=>{
+        const k=GB_D(r[0]||'').trim();let stu=null;
+        if(/^\d+$/.test(k))stu=byCall.get(parseInt(k))||null;else if(k)stu=byName.get(nm(k))||null;
+        if(!stu||seen.has(stu.id)){if(k||r.length>1){P.cnt.nomatch++;P.unm.push(k||'—');}return;}
+        seen.add(stu.id);pairs.push({stu,cells:r.slice(1)});
+      });
+    }
+    P.ncols=Math.min(fa.length,Math.max(0,...pairs.map(x=>x.cells.length)));
+    const maxc=Math.max(0,...pairs.map(x=>x.cells.length));
+    if(maxc>fa.length)P.extra=maxc-fa.length;
+    P.cols=fa.slice(0,P.ncols).map(f=>f.label);
   }
-  P.ncols=Math.min(fields.length,Math.max(0,...pairs.map(x=>x.cells.length)));
-  const maxc=Math.max(0,...pairs.map(x=>x.cells.length));
-  if(maxc>fields.length)P.extra=maxc-fields.length;
   const noDom=new Set();
   pairs.forEach(pr=>{
     const stu=pr.stu;if(!stu)return;
     const g=((((S.grades||{})[stu.id]||{})[ex])||{}),abs=isExAbs(stu.id,ex);
-    fields.forEach((f,j)=>{
-      if(j>=pr.cells.length)return;
+    for(let j=0;j<fa.length;j++){
+      const f=fa[j];if(!f||j>=pr.cells.length)continue;
       const raw=String(pr.cells[j]==null?'':pr.cells[j]).trim();
-      if(raw===''){P.cnt.empty++;return;}
+      if(raw===''){P.cnt.empty++;continue;}
       const v=gbNum(raw);
-      if(v===null){P.cnt.bad++;return;}
-      if(abs){P.cnt.abs++;return;}
-      if(v>f.max){P.cnt.over++;return;}
+      if(v===null){P.cnt.bad++;continue;}
+      if(abs){P.cnt.abs++;continue;}
+      if(v>f.max){P.cnt.over++;continue;}
       const dm=SUB_DOMS[f.sub],kk=f.k==='D'?domKey(f.sub,f.dom):f.sub;
-      if(f.k==='S'&&dm&&dm.some(d=>g[domKey(f.sub,d)]!==undefined)){P.cnt.dom++;return;}
+      if(f.k==='S'&&dm&&dm.some(d=>g[domKey(f.sub,d)]!==undefined)){P.cnt.dom++;continue;}
       const old=g[kk];
-      if(old!==undefined&&Number(old)===v){P.cnt.same++;return;}
+      if(old!==undefined&&Number(old)===v){P.cnt.same++;continue;}
       if(f.k==='D'&&g[f.sub]!==undefined&&!dm.some(d=>g[domKey(f.sub,d)]!==undefined)&&!noDom.has(stu.id+'|'+f.sub)){noDom.add(stu.id+'|'+f.sub);P.cnt.repTot++;}
       P.cnt.ok++;if(old!==undefined)P.cnt.repl++;
       P.who.add(stu.id);P.cells.push({stu,f,v});
-    });
+    }
   });
   const pick=pairs.filter(x=>x.stu);
-  P.sample=(pick.length>4?pick.slice(0,3).concat([null],pick.slice(-1)):pick).map(x=>x?{n:x.stu.callNum,name:x.stu.name,vals:x.cells.slice(0,Math.max(1,P.ncols)).join(' | ')}:null);
+  const vals=x=>fa.map((f,j)=>f&&j<x.cells.length?x.cells[j]:null).filter(v=>v!==null&&v!=='').join(' | ');
+  P.sample=(pick.length>4?pick.slice(0,3).concat([null],pick.slice(-1)):pick).map(x=>x?{n:x.stu.callNum,name:x.stu.name,vals:vals(x)}:null);
   return P;
 }
 function openGbulk(){
@@ -2966,17 +3039,17 @@ function openGbulk(){
   const dgs=subD.map(sb=>`<optgroup label="مجالات ${esc(sb)}">${gbT.map((o,i)=>(o.k==='D'&&o.sub===sb)?`<option value="${i}">${esc(o.label)}</option>`:'').join('')}</optgroup>`).join('');
   $('gb-start').innerHTML=`<optgroup label="المواد (مجموع المادة)">${so}</optgroup>${dgs}`;
   $('gb-start').value='0';
-  $('gb-text').value='';$('gb-key').checked=false;
-  $('gb-title').textContent='📋 لصق درجات — «'+S.classes[curGC]+'» — '+['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][curEx];
+  $('gb-text').value='';$('gb-key').checked=false;$('gb-file').value='';
+  $('gb-for').textContent='القسم: '+(S.classes[curGC]||'')+' — '+['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][curEx]+' — الدرجات القصوى: '+getSubs(curGC).map(x=>x.name+' '+x.coeff[lvOf(curGC)]).join('، ');
   gbPreview();openModal('modal-gbulk');
-  setTimeout(()=>$('gb-text').focus(),150);
 }
 function gbPreview(){
   const info=$('gb-info'),btn=$('gb-ok');
   if(!$('gb-text').value.trim()){info.innerHTML='';btn.disabled=true;btn.textContent='✅ تدوين';return;}
   const P=gbPlan(),c=P.cnt;let h='';
   if(P.err){info.innerHTML='<b style="color:#b91c1c">'+esc(P.err)+'</b>';btn.disabled=true;btn.textContent='✅ تدوين';return;}
-  if(P.ncols>1)h+='<div style="color:#075985">الأعمدة: '+P.fields.slice(0,P.ncols).map((f,i)=>(i+1)+' ← '+esc(f.label)).join('، ')+'</div>';
+  if(P.hdr||P.ncols>1)h+='<div style="color:#075985">الأعمدة: '+(P.hdr?P.cols.map(esc).join('، '):P.cols.map((l,i)=>(i+1)+' ← '+esc(l)).join('، '))+'</div>';
+  if(P.unknown.length)h+='<div style="color:#92400e">⚠️ أعمدة غير معروفة تُتجاهل: '+P.unknown.slice(0,5).map(esc).join('، ')+'</div>';
   if(P.cells.length){h+='<b style="color:#166534">سيُدوَّن '+P.cells.length+' درجة لـ '+P.who.size+' تلميذ</b>'+(c.repl?' <span style="color:#92400e">(منها '+c.repl+' تستبدل درجة موجودة)</span>':'');}
   else h+='<b style="color:#b91c1c">لا توجد درجة صالحة للتدوين</b>';
   if(P.sample.length)h+='<div style="margin:4px 0;color:#444;direction:rtl;background:#f9fafb;border-radius:8px;padding:6px 8px">'+P.sample.map(x=>x?'<div>'+esc(x.n||'—')+' · '+esc(x.name)+' ← <b dir="ltr">'+esc(x.vals)+'</b></div>':'<div style="color:#9ca3af">…</div>').join('')+'</div>';
@@ -2985,7 +3058,7 @@ function gbPreview(){
   if(c.bad)w.push('قيم غير رقمية أُهملت: '+c.bad);
   if(c.abs)w.push('خانات تلاميذ مسجَّلين غائبين عن الامتحان أُهملت: '+c.abs);
   if(c.dom)w.push('خانات مجموع مادة لها درجات مجالات أُهملت: '+c.dom+' (دوّنها بالمجالات)');
-  if(c.nomatch)w.push('أسطر لم تُطابق أي تلميذ: '+c.nomatch);
+  if(c.nomatch)w.push('أسطر لم تُطابق أي تلميذ في هذا القسم: '+c.nomatch+(P.unm.length?' ('+P.unm.slice(0,6).join('، ')+(P.unm.length>6?'…':'')+')':'')+' — تُتجاهل');
   if(c.same)w.push('درجات مطابقة للموجود: '+c.same);
   if(c.repTot)w.push('سيُستبدل مجموع مدوَّن سابقًا بمجموع المجالات عند '+c.repTot+' (تلميذ، مادة)');
   if(P.extra)w.push('أعمدة زائدة عن مواد القسم أُهملت: '+P.extra);
@@ -3012,6 +3085,72 @@ function gbApply(){
   sv();renderGrades();updateStats();
   closeModal('modal-gbulk');
   showToast('✅ دُوِّنت '+done+' درجة'+(capped?' ('+capped+' ضُبطت على المتاح من مجموع المادة)':''));
+}
+
+// ===== قراءة ملف الجدول (xlsx بلا مكتبات: zip + deflate) أو CSV =====
+function gbUn(t){return String(t).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi,(m,n)=>String.fromCharCode(parseInt(n,16))).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');}
+async function xlsxText(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('ملف Excel غير صالح');
+  const n=dv.getUint16(e+10,true),F={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    F[td.decode(u.subarray(p+46,p+46+nl))]={meth:meth,csz:csz,lo:lo};p+=46+nl+el+cl;
+  }
+  const rd=async nm=>{
+    const f=F[nm];if(!f)return '';
+    const ln=dv.getUint16(f.lo+26,true),le=dv.getUint16(f.lo+28,true),st=f.lo+30+ln+le,d=u.subarray(st,st+f.csz);
+    if(f.meth===0)return td.decode(d);
+    if(typeof DecompressionStream==='undefined')throw new Error('هذا المتصفح لا يقرأ ملفات Excel: انسخ الجدول والصقه في الخانة');
+    return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const sheets=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.replace(/\D+/g,''))-parseInt(b.replace(/\D+/g,'')));
+  if(!sheets.length)throw new Error('لا توجد ورقة في الملف');
+  const sx=await rd('xl/sharedStrings.xml'),ss=[];
+  for(const m of sx.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)){let t='';for(const x of m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g,'').matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g))t+=gbUn(x[1]);ss.push(t);}
+  const xml=await rd(sheets[0]),grid=[];let mr=0;
+  for(const m of xml.matchAll(/<c\b([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g)){
+    const at=m[1],body=m[3]||'',ref=(at.match(/\br="([A-Z]+)(\d+)"/)||[]);if(!ref[1])continue;
+    const ty=(at.match(/\bt="(\w+)"/)||[])[1];let v='';
+    if(ty==='inlineStr'){for(const x of body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g))v+=gbUn(x[1]);}
+    else{const x=body.match(/<v>([\s\S]*?)<\/v>/);if(x)v=ty==='s'?(ss[+x[1]]||''):gbUn(x[1]);}
+    let ci=0;for(const ch of ref[1])ci=ci*26+(ch.charCodeAt(0)-64);ci--;
+    const ri=+ref[2]-1;(grid[ri]||(grid[ri]=[]))[ci]=String(v).replace(/[\t\r\n]+/g,' ');if(ri>mr)mr=ri;
+  }
+  const out=[];for(let r=0;r<=mr;r++){const row=grid[r]||[];out.push(Array.from(row,x=>x==null?'':x).join('\t'));}
+  while(out.length&&!out[out.length-1].trim())out.pop();
+  return out.join('\n');
+}
+// CSV → نص مفصول بـTab (يكتشف الفاصل ; أو , ويفهم علامات الاقتباس)
+function csvToTsv(t){
+  t=String(t).replace(/^﻿/,'');
+  const first=t.split(/\r?\n/).find(l=>l.trim())||'',cnt=c=>first.split(c).length-1;
+  const d=cnt('\t')?'\t':(cnt(';')&&cnt(';')>=cnt(',')?';':(cnt(',')?',':'\t'));
+  if(d==='\t')return t;
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===d){row.push(cur);cur='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}
+    else cur+=ch;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows.map(r=>r.map(c=>c.replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+}
+async function readTableFile(f){
+  if(!f)return '';
+  if(/\.xlsx$/i.test(f.name))return await xlsxText(await f.arrayBuffer());
+  if(/\.xls$/i.test(f.name))throw new Error('صيغة xls القديمة غير مدعومة: احفظ الملف بصيغة xlsx أو CSV');
+  const t=await f.text();
+  return /\.csv$/i.test(f.name)?csvToTsv(t):t;
+}
+async function gbFile(inp){
+  try{const t=await readTableFile(inp.files[0]);$('gb-text').value=t;gbPreview();}
+  catch(e){$('gb-info').innerHTML='<b style="color:#b91c1c">⚠️ '+esc((e&&e.message)||'تعذّرت قراءة الملف')+'</b>';$('gb-ok').disabled=true;}
 }
 
 // ============ RANKING ============
