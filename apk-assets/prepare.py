@@ -5,6 +5,7 @@
 
 كل تعديل يُتحقَّق من وجود نصه الأصلي مرة واحدة بالضبط؛ إن تغيّر index.html بما يكسر أحدها يفشل البناء
 بدل أن يخرج APK معطوب."""
+import os
 import re
 import shutil
 import sys
@@ -53,7 +54,11 @@ s = rep(s, "document.getElementById('td-pdf').href=d.pdf;", "document.getElement
 
 # 5) جسر الأندرويد أول سكربت في الصفحة
 bridge = (root / 'apk-assets' / 'bridge.js').read_text(encoding='utf-8')
-s = rep(s, '<script>window.fbReady=', '<script>' + bridge + '</script>\n<script>window.fbReady=')
+# رقم بناء هذه النسخة (رقم تشغيل الـworkflow) ليقارنه التطبيق برقم آخر نسخة منشورة فينبّه عند وجود أحدث
+build = os.environ.get('APK_BUILD', '0')
+if not build.isdigit():
+    sys.exit('تعذّر التجهيز: APK_BUILD ليس رقمًا: %r' % build)
+s = rep(s, '<script>window.fbReady=', '<script>window.__APK_BUILD__=' + build + ';' + bridge + '</script>\n<script>window.fbReady=')
 
 (out / 'index.html').write_text(s, encoding='utf-8')
 

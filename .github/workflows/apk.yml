@@ -40,6 +40,8 @@ jobs:
           java-version: 17
 
       - name: Prepare the web app (www)
+        env:
+          APK_BUILD: ${{ github.run_number }}
         run: python3 apk-assets/prepare.py . www
 
       - name: PDF libraries (kept inside the app)
@@ -140,4 +142,4 @@ jobs:
             TITLE="مدرستي - نسخة تجريبية من الفرع $GITHUB_REF_NAME"
           fi
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" madrassety.apk $PRE --target "$GITHUB_SHA" --title "$TITLE" --notes "حمّل madrassety.apk وثبّته على الجوال. آخر تحديث: $(date -u +%Y-%m-%d)"
+          gh release create "$TAG" madrassety.apk $PRE --target "$GITHUB_SHA" --title "$TITLE" --notes "حمّل madrassety.apk وثبّته على الجوال. آخر تحديث: $(date -u +%Y-%m-%d) <!--build:$GITHUB_RUN_NUMBER-->"

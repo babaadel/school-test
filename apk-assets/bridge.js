@@ -47,4 +47,36 @@
   var st=document.createElement('style');
   st.textContent='.dash-item[data-pg=offline]{display:none!important}';
   (document.head||document.documentElement).appendChild(st);
+  /* 5) تحديث التطبيق: يقارن رقم بناء هذه النسخة (يُحقن وقت البناء) برقم آخر نسخة منشورة (apk-latest في Releases)،
+        فإن وُجدت أحدث يظهر شريط برتقالي أعلى الشاشة؛ الضغط عليه يفتح تنزيل الملف لتثبيته فوق النسخة الحالية. */
+  (function(){
+    var mine=parseInt(window.__APK_BUILD__,10)||0;
+    if(!mine||!A())return;
+    var REPO='babaadel/school-test',DL='https://github.com/'+REPO+'/releases/download/apk-latest/madrassety.apk';
+    var last=0,shown=false;
+    function show(){
+      if(shown||!document.body)return;shown=true;
+      var b=document.createElement('div');b.id='apk-upd-bar';
+      b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b45309;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 40px 10px 14px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);direction:rtl';
+      b.textContent='🔄 يتوفّر تحديث جديد للتطبيق — اضغط هنا للتنزيل ثم ثبّته';
+      b.onclick=function(){try{window.open(DL);}catch(e){}};
+      var x=document.createElement('span');x.textContent='✕';
+      x.style.cssText='position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;padding:0 14px;font-size:16px';
+      x.onclick=function(ev){ev.stopPropagation();if(b.parentNode)b.parentNode.removeChild(b);};
+      b.appendChild(x);document.body.appendChild(b);
+    }
+    function check(){
+      if(shown||navigator.onLine===false)return;
+      last=Date.now();
+      try{
+        fetch('https://api.github.com/repos/'+REPO+'/releases/tags/apk-latest',{cache:'no-store'})
+          .then(function(r){return r.ok?r.json():null;})
+          .then(function(j){var m=j&&/build:(\d+)/.exec(j.body||'');if(m&&parseInt(m[1],10)>mine)show();})
+          .catch(function(){});
+      }catch(e){}
+    }
+    setTimeout(check,4000);
+    setInterval(function(){if(!document.hidden)check();},30*60*1000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-last>10*60*1000)check();});
+  })();
 })();
