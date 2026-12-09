@@ -25,7 +25,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /* WebView في أندرويد لا ينفّذ window.print ولا يحفظ روابط التنزيل من نوع blob،
-   فتستدعي الصفحة هذا الجسر (apk-assets/bridge.js): الطباعة، حفظ الملفات في «التنزيلات»، وفتح الروابط الخارجية. */
+   فتستدعي الصفحة هذا الجسر (الشيفرة في أول index.html، تعمل فقط حين يوجد window.AndroidApp): الطباعة، حفظ الملفات في «التنزيلات»، وفتح الروابط الخارجية. */
 public class MainActivity extends BridgeActivity {
     private FileOutputStream saveOut;
     private File saveFile;
