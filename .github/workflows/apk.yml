@@ -1,18 +1,13 @@
 name: Build Android APK
 
-# يبني ملف APK لتطبيق «مدرستي» (Capacitor) من ملفات الموقع نفسها دون تعديل المستودع،
+# يبني ملف APK لتطبيق «مدرستي» (غلاف Capacitor يفتح الموقع https://madrassety.pages.dev مباشرة، فتصله تحديثات الموقع تلقائيًا دون APK جديد)
 # وينشره في صفحة Releases (الوسم apk-latest من الفرع الرئيسي، وapk-preview من أي فرع تجريبي).
+# يُعاد البناء فقط حين يتغيّر الغلاف نفسه (apk-assets) لا حين يتغيّر الموقع.
 on:
   workflow_dispatch:
   push:
     branches: [main, claude/apk-build]
     paths:
-      - index.html
-      - manifest.json
-      - icon-*.png
-      - plans/**
-      - docs/**
-      - lib/**
       - apk-assets/**
       - .github/workflows/apk.yml
 
@@ -39,27 +34,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Prepare the web app (www)
-        run: python3 apk-assets/prepare.py . www
-
-      - name: PDF libraries (kept inside the app)
+      - name: Fallback page shown only when the site cannot be opened
         run: |
-          curl -fsSL -o www/lib/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
-          curl -fsSL -o www/lib/jspdf.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
-          ls -la www/lib
-
-      - name: Bundle Firebase inside the app
-        run: |
-          FBV=$(cat www/fb/VERSION)
-          mkdir build-fb
-          cd build-fb
-          npm init -y > /dev/null
-          npm install "firebase@$FBV" esbuild@0.24 --no-audit --no-fund || npm install firebase@latest esbuild@0.24 --no-audit --no-fund
-          cp ../apk-assets/firebase-entry.js entry.js
-          npx esbuild entry.js --bundle --format=esm --platform=browser --minify --legal-comments=none --outfile=../www/fb/firebase-bundle.js
-          cd ..
-          ls -la www/fb
-          node -e "console.log('firebase in bundle:', require('./build-fb/node_modules/firebase/package.json').version)"
+          mkdir www
+          cp apk-assets/www/*.html www/
 
       - name: Create the Android project (Capacitor)
         env:
@@ -68,6 +46,8 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init Madrassety com.babaadel.madrassety --web-dir www
+          test -f capacitor.config.json || { echo "::error::capacitor.config.json was not created"; ls; exit 1; }
+          node -e "const fs=require('fs');const p='capacitor.config.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.server={url:'https://madrassety.pages.dev',androidScheme:'https',errorPath:'error.html',allowNavigation:['madrassety.pages.dev']};fs.writeFileSync(p,JSON.stringify(c,null,2));console.log(fs.readFileSync(p,'utf8'));"
           npx cap add android
           cp -r apk-assets/res/. android/app/src/main/res/
           MA=$(find android/app/src/main/java -name MainActivity.java | head -1)
@@ -116,16 +96,6 @@ jobs:
         with:
           name: madrassety-apk
           path: madrassety.apk
-
-      - name: Keep the prepared web files (without the heavy folders) for checking
-        run: |
-          mkdir www-check
-          cp -r www/index.html www/fb www/lib www/manifest.json www-check/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: www-check
-          path: www-check
-          retention-days: 3
 
       - name: Publish the APK on the Releases page
         env:
