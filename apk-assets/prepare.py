@@ -45,7 +45,7 @@ s = rep(s, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas
 s = rep(s, 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'lib/jspdf.umd.min.js', 2)
 
 # 3) لا عامل خدمة داخل التطبيق (الملفات محلية) ولا تنزيل تلقائي للعمل دون إنترنت
-s = rep(s, "if('serviceWorker' in navigator){window.addEventListener('load'", "if('serviceWorker' in navigator&&!window.Capacitor){window.addEventListener('load'")
+s = rep(s, "if('serviceWorker' in navigator){", "if('serviceWorker' in navigator&&!window.Capacitor){")
 s = rep(s, "if(offAutoDone||role==='none'", "if(window.Capacitor||offAutoDone||role==='none'")
 
 # 4) زر «PDF الأصلي»: ملفات PDF الكبيرة ليست داخل التطبيق فتُفتح من الموقع عند وجود إنترنت

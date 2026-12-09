@@ -148,6 +148,7 @@ tr td.dom-c,tr:nth-child(even) td.dom-c{background:#f6fff9}.dom-e{color:#9ca3af}
 .sh-t{font-size:14px;font-weight:800;color:var(--gd)}
 .btn-group{display:flex;gap:6px;flex-wrap:wrap}
 
+#upd-bar{position:fixed;top:0;left:0;right:0;z-index:100000;background:#b45309;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--gd);color:white;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;z-index:999;transition:transform .3s;white-space:nowrap}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .empty{text-align:center;padding:24px;color:var(--gray);font-size:13px}
@@ -3431,6 +3432,64 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
 // ============ KASHF - الكشف الرسمي العمودي ============
 function selPrExam(n,el){curPrEx=n;document.querySelectorAll('#pr-exams .etab').forEach(e=>e.classList.remove('active'));el.classList.add('active');fillPrStu();}
 
+// العام الدراسي بترتيب عربي: تُقرأ السنة الأولى من اليمين (2026 ثم 2027). علامة الاتجاه (RLM) حول الشرطة تمنع المتصفح من دمج الرقمين في كتلة واحدة تُعرض من اليسار
+function yearRtl(y){const m=/^\s*([0-9٠-٩]{4})\s*([\/\-–])\s*([0-9٠-٩]{4})\s*$/.exec(String(y||''));return m?m[1]+'‏'+m[2]+'‏'+m[3]:String(y||'');}
+// اسم القسم في الكشف: «السنة الثالثة» ← «الثالث ابتدائي» (وأي أسماء أخرى تبقى كما هي)
+const _LV={'الأولى':'الأول','الثانية':'الثاني','الثالثة':'الثالث','الرابعة':'الرابع','الخامسة':'الخامس','السادسة':'السادس'};
+function clsShow(n){const m=/^السنة\s+(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة)(\s+.+)?$/.exec(String(n||'').trim());return m?_LV[m[1]]+' ابتدائي'+(m[2]||''):String(n||'');}
+// تمطيط (كشيدة) سطور الترويسة: كل سطر يُمدّ بحرف «ـ» داخل كلماته حتى يبلغ عرض أطول سطر، بدل فراغات واسعة بين الكلمات.
+// في «س: قيمة» يُمدّ الاسم فقط (القــســم). دالة قائمة بذاتها (تُضمَّن كما هي في ملف HTML المحفوظ).
+// wide=true: العرض = أطول سطر طبيعي دون التفاف (للطباعة، حيث الورقة أعرض من الشاشة)
+function kashFit(root,wide){
+  try{
+    root=root||document;
+    const JOIN='بتثجحخسشصضطظعغفقكلمنهيئى',AR=/[ء-ي]/;
+    const c=document.createElement('canvas').getContext('2d');
+    root.querySelectorAll('.bul-side').forEach(blk=>{
+      const ds=[...blk.children].filter(d=>d.tagName==='DIV'&&!d.children.length&&AR.test(d.dataset.k0===undefined?d.textContent:d.dataset.k0));
+      ds.forEach(d=>{if(d.dataset.k0===undefined)d.dataset.k0=d.textContent;d.textContent=d.dataset.k0;});
+      if(!ds.length)return;
+      const fnt=d=>{const cs=getComputedStyle(d);return cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;};
+      let W=0;
+      if(wide){ds.forEach(d=>{c.font=fnt(d);W=Math.max(W,c.measureText(d.dataset.k0).width);});W=Math.ceil(W);}
+      else W=Math.max(...ds.map(d=>d.offsetWidth));   // عمود الشبكة يقيس أطول سطر، فعرض أي سطر = عرض الكتلة
+      if(!(W>0))return;
+      ds.forEach(d=>{
+        const t=d.dataset.k0;
+        c.font=fnt(d);
+        const mw=x=>c.measureText(x).width,tw=mw('ـ');
+        if(!(tw>0))return;
+        const stretch=seg=>{
+          const w0=mw(seg);if(w0>=W-tw)return seg;
+          const k=seg.indexOf(':'),end=k>0?k:seg.length,pos=[];
+          for(let i=0;i<end-1;i++){
+            const a=seg[i],b=seg[i+1];
+            if(!JOIN.includes(a)||!AR.test(b))continue;
+            if(a==='ل'&&'اأإآ'.includes(b))continue;                          // لا نفصل لام الألف
+            if(a==='ل'&&i>0&&seg[i-1]==='ا'&&(i===1||seg[i-2]===' '))continue;   // لا نمدّ بعد «ال» التعريف
+            pos.push(i);
+          }
+          const P=pos.length;if(!P)return seg;
+          const build=n=>{const q=Math.floor(n/P),r=n%P,cnt=new Array(P).fill(q);for(let j=0;j<r;j++)cnt[Math.floor((j+.5)*P/r)]++;   // المدّات موزّعة بالتساوي على السطر
+            let o='',last=0;pos.forEach((i,j)=>{o+=seg.slice(last,i+1)+'ـ'.repeat(cnt[j]);last=i+1;});return o+seg.slice(last);};
+          let n=Math.min(Math.floor((W-w0)/tw),P*6);
+          while(n>0&&mw(build(n))>W-1)n--;
+          return n>0?build(n):seg;
+        };
+        // السطر الأطول من العرض يلتفّ: نقسمه بأنفسنا عند حدود الكلمات ونمدّ كل سطر ليملأ العرض، فلا تتباعد كلماته
+        if(mw(t)<=W+3){d.textContent=stretch(t);return;}   // يتّسع في سطر واحد (هامش 3px لفرق القياس بين الكانفس والصفحة)
+        const lines=[];let cur='';
+        t.split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(!cur||mw(nx)<=W-1)cur=nx;else{lines.push(cur);cur=w;}});
+        lines.push(cur);
+        d.textContent=lines.map((ln,i)=>(lines.length===1||i<lines.length-1||mw(ln)>=W*.55)?stretch(ln):ln).join(' ');
+      });
+    });
+  }catch(e){}
+}
+// الطباعة المباشرة: الورقة أعرض من الشاشة، فنعيد المدّ بعرض أطول سطر طبيعي ثم نرجع لمقاس الشاشة بعدها
+window.addEventListener('beforeprint',()=>{const k=document.getElementById('kashf-content');if(k&&k.firstChild)kashFit(k,true);});
+window.addEventListener('afterprint',()=>{const k=document.getElementById('kashf-content');if(k&&k.firstChild)kashFit(k);});
+
 function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
       <div class="bul-side">
@@ -3442,9 +3501,9 @@ function bulHeader(ci,examTitle,ttl){
       <img class="bul-logo" src="${LOGO_B64}">
       <div class="bul-side l">
         <div>شرف – إخاء – عدل</div>
-        <div>العام الدراسي: ${esc(S.year||'———')}</div>
+        <div>العام الدراسي: ${esc(yearRtl(S.year)||'———')}</div>
         <div>المدرسة: ${esc(S.school||'———')}</div>
-        ${(ci===null||ci===undefined)?'':`<div>القسم: ${esc(S.classes[ci])}</div>`}
+        ${(ci===null||ci===undefined)?'':`<div>القسم: ${esc(clsShow(S.classes[ci]))}</div>`}
       </div>
     </div>
     <div class="bul-exam">${examTitle}</div>
@@ -3551,6 +3610,7 @@ function openKashf(){
   document.getElementById('kashf-content').innerHTML=buildPrint();
   poSync();
   document.getElementById('print-overlay').style.display='block';
+  kashFit(document.getElementById('kashf-content'));
   window.scrollTo(0,0);
 }
 function closeKashf(){
@@ -3571,7 +3631,7 @@ body{font-family:Arial,Tahoma,sans-serif;margin:0;padding:10px;background:#f3f4f
 ${BUL_CSS}
 @media print{body{background:#fff;padding:0}.tb{display:none}}
 ${pageStyleCss()}
-</style></head><body><div class="tb"><button onclick="window.print()">🖨️ طباعة</button></div>${body}</body></html>`;
+</style></head><body><div class="tb"><button onclick="window.print()">🖨️ طباعة</button></div>${body}<script>window.addEventListener('load',function(){(${kashFit.toString()})(document);});<\/script></body></html>`;
   const blob=new Blob([doc],{type:'text/html;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -3616,6 +3676,7 @@ async function downloadPDF(){
     host.querySelectorAll('.bul-wrap').forEach(w=>w.style.overflow='visible');
     host.querySelectorAll('table.bul-cls').forEach(t=>t.style.minWidth='0');
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    kashFit(host);
     await pdfRtImgs(host);
     const {jsPDF}=window.jspdf;
     const pdf=new jsPDF({orientation:land?'l':'p',unit:'mm',format:'a4'});
@@ -4920,6 +4981,7 @@ function openDoc(title,html,land){
   document.getElementById('kashf-content').innerHTML=html;
   poSync();
   const po=document.getElementById('print-overlay');po.style.zIndex='2500';po.style.display='block';
+  kashFit(document.getElementById('kashf-content'));
   window.scrollTo(0,0);
 }
 function dcHead(ci,title,sub){return bulHeader(ci,sub||'',title);}
@@ -7681,7 +7743,17 @@ window.addEventListener('online',()=>{
   prepSyncSoon(800);
 });
 window.addEventListener('offline',()=>{if(role!=='none'){setSyncStatus('err');showToast('📴 لا يوجد اتصال، ستُحفظ التعديلات على هاتفك');}});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+if('serviceWorker' in navigator){
+  // تحديث التطبيق: حين تُنشر نسخة جديدة يظهر شريط «يتوفّر تحديث» ويُحمَّل الجديد بضغطة (لا نُعيد التحميل تلقائيًا كي لا تضيع شاشة المعلم)
+  const hadCtl=!!navigator.serviceWorker.controller;
+  const updShow=()=>{if(document.getElementById('upd-bar'))return;const b=document.createElement('div');b.id='upd-bar';b.textContent='🔄 يتوفّر تحديث جديد — اضغط هنا للتحديث';b.onclick=()=>{b.textContent='⏳ جارٍ التحديث…';try{persistDirty();}catch(e){}location.reload();};document.body.appendChild(b);};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl)updShow();});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
+    const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
+    setInterval(chk,20*60*1000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
+  }).catch(()=>{});});
+}
 // أيقونة التبويب (favicon) من شعار المدرسة نفسه
 (function(){
   const img=new Image();
