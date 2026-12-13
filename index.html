@@ -327,6 +327,26 @@ body{background:var(--bg)}
 .gov-header .sync-err{background:#fde8e8;color:#991b1b;border-color:#f5b5b5}
 .gov-header .sync-loading{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
 .user-chip{background:var(--gm);color:#fff;border:none;border-radius:4px;padding:6px 12px;font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+/* ترويسة مضغوطة على الجوال: شعار أصغر، بلا أسطر الوزارة والإدارة والمفتشية، والأرقام والأزرار في صف واحد */
+@media (max-width:640px){
+  .gov-header{padding:7px 12px;gap:6px}
+  .gov-logo{width:46px;height:46px}
+  .gov-lines{line-height:1.45}
+  .gov-lines .g1{font-size:13px}
+  .gov-lines .g3,.gov-site .gs2{display:none}
+  .gov-side{width:100%;gap:6px 8px;justify-content:space-between;flex-wrap:wrap}
+  .gov-site{order:1;border-right-width:2px;padding-right:8px;min-width:0}
+  .gov-site .gs1{font-size:12.5px}
+  .gov-actions{order:2}
+  .gov-stats{order:3;width:100%;gap:4px}
+  .gov-stats .hst{flex:1;padding:2px 4px}
+  .gov-stats .hsn{font-size:14px}
+  .gov-stats .hsl{font-size:9.5px}
+  .gov-actions{flex-direction:row;gap:4px;align-items:center}
+  .gov-actions .sync-indicator{font-size:11px;padding:4px 7px;white-space:nowrap}
+  .gov-actions .user-chip{padding:5px 9px}
+  .gov-header>.fw{left:18px;top:5px;transform:scale(.85);transform-origin:left top}
+}
 .tabs{background:var(--gm);border-bottom:0;padding:0 6px}
 .tab{color:#dcecE2;color:#dcece2;padding:12px 14px;font-size:13px;border-bottom:3px solid transparent}
 .tab.active{color:#fff;background:rgba(255,255,255,.12);border-bottom-color:var(--gold)}
