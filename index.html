@@ -302,7 +302,6 @@ body{background:var(--bg)}
 .fw-s::after{content:'';position:absolute;inset:0;background:#000;opacity:0;animation:fw-sh 1.6s ease-in-out infinite;animation-delay:calc(var(--d) - .4s)}
 @keyframes fw-w{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--a)*-1))}75%{transform:translateY(var(--a))}}
 @keyframes fw-sh{0%,100%{opacity:0}25%{opacity:.2}75%{opacity:.04}}
-@media (prefers-reduced-motion:reduce){.fw-s,.fw-s::after{animation:none}}
 @media print{.fw{display:none!important}}
 @media (max-width:640px){.gov-header{position:relative}.gov-header>.fw{position:absolute;left:22px;top:18px;margin:0}}
 .gov-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:10px 14px;border-bottom:3px solid var(--gold);flex-wrap:wrap}
