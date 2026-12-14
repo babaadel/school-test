@@ -354,7 +354,7 @@ body.syncing main .dash-item,body.syncing main .ctab{pointer-events:auto}
 .att-btns{display:flex;gap:4px}
 .att-b{border:1.5px solid #cbd5cf;background:#fff;border-radius:4px;padding:6px 8px;font-family:Arial,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer;color:#374151}
 .att-b:disabled{opacity:.55;cursor:not-allowed}
-.att-tm{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#b91c1c;margin-top:4px}.att-tm input{width:auto;padding:2px 4px;font-size:12px;border:1px solid #cbd5cf;border-radius:4px}
+.att-tm{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#b91c1c;margin-top:4px}.att-tm input{width:auto;padding:2px 4px;font-size:12px;border:1px solid #cbd5cf;border-radius:4px}.att-tm-n{flex-basis:100%;font-weight:600;color:#6b7280}
 .att-b.on.ok{background:#16a34a;color:#fff;border-color:#16a34a}
 .att-b.on.no{background:#dc2626;color:#fff;border-color:#dc2626}
 .att-b.on.wa{background:#ea580c;color:#fff;border-color:#ea580c}
@@ -4341,15 +4341,10 @@ function waUrl(text){
   return 'https://wa.me/'+p+'?text='+encodeURIComponent(text);
 }
 function attLines(ci,date){
-  const stus=getStuByClass(ci);
-  let m='▪️ '+S.classes[ci]+'\n';
-  [1,2].forEach(n=>{
-    const day=dayAtt(ci,attKey(date,n));if(!day._)return;
-    const a=attAbsNames(ci,attKey(date,n));
-    m+='   '+(n===1?'الحصة الأولى':'الحصة الثانية')+': حاضرون '+(stus.length-a.length)+' من '+stus.length+'\n';
-    if(a.length)m+='      ❌ غائبون ('+a.length+'): '+a.join('، ')+'\n';
-    if(day._by)m+='      ✍️ سجّله: '+day._by+'\n';
-  });
+  const stus=getStuByClass(ci),L=attAbsList(ci,date),by=[1,2].map(n=>dayAtt(ci,attKey(date,n))._by).filter(Boolean).filter((x,k,a)=>a.indexOf(x)===k);
+  let m='▪️ '+S.classes[ci]+' — حاضرون '+(stus.length-L.length)+' من '+stus.length+'\n';
+  if(L.length){m+='   ❌ غائبون ('+L.length+'):\n';L.forEach(x=>{m+='      • '+x.s.name+' — '+x.txt+'\n';});}
+  if(by.length)m+='   ✍️ سجّله: '+by.join('، ')+'\n';
   return m;
 }
 function sendAttWA(){
@@ -4421,13 +4416,8 @@ function renderToday(){
   (S.classes||[]).forEach((c,ci)=>{
     const stus=getStuByClass(ci);if(!stus.length)return;
     if(!attTaken(ci,d)){pending.push(c);return;}
-    let rows='';
-    [1,2].forEach(n=>{
-      const day=dayAtt(ci,attKey(d,n));if(!day._)return;
-      const a=attAbsNames(ci,attKey(d,n));totalA+=a.length;
-      rows+=`<div style="font-size:12px;color:#555"><b>${n===1?'الحصة الأولى':'الحصة الثانية'}</b> — غائب ${a.length}${day._by?' • سجّله '+esc(day._by):''}: ${a.length?esc(a.join('، ')):'لا غياب'}</div>`;
-    });
-    html+=`<div class="trow"><b>${esc(c)}</b>${rows}</div>`;
+    const L=attAbsList(ci,d),by=[1,2].map(n=>dayAtt(ci,attKey(d,n))._by).filter(Boolean).filter((x,k,a)=>a.indexOf(x)===k);totalA+=L.length;
+    html+=`<div class="trow"><b>${esc(c)}</b> — غائب ${L.length}${by.length?' • سجّله '+esc(by.join('، ')):''}<div style="font-size:12px;color:#555">${L.length?L.map(x=>esc(x.s.name)+' <span style="color:#b91c1c">('+esc(x.txt)+')</span>').join('<br>'):'لا غياب'}</div></div>`;
   });
   const P=attPend();
   if(P.classes.length){
@@ -4968,15 +4958,27 @@ function todayISO(){const d=new Date();const z=n=>String(n).padStart(2,'0');retu
 function shiftISO(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);const z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
 let curAC=0,attDate=todayISO(),sattDate=todayISO();
 const ATT=[{k:'',t:'حاضر',c:'ok'},{k:'a',t:'غائب',c:'no'}];
-const nv=v=>(v==='a'||v==='e'||/^a\d{1,2}:\d{2}$/.test(String(v||'')))?'a':'';   // أي قيمة قديمة (بعذر) تُعدّ غياباً، والتأخر حضوراً؛ «a09:30» = غائب منذ الساعة 09:30
+const nv=v=>(v==='a'||v==='e'||/^a(\d{1,2}:\d{2})?(-\d{1,2}:\d{2})?$/.test(String(v||'')))?'a':'';   // أي قيمة قديمة (بعذر) تُعدّ غياباً، والتأخر حضوراً؛ «a09:30-10:45» = غائب من 09:30 إلى 10:45، و«a» وحدها = غاب اليوم كله
 // الحضور في حصّتين: الحصة الأولى تحت مفتاح اليوم (كما كان)، والثانية تحت «اليوم#2». فتُحسب كل حصة وحدها في كل الإحصاءات والنسخ والنقل
 const SESS2='#2';
 let attSess=1;
 function attKey(date,n){return n===2?date+SESS2:date;}
 function dayOfKey(k){return String(k).slice(0,10);}
-function attTime(v){const m=/^a(\d{1,2}:\d{2})$/.exec(String(v||''));return m?m[1]:'';}
+function attRange(v){const m=/^a(\d{1,2}:\d{2})?(?:-(\d{1,2}:\d{2}))?$/.exec(String(v||''));return {f:(m&&m[1])||'',t:(m&&m[2])||''};}
+// نص الغياب: «من 09:30 إلى 10:45»، وبلا وقت = «اليوم كله»
+function absText(v){const r=attRange(v);return r.f&&r.t?'من '+r.f+' إلى '+r.t:r.f?'من '+r.f:r.t?'حتى '+r.t:'اليوم كله';}
+// غائبو اليوم (على مستوى التلميذ): يجمع حصتَي اليوم؛ بلا وقت في أي حصة = اليوم كله
+function attAbsList(ci,date){
+  const out=[];
+  getStuByClass(ci).forEach(s=>{
+    const segs=[];
+    [1,2].forEach(n=>{const day=dayAtt(ci,attKey(date,n));if(day._&&nv(day[s.id])==='a'){const t=absText(day[s.id]);if(segs.indexOf(t)<0)segs.push(t);}});
+    if(segs.length)out.push({s:s,txt:segs.indexOf('اليوم كله')>=0?'اليوم كله':segs.join(' + ')});
+  });
+  return out;
+}
 function attTaken(ci,date){return !!(dayAtt(ci,date)._||dayAtt(ci,date+SESS2)._);}
-function attAbsNames(ci,key){const day=dayAtt(ci,key);return getStuByClass(ci).filter(s=>nv(day[s.id])==='a').map(s=>{const t=attTime(day[s.id]);return t?s.name+' ('+t+')':s.name;});}
+
 function senderName(){const m=meObj();return m?m.name:(role==='admin'?'المشرف':'');}
 function dayAtt(ci,date){return ((S.att||{})[ci]||{})[date]||{};}
 function attTotals(ci,sid){
@@ -5018,11 +5020,12 @@ function setAtt(ci,date,sid,k){
   markAtt(ci,date,sid,k||'');markAtt(ci,date,'_',1);markAtt(ci,date,'_by',day._by);
   sv();renderAtt();
 }
-// ساعة الغياب (اختيارية): تُحفظ داخل قيمة الغياب نفسها «a09:30»
-function setAttTime(ci,date,sid,t){
+// وقت الغياب (اختياري): من/إلى، يُحفظ داخل قيمة الغياب نفسها «a09:30-10:45»؛ بلا وقت = غاب اليوم كله
+function setAttTime(ci,date,sid,which,t){
   if(!attCanEdit(ci,dayOfKey(date))){showToast(attLockMsg(ci,dayOfKey(date)));return;}
   const day=dayAtt(ci,date);if(nv(day[sid])!=='a')return;
-  const v=/^\d{1,2}:\d{2}$/.test(String(t||''))?'a'+t:'a';
+  const r=attRange(day[sid]);r[which]=/^\d{1,2}:\d{2}$/.test(String(t||''))?t:'';
+  const v='a'+r.f+(r.t?'-'+r.t:'');
   day[sid]=v;day._by=senderName();
   markAtt(ci,date,sid,v);markAtt(ci,date,'_by',day._by);
   sv();renderAtt();
@@ -5061,8 +5064,8 @@ function renderAtt(){
   document.getElementById('att-tools').style.display=edit?'':'none';
   document.getElementById('att-send-wrap').style.display=(canEdit(ci)&&attTaken(ci,date))?'':'none';
   wrap.innerHTML=stus.map(s=>{
-    const cur=nv(day[s.id]);const t=attTotals(ci,s.id),tm=attTime(day[s.id]);
-    const tmIn=cur==='a'?`<label class="att-tm">⏰ ساعة الغياب <input type="time" value="${tm}" ${edit?'':'disabled'} onchange="setAttTime(${ci},'${key}',${s.id},this.value)"></label>`:'';
+    const cur=nv(day[s.id]);const t=attTotals(ci,s.id),rg=attRange(day[s.id]);
+    const tmIn=cur==='a'?`<div class="att-tm">⏰ من <input type="time" value="${rg.f}" ${edit?'':'disabled'} onchange="setAttTime(${ci},'${key}',${s.id},'f',this.value)"> إلى <input type="time" value="${rg.t}" ${edit?'':'disabled'} onchange="setAttTime(${ci},'${key}',${s.id},'t',this.value)"><span class="att-tm-n">${absText(day[s.id])}</span></div>`:'';
     return `<div class="att-row"><div class="att-name"><b>${esc(s.callNum||'—')}</b> ${esc(s.name)}<div class="att-sub">مجموع الغياب: ${t.a} حصة</div>${tmIn}</div>
       <div class="att-btns">${ATT.map(o=>`<button class="att-b ${o.c} ${cur===o.k?'on':''}" ${edit?'':'disabled'} onclick="setAtt(${ci},'${key}',${s.id},'${o.k}')">${o.k==='a'?wAbs(s):(o.k===''?wPres(s):o.t)}</button>`).join('')}</div></div>`;
   }).join('')||'<div class="empty">لا يوجد طلاب في هذا القسم</div>';
