@@ -2103,19 +2103,23 @@ function updateHdr(){
 
 // ============ CTABS ============
 function mkAllCtabs(){
-  mk('stu-ctabs',i=>{curSC=i;renderStuTable();},curSC);
-  mk('gr-ctabs', i=>{curGC=i;renderGrades();}, curGC);
-  mk('rk-ctabs', i=>{curRkC=i;renderRanking();},curRkC);
-  mk('pr-ctabs', i=>{curPrC=i;fillPrStu();},curPrC);
-  mk('att-ctabs',i=>{curAC=i;renderAtt();},curAC);
+  // القسم المختار يجب أن يكون ظاهرًا لهذا المستخدم، وإلا ننتقل إلى أول قسم له
+  const first=(S.classes||[]).findIndex((_,i)=>clsVis(i));
+  if(first>=0){if(!clsVis(curSC))curSC=first;if(!clsVis(curGC))curGC=first;if(!clsVis(curRkC))curRkC=first;if(!clsVis(curPrC))curPrC=first;if(!clsVis(curAC))curAC=first;}
+  mk('stu-ctabs',i=>{curSC=i;renderStuTable();},curSC,clsVis);
+  mk('gr-ctabs', i=>{curGC=i;renderGrades();}, curGC,clsVis);
+  mk('rk-ctabs', i=>{curRkC=i;renderRanking();},curRkC,clsVis);
+  mk('pr-ctabs', i=>{curPrC=i;fillPrStu();},curPrC,clsVis);
+  mk('att-ctabs',i=>{curAC=i;renderAtt();},curAC,clsVis);
   mk('tt-ctabs',i=>{ttC=i;renderTT();},ttC);
   mk('sw-ctabs',i=>{swC=i;renderSweep();},swC);
   mk('lib-ctabs',i=>{libC=i;renderLib();},libC);
 }
-function mk(cid,cb,active){
+function mk(cid,cb,active,vis){
   const el=document.getElementById(cid);
-  el.innerHTML=S.classes.map((c,i)=>`<button class="ctab ${i===active?'active':''}">${esc(c)}</button>`).join('');
-  el.querySelectorAll('.ctab').forEach((b,i)=>{
+  el.innerHTML=S.classes.map((c,i)=>(vis&&!vis(i))?'':`<button class="ctab ${i===active?'active':''}" data-i="${i}">${esc(c)}</button>`).join('');
+  el.querySelectorAll('.ctab').forEach(b=>{
+    const i=Number(b.dataset.i);
     b.onclick=()=>{el.querySelectorAll('.ctab').forEach(x=>x.classList.remove('active'));b.classList.add('active');cb(i);};
   });
 }
@@ -2634,7 +2638,7 @@ function deleteStu(id){
   dirty.stu[id]=null;
   sv(true);renderStuTable();updateStats();
 }
-function getStuByClass(ci){return (S.students||[]).filter(s=>s.classIdx===ci).sort((a,b)=>parseInt(a.callNum||0)-parseInt(b.callNum||0));}
+function getStuByClass(ci){if(!clsVis(ci))return [];return (S.students||[]).filter(s=>s.classIdx===ci).sort((a,b)=>parseInt(a.callNum||0)-parseInt(b.callNum||0));}
 function genderCounts(list){const f=list.filter(x=>x.gender==='أنثى').length;return {m:list.length-f,f,t:list.length};}
 function stuRow(s,showCls){
   return `<tr>
@@ -2650,7 +2654,7 @@ function renderStuTable(){
   let list;
   if(searching){
     const dq=q.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-    list=(S.students||[]).filter(s=>[s.name,s.nameFr,s.schoolNum,s.nni].some(v=>v&&nrmName(v).includes(dq))).sort((a,b)=>a.classIdx-b.classIdx||parseInt(a.callNum||0)-parseInt(b.callNum||0));
+    list=(S.students||[]).filter(s=>clsVis(s.classIdx)&&[s.name,s.nameFr,s.schoolNum,s.nni].some(v=>v&&nrmName(v).includes(dq))).sort((a,b)=>a.classIdx-b.classIdx||parseInt(a.callNum||0)-parseInt(b.callNum||0));
   }else list=getStuByClass(curSC);
   const gc=genderCounts(list),scEl=document.getElementById('stu-count');
   if(scEl)scEl.innerHTML=(searching?`<span class="badge" style="background:#e0f2fe;color:#075985">نتائج البحث: ${list.length}</span> `:'')+`<span class="badge bp">ذكور ${gc.m}</span> <span class="badge" style="background:#fce7f3;color:#9d174d">إناث ${gc.f}</span> <span class="badge" style="background:#e5e7eb;color:#374151">المجموع ${gc.t}</span>`;
@@ -4592,6 +4596,8 @@ function myClasses(){const m=meObj();return m?(m.classIdxs||[]):[];}
 function canEdit(ci){if(viewingYear)return false;return isAdmin||(role==='teacher'&&myClasses().includes(ci));}
 // الدرجات والنتيجة والتقدير: للمعلم المسنَد إليه القسم وحده، حتى المدير والمشرف (الإدارة تبقى لهما، والتصحيح يكون بإسناد القسم إليهما)
 function canGrade(ci){if(viewingYear)return false;return role==='teacher'&&myClasses().includes(ci);}
+// خصوصية الأقسام: المعلم يطّلع على تلاميذ أقسامه ودرجاتها وكشوفها وغيابها وحدها؛ المدير والمشرف يريان كل الأقسام
+function clsVis(ci){return isAdmin||role!=='teacher'||myClasses().includes(ci);}
 function setSession(r,id,h){try{localStorage.setItem(SESSION_KEY,JSON.stringify({r,id,h}));}catch(e){}}
 function getSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
 
