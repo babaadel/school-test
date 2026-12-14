@@ -149,6 +149,17 @@ label{font-size:11px;font-weight:700;color:var(--gd);margin-bottom:3px;display:b
 .etab.active{background:var(--gold);color:var(--gd);border-color:var(--gold)}
 
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* جدول إدخال الدرجات: الرأس ثابت عند النزول، وعمودا «رقم النداء» و«الطالب» ثابتان عند التمرير يسارًا */
+#grades-wrap{overflow:auto;max-height:76vh;max-height:76dvh;overscroll-behavior:contain}
+#grades-wrap thead th{position:sticky;top:0;z-index:3}
+#grades-wrap thead tr:nth-child(2) th{top:var(--gh1,34px)}
+#grades-wrap tbody tr>:nth-child(1),#grades-wrap thead tr:first-child>:nth-child(1){position:sticky;right:0;z-index:2;width:46px;min-width:46px;max-width:46px;box-sizing:border-box}
+#grades-wrap tbody tr>:nth-child(2),#grades-wrap thead tr:first-child>:nth-child(2){position:sticky;right:46px;z-index:2;min-width:84px;box-shadow:inset 1px 0 0 #cfe3d7}
+#grades-wrap thead tr:first-child>:nth-child(1),#grades-wrap thead tr:first-child>:nth-child(2){z-index:5}
+#grades-wrap thead tr:first-child th:nth-child(1){white-space:normal;font-size:11px;line-height:1.3}
+#grades-wrap tbody tr>:nth-child(1),#grades-wrap tbody tr>:nth-child(2){background:#fff}
+#grades-wrap tbody tr:nth-child(even)>:nth-child(1),#grades-wrap tbody tr:nth-child(even)>:nth-child(2){background:#f9fffe}
+#grades-wrap tbody tr.abs-row>:nth-child(1),#grades-wrap tbody tr.abs-row>:nth-child(2){background:#fff5f5}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{background:#006233;color:white;font-weight:700;padding:7px 6px;text-align:center;border:1px solid #004d20;white-space:nowrap}
 th.r{text-align:right}
@@ -2860,6 +2871,8 @@ function renderGrades(){
   }
   else if(canG)gnote='<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:12px;text-align:center">💡 اكتب مجموع «اللغة العربية» و«التربية الإسلامية» و«الرياضيات» مباشرة في خانة كل مادة، أو اضغط على اسم المادة في أعلى الجدول لتدوين درجات مجالاتها فيصبح مجموعها تلقائيًا.</div><div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px;text-align:center">💡 غاب تلميذ عن الامتحان كله أو عن مادة واحدة؟ اضغط خانة «الغياب» في صفّه واختر</div>';
   wrap.innerHTML=gnote+`<table><thead>${th}</thead><tbody>${rows}</tbody></table>`;
+  // رأس من صفّين (مادة مفتوحة بمجالاتها): الصف الثاني يلتصق تحت الأول مباشرة
+  const hr=wrap.querySelector('thead tr');if(hr&&hr.offsetHeight)wrap.style.setProperty('--gh1',hr.offsetHeight+'px');
 }
 function gradeRowHtml(stu){
   const subs=getSubs(curGC),isE3=curEx===3;
@@ -3560,10 +3573,10 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
     else if(r<=n){
       const sb=subs[r-1];const v=abx?undefined:g[sb.name];
       c1=`<td class="sub">${esc(sb.name)}</td>`;
-      c2=(!abx&&isSubAbs(stu.id,exam,sb.name))?`<td><span class="v no">${wAbs(stu)}</span></td>`:`<td><span class="v">${v!==undefined&&v!==''?esc(v)+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
+      c2=(!abx&&isSubAbs(stu.id,exam,sb.name))?`<td><span class="v no">${wAbs(stu)}</span></td>`:`<td><span class="v">${v!==undefined&&v!==''?esc(gnum(v))+'\\'+sb.coeff[lvOf(ci)]:'—'}</span></td>`;
     }else if(r===n+1){
       c1='<td class="sub">المجموع</td>';
-      c2=`<td><span class="v">${has?calcTotal(stu.id,exam,ci)+'\\'+mt:'—'}</span></td>`;
+      c2=`<td><span class="v">${has?gnum(calcTotal(stu.id,exam,ci))+'\\'+mt:'—'}</span></td>`;
     }else{
       c1='<td class="sub">المعدل</td>';
       c2=`<td><span class="v ${has?cls(avg):''}">${has?f2(avg)+'\\20':'—'}</span></td>`;
@@ -3665,6 +3678,8 @@ function kashFit(root,wide){
 window.addEventListener('beforeprint',()=>{const k=document.getElementById('kashf-content');if(k&&k.firstChild)kashFit(k,true);});
 window.addEventListener('afterprint',()=>{const k=document.getElementById('kashf-content');if(k&&k.firstChild)kashFit(k);});
 
+// صيغة أرقام الدرجات في الكشوف المطبوعة: العدد الصحيح بخانتين (09)، والكسر بفاصلة وخانتين (9,50). المعدلات تبقى كما هي (f2)
+function gnum(v){const x=parseFloat(String(v).replace(',','.'));if(!isFinite(x))return String(v);return Number.isInteger(x)?String(x).padStart(2,'0'):x.toFixed(2).replace('.',',');}
 function bulHeader(ci,examTitle,ttl){
   return `<div class="bul-top">
       <div class="bul-side">
@@ -3707,8 +3722,8 @@ function buildKashf(ci,exam){
   const nameNeed=Math.ceil(mw(data.map(d=>d.s.name)))+12;
   const wRank=Math.ceil(mw(data.map(d=>d.rank),0))+5,wCall=Math.ceil(mw(data.map(d=>d.s.callNum||'—'),0))+5;
   const wSnum=Math.ceil(mw(data.map(d=>d.s.schoolNum||'—'),0))+5;
-  const wSub=subs.map(sb=>Math.max(22,Math.ceil(mw(data.map(d=>d.abs?'—':((((S.grades||{})[d.s.id]||{})[exam]||{})[sb.name])??'—'),0))+4));
-  const wTot=Math.max(26,Math.ceil(mw(data.map(d=>calcTotal(d.s.id,exam,ci)),0))+5),wAvg=Math.ceil(_tw('00,00',F))+5;
+  const wSub=subs.map(sb=>Math.max(22,Math.ceil(mw(data.map(d=>{if(d.abs)return '—';const v=(((S.grades||{})[d.s.id]||{})[exam]||{})[sb.name];return (v===undefined||v==='')?'—':gnum(v);}),0))+4));
+  const wTot=Math.max(26,Math.ceil(mw(data.map(d=>gnum(calcTotal(d.s.id,exam,ci))),0))+5),wAvg=Math.ceil(_tw('00,00',F))+5;
   const resLines=d=>{if(d.res==='p'){const m=getMen(d.s.id,rx);return m?[resL('p',d.s),m]:[resL('p',d.s)];}if(d.res==='f')return [resL('f',d.s)];if(d.res==='w')return ['مزيد من','العمل'];return [];};
   const FR="900 16px Arial,Tahoma,sans-serif";   // خط عمود النتيجة أكبر وأسمك قليلًا من بقية الجدول
   const wRes=Math.ceil(Math.min(104,Math.max(_tw('ناجح',FR),_tw('راسب',FR),_tw('ناجحة',FR),_tw('راسبة',FR),...data.flatMap(resLines).map(t=>_tw(t,FR)))))+6;
@@ -3737,8 +3752,8 @@ function buildKashf(ci,exam){
       <td>${esc(s.callNum||'—')}</td>
       <td class="r${nl>1?' w':''}">${esc(s.name)}</td>
       <td>${esc(s.schoolNum||'—')}</td>
-      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(g[sb.name]):((!d.abs&&isSubAbs(s.id,exam,sb.name))?'<span class="no">غ</span>':'—')}</td>`).join('')}
-      ${isAn?'':`<td>${d.has?`<span class="v">${calcTotal(s.id,exam,ci)}</span>`:'—'}</td>
+      ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(gnum(g[sb.name])):((!d.abs&&isSubAbs(s.id,exam,sb.name))?'<span class="no">غ</span>':'—')}</td>`).join('')}
+      ${isAn?'':`<td>${d.has?`<span class="v">${gnum(calcTotal(s.id,exam,ci))}</span>`:'—'}</td>
       <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
       <td class="${RESC[d.res]||''} rs">${resLines(d).map(esc).join('<br>')}</td>
