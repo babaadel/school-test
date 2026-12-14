@@ -354,6 +354,7 @@ body.syncing main .dash-item,body.syncing main .ctab{pointer-events:auto}
 .att-btns{display:flex;gap:4px}
 .att-b{border:1.5px solid #cbd5cf;background:#fff;border-radius:4px;padding:6px 8px;font-family:Arial,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer;color:#374151}
 .att-b:disabled{opacity:.55;cursor:not-allowed}
+.att-tm{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#b91c1c;margin-top:4px}.att-tm input{width:auto;padding:2px 4px;font-size:12px;border:1px solid #cbd5cf;border-radius:4px}
 .att-b.on.ok{background:#16a34a;color:#fff;border-color:#16a34a}
 .att-b.on.no{background:#dc2626;color:#fff;border-color:#dc2626}
 .att-b.on.wa{background:#ea580c;color:#fff;border-color:#ea580c}
@@ -767,6 +768,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="btn btn-blue btn-sm" onclick="attShift(1)">غداً ◀</button>
       <button class="btn btn-gold btn-sm" onclick="attToday()">اليوم</button>
     </div>
+    <div class="ctabs" id="att-sess"></div>
     <div class="att-summary" id="att-summary"></div>
     <div class="att-note" id="att-note"></div>
     <div class="btn-group" id="att-tools" style="margin-bottom:8px"><button class="btn btn-green btn-sm" onclick="attAllPresent()">✔ الكل حاضر</button></div>
@@ -780,7 +782,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="shdr"><div class="sh-t">⚠️ التلاميذ المعرّضون للخطر</div></div>
     <div style="font-size:12px;color:#666;margin-bottom:8px">يجمع من غاب كثيرًا أو ضعُف معدله في آخر امتحان دُوِّنت درجاته، لتتدخل مبكرًا قبل نهاية السنة.</div>
     <div class="fr"><div class="fg"><label>القسم</label><select id="rk-class" onchange="rkClassSet()"></select></div><div class="fg"><label>فترة الغياب</label><select id="rk-per" onchange="rkPerSet()"><option value="year">السنة كاملة</option><option value="month">شهر محدد</option></select></div></div>
-    <div class="fr"><div class="fg" id="rk-month-wrap" style="display:none"><label>الشهر</label><input type="month" id="rk-month" onchange="rkMonthSet()"></div><div class="fg"><label>أيام الغياب ≥</label><input type="number" id="rk-abs" min="1" onchange="rkNumSet()"></div><div class="fg"><label>المعدل أقل من</label><input type="number" id="rk-avg" min="0" max="20" step="0.5" onchange="rkNumSet()"></div></div>
+    <div class="fr"><div class="fg" id="rk-month-wrap" style="display:none"><label>الشهر</label><input type="month" id="rk-month" onchange="rkMonthSet()"></div><div class="fg"><label>حصص الغياب ≥</label><input type="number" id="rk-abs" min="1" onchange="rkNumSet()"></div><div class="fg"><label>المعدل أقل من</label><input type="number" id="rk-avg" min="0" max="20" step="0.5" onchange="rkNumSet()"></div></div>
     <div id="rk-body"></div>
     <button class="btn btn-gold btn-full" id="rk-print" style="margin-top:10px" onclick="printRisk()">🖨️ معاينة وطباعة القائمة</button>
   </div>
@@ -2592,7 +2594,7 @@ function openMove(id){
   mvId=id;
   $('mv-who').textContent=s.name+' — من «'+S.classes[s.classIdx]+'»';
   $('mv-class').innerHTML=t.map(i=>'<option value="'+i+'">'+esc(S.classes[i])+'</option>').join('');
-  const n=absCount(s);$('mv-abs-l').textContent='نقل غياباته المسجّلة معه ('+n+(n===1?' يوم':' أيام')+')';$('mv-abs').checked=true;$('mv-abs').disabled=!n;
+  const n=absCount(s);$('mv-abs-l').textContent='نقل غياباته المسجّلة معه ('+n+(n===1?' حصة':' حصص')+')';$('mv-abs').checked=true;$('mv-abs').disabled=!n;
   mvChange();openModal('modal-move');
 }
 function mvChange(){
@@ -2623,7 +2625,7 @@ function mvDo(){
   curSC=nc;closeModal('modal-move');mvId=null;
   sv(true);mkAllCtabs();
   setTimeout(()=>{renderStuTable();renderAtt();updateStats();renderGrades();},50);
-  showToast('✅ نُقل '+s.name+' إلى «'+S.classes[nc]+'»'+(n?' مع '+n+(n===1?' يوم غياب':' أيام غياب'):''));
+  showToast('✅ نُقل '+s.name+' إلى «'+S.classes[nc]+'»'+(n?' مع '+n+(n===1?' حصة غياب':' حصص غياب'):''));
 }
 function deleteStu(id){
   if(viewingYear)return;
@@ -4339,23 +4341,27 @@ function waUrl(text){
   return 'https://wa.me/'+p+'?text='+encodeURIComponent(text);
 }
 function attLines(ci,date){
-  const stus=getStuByClass(ci),day=dayAtt(ci,date);
-  const a=stus.filter(s=>nv(day[s.id])==='a').map(s=>s.name);
-  let m='▪️ '+S.classes[ci]+' — حاضرون '+(stus.length-a.length)+' من '+stus.length+'\n';
-  if(a.length)m+='   ❌ غائبون ('+a.length+'): '+a.join('، ')+'\n';
-  if(day._by)m+='   ✍️ سجّله: '+day._by+'\n';
+  const stus=getStuByClass(ci);
+  let m='▪️ '+S.classes[ci]+'\n';
+  [1,2].forEach(n=>{
+    const day=dayAtt(ci,attKey(date,n));if(!day._)return;
+    const a=attAbsNames(ci,attKey(date,n));
+    m+='   '+(n===1?'الحصة الأولى':'الحصة الثانية')+': حاضرون '+(stus.length-a.length)+' من '+stus.length+'\n';
+    if(a.length)m+='      ❌ غائبون ('+a.length+'): '+a.join('، ')+'\n';
+    if(day._by)m+='      ✍️ سجّله: '+day._by+'\n';
+  });
   return m;
 }
 function sendAttWA(){
   const ci=curAC,date=attDate;
-  if(!dayAtt(ci,date)._){showToast('⚠️ سجّل الحضور أولًا');return;}
+  if(!attTaken(ci,date)){showToast('⚠️ سجّل الحضور أولًا');return;}
   if(!S.dirPhone)showToast('ℹ️ لم يُسجَّل رقم المدير، اختر جهة الاتصال بنفسك');
   const who=senderName();
   window.open(waUrl('📋 '+(S.school||'المدرسة')+'\nغياب يوم '+date+'\n'+(who?'👤 المعلم المداوم: '+who+'\n':'')+'\n'+attLines(ci,date)),'_blank');
 }
 function shareToday(){
   const d=todayISO(),who=senderName();let m='📋 '+(S.school||'المدرسة')+'\nملخص غياب التلاميذ — '+d+'\n'+(who?'👤 أرسله: '+who+'\n':'')+'\n',any=false;
-  S.classes.forEach((c,ci)=>{if(getStuByClass(ci).length&&dayAtt(ci,d)._){m+=attLines(ci,d);any=true;}});
+  S.classes.forEach((c,ci)=>{if(getStuByClass(ci).length&&attTaken(ci,d)){m+=attLines(ci,d);any=true;}});
   if(!any){showToast('⚠️ لم يُسجَّل أي غياب اليوم بعد');return;}
   window.open(waUrl(m),'_blank');
 }
@@ -4414,10 +4420,14 @@ function renderToday(){
   $('today-date').textContent=d;
   (S.classes||[]).forEach((c,ci)=>{
     const stus=getStuByClass(ci);if(!stus.length)return;
-    const day=dayAtt(ci,d);
-    if(!day._){pending.push(c);return;}
-    const a=stus.filter(s=>nv(day[s.id])==='a');totalA+=a.length;
-    html+=`<div class="trow"><b>${esc(c)}</b> — غائب ${a.length}${day._by?' • سجّله '+esc(day._by):''}<div style="font-size:12px;color:#555">${a.length?esc(a.map(s=>s.name).join('، ')):'لا غياب'}</div></div>`;
+    if(!attTaken(ci,d)){pending.push(c);return;}
+    let rows='';
+    [1,2].forEach(n=>{
+      const day=dayAtt(ci,attKey(d,n));if(!day._)return;
+      const a=attAbsNames(ci,attKey(d,n));totalA+=a.length;
+      rows+=`<div style="font-size:12px;color:#555"><b>${n===1?'الحصة الأولى':'الحصة الثانية'}</b> — غائب ${a.length}${day._by?' • سجّله '+esc(day._by):''}: ${a.length?esc(a.join('، ')):'لا غياب'}</div>`;
+    });
+    html+=`<div class="trow"><b>${esc(c)}</b>${rows}</div>`;
   });
   const P=attPend();
   if(P.classes.length){
@@ -4958,7 +4968,15 @@ function todayISO(){const d=new Date();const z=n=>String(n).padStart(2,'0');retu
 function shiftISO(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);const z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
 let curAC=0,attDate=todayISO(),sattDate=todayISO();
 const ATT=[{k:'',t:'حاضر',c:'ok'},{k:'a',t:'غائب',c:'no'}];
-const nv=v=>(v==='a'||v==='e')?'a':'';   // أي قيمة قديمة (بعذر) تُعدّ غياباً، والتأخر حضوراً
+const nv=v=>(v==='a'||v==='e'||/^a\d{1,2}:\d{2}$/.test(String(v||'')))?'a':'';   // أي قيمة قديمة (بعذر) تُعدّ غياباً، والتأخر حضوراً؛ «a09:30» = غائب منذ الساعة 09:30
+// الحضور في حصّتين: الحصة الأولى تحت مفتاح اليوم (كما كان)، والثانية تحت «اليوم#2». فتُحسب كل حصة وحدها في كل الإحصاءات والنسخ والنقل
+const SESS2='#2';
+let attSess=1;
+function attKey(date,n){return n===2?date+SESS2:date;}
+function dayOfKey(k){return String(k).slice(0,10);}
+function attTime(v){const m=/^a(\d{1,2}:\d{2})$/.exec(String(v||''));return m?m[1]:'';}
+function attTaken(ci,date){return !!(dayAtt(ci,date)._||dayAtt(ci,date+SESS2)._);}
+function attAbsNames(ci,key){const day=dayAtt(ci,key);return getStuByClass(ci).filter(s=>nv(day[s.id])==='a').map(s=>{const t=attTime(day[s.id]);return t?s.name+' ('+t+')':s.name;});}
 function senderName(){const m=meObj();return m?m.name:(role==='admin'?'المشرف':'');}
 function dayAtt(ci,date){return ((S.att||{})[ci]||{})[date]||{};}
 function attTotals(ci,sid){
@@ -4989,19 +5007,30 @@ function attLockMsg(ci,date){
   return '⏰ التسجيل مخصص للمعلم المداوم أثناء دوامه'+(e&&!e.off?' ('+e.from+' – '+e.to+')':' — لا دوام لك اليوم')+'.';
 }
 function setAtt(ci,date,sid,k){
-  if(!attCanEdit(ci,date)){showToast(attLockMsg(ci,date));return;}
+  if(!attCanEdit(ci,dayOfKey(date))){showToast(attLockMsg(ci,dayOfKey(date)));return;}
   if(!S.att)S.att={};
   const c=S.att[ci]||(S.att[ci]={});const day=c[date]||(c[date]={});
   const oldAtt=day[sid];
   day._=1;day._by=senderName();
+  if(k==='a'&&nv(oldAtt)==='a')k=oldAtt;   // لا نمسح ساعة الغياب إن أُعيد الضغط على «غائب»
   if(k)day[sid]=k;else delete day[sid];
   logAtt((S.students||[]).find(x=>x.id===sid),ci,date,oldAtt,k);
   markAtt(ci,date,sid,k||'');markAtt(ci,date,'_',1);markAtt(ci,date,'_by',day._by);
   sv();renderAtt();
 }
+// ساعة الغياب (اختيارية): تُحفظ داخل قيمة الغياب نفسها «a09:30»
+function setAttTime(ci,date,sid,t){
+  if(!attCanEdit(ci,dayOfKey(date))){showToast(attLockMsg(ci,dayOfKey(date)));return;}
+  const day=dayAtt(ci,date);if(nv(day[sid])!=='a')return;
+  const v=/^\d{1,2}:\d{2}$/.test(String(t||''))?'a'+t:'a';
+  day[sid]=v;day._by=senderName();
+  markAtt(ci,date,sid,v);markAtt(ci,date,'_by',day._by);
+  sv();renderAtt();
+}
+function attSetSess(n){attSess=(n===2?2:1);renderAtt();}
 function attAllPresent(){
-  const ci=curAC,date=attDate;
-  if(!attCanEdit(ci,date)){showToast(attLockMsg(ci,date));return;}
+  const ci=curAC,date=attKey(attDate,attSess);
+  if(!attCanEdit(ci,attDate)){showToast(attLockMsg(ci,attDate));return;}
   if(!S.att)S.att={};
   const c=S.att[ci]||(S.att[ci]={});const day=c[date]||(c[date]={});
   const before=getStuByClass(ci).filter(s=>nv(day[s.id])==='a').length;
@@ -5016,23 +5045,26 @@ function attShift(n){attDate=shiftISO(attDate,n);renderAtt();}
 function attToday(){attDate=todayISO();renderAtt();}
 function renderAtt(){
   const wrap=document.getElementById('att-wrap');if(!wrap)return;
-  const ci=curAC,date=attDate;
+  const ci=curAC,date=attDate,key=attKey(date,attSess);
   document.getElementById('att-date').value=date;
-  const stus=getStuByClass(ci),edit=attCanEdit(ci,date),day=dayAtt(ci,date);
+  const stus=getStuByClass(ci),edit=attCanEdit(ci,date),day=dayAtt(ci,key);
   const cnt={'':0,a:0};
   stus.forEach(s=>{cnt[nv(day[s.id])]++;});
   const taken=!!day._;
+  const st=document.getElementById('att-sess');
+  if(st)st.innerHTML=[1,2].map(n=>`<button class="ctab ${attSess===n?'active':''}" onclick="attSetSess(${n})">${n===1?'الحصة الأولى':'الحصة الثانية'}${dayAtt(ci,attKey(date,n))._?' ✔':''}</button>`).join('');
   document.getElementById('att-summary').innerHTML=
     `<span class="badge bp">حاضر ${cnt['']}</span> <span class="badge bf">غائب ${cnt.a}</span> `
-    +(taken?'<span class="badge" style="background:#e5e7eb;color:#374151">✔ سُجّل هذا اليوم'+(day._by?' — '+esc(day._by):'')+'</span>':'<span class="badge" style="background:#fef9c3;color:#854d0e">لم يُسجَّل بعد</span>');
+    +(taken?'<span class="badge" style="background:#e5e7eb;color:#374151">✔ سُجّلت '+(attSess===1?'الحصة الأولى':'الحصة الثانية')+(day._by?' — '+esc(day._by):'')+'</span>':'<span class="badge" style="background:#fef9c3;color:#854d0e">لم تُسجَّل '+(attSess===1?'الحصة الأولى':'الحصة الثانية')+' بعد</span>');
   document.getElementById('att-note').textContent=
     edit?'':attLockMsg(ci,date);
   document.getElementById('att-tools').style.display=edit?'':'none';
-  document.getElementById('att-send-wrap').style.display=(canEdit(ci)&&taken)?'':'none';
+  document.getElementById('att-send-wrap').style.display=(canEdit(ci)&&attTaken(ci,date))?'':'none';
   wrap.innerHTML=stus.map(s=>{
-    const cur=nv(day[s.id]);const t=attTotals(ci,s.id);
-    return `<div class="att-row"><div class="att-name"><b>${esc(s.callNum||'—')}</b> ${esc(s.name)}<div class="att-sub">مجموع الغياب: ${t.a}</div></div>
-      <div class="att-btns">${ATT.map(o=>`<button class="att-b ${o.c} ${cur===o.k?'on':''}" ${edit?'':'disabled'} onclick="setAtt(${ci},'${date}',${s.id},'${o.k}')">${o.k==='a'?wAbs(s):(o.k===''?wPres(s):o.t)}</button>`).join('')}</div></div>`;
+    const cur=nv(day[s.id]);const t=attTotals(ci,s.id),tm=attTime(day[s.id]);
+    const tmIn=cur==='a'?`<label class="att-tm">⏰ ساعة الغياب <input type="time" value="${tm}" ${edit?'':'disabled'} onchange="setAttTime(${ci},'${key}',${s.id},this.value)"></label>`:'';
+    return `<div class="att-row"><div class="att-name"><b>${esc(s.callNum||'—')}</b> ${esc(s.name)}<div class="att-sub">مجموع الغياب: ${t.a} حصة</div>${tmIn}</div>
+      <div class="att-btns">${ATT.map(o=>`<button class="att-b ${o.c} ${cur===o.k?'on':''}" ${edit?'':'disabled'} onclick="setAtt(${ci},'${key}',${s.id},'${o.k}')">${o.k==='a'?wAbs(s):(o.k===''?wPres(s):o.t)}</button>`).join('')}</div></div>`;
   }).join('')||'<div class="empty">لا يوجد طلاب في هذا القسم</div>';
 }
 
@@ -5170,7 +5202,7 @@ function dcSign(){
 function dcPage(inner){return '<div class="bul bulc dc dcp">'+inner+'</div>';}
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function monthLbl(m){const p=String(m||'').split('-');return p.length===2?(MONTHS_AR[parseInt(p[1])-1]||p[1])+' '+p[0]:String(m||'');}
-function fmtDay(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(d||'');}
+function fmtDay(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})(#2)?$/);return m?m[3]+'/'+m[2]+'/'+m[1]+(m[4]?' (الحصة الثانية)':''):String(d||'');}
 function avgOf(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}
 function pc(n,d){return d?(Math.round(n*1000/d)/10)+'%':'—';}
 
@@ -5211,9 +5243,9 @@ function progHtml(ex){
   return h+'</tbody></table></div><div style="font-size:11px;color:#666;margin-top:6px">الخانة تعرض «عدد من دُوِّنت درجته / عدد من جلس للامتحان». الأخضر مكتمل، الأصفر ناقص، الأحمر لم يبدأ.</div>';
 }
 function monthAtt(ci,stus,month){
-  const days=(S.att||{})[ci]||{};let d=0,a=0;
-  Object.keys(days).forEach(dt=>{if(String(dt).slice(0,7)!==month||!days[dt]._)return;d++;stus.forEach(s=>{if(nv(days[dt][s.id])==='a')a++;});});
-  return {days:d,abs:a,den:d*stus.length};
+  const days=(S.att||{})[ci]||{};let d=0,a=0;const ds={};   // d = عدد الحصص المسجّلة (كل حصة وحدها)، days = عدد الأيام المختلفة
+  Object.keys(days).forEach(dt=>{if(String(dt).slice(0,7)!==month||!days[dt]._)return;d++;ds[dayOfKey(dt)]=1;stus.forEach(s=>{if(nv(days[dt][s.id])==='a')a++;});});
+  return {days:Object.keys(ds).length,abs:a,den:d*stus.length};
 }
 function statData(ex,month){
   return S.classes.map((c,ci)=>{
@@ -5240,7 +5272,7 @@ function statHtml(ex,month){
   rows.forEach(r=>{h+='<tr><td class="r"><b>'+esc(r.name)+'</b></td><td>'+r.m+'</td><td>'+r.f+'</td><td>'+r.t+'</td><td>'+r.sat+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.fl+'</td><td>'+r.none+'</td><td>'+pc(r.p,r.sat)+'</td><td>'+(r.avg===null?'—':r.avg.toFixed(2))+'</td></tr>';});
   h+='<tr style="background:#f3f4f6;font-weight:800"><td class="r">المدرسة</td><td>'+T.m+'</td><td>'+T.f+'</td><td>'+T.t+'</td><td>'+T.sat+'</td><td>'+T.p+'</td><td>'+T.w+'</td><td>'+T.fl+'</td><td>'+T.none+'</td><td>'+pc(T.p,T.sat)+'</td><td>'+(allAvg===null?'—':allAvg.toFixed(2))+'</td></tr></tbody></table>';
   h+='<h4 class="st-h">2) الحضور — '+esc(monthLbl(month))+'</h4>';
-  h+='<table><thead><tr><th class="r">القسم</th><th>أيام مسجّلة</th><th>مجموع الغياب (تلميذ/يوم)</th><th>نسبة الحضور</th></tr></thead><tbody>';
+  h+='<table><thead><tr><th class="r">القسم</th><th>أيام مسجّلة</th><th>مجموع الغياب (تلميذ/حصة)</th><th>نسبة الحضور</th></tr></thead><tbody>';
   rows.forEach(r=>{h+='<tr><td class="r"><b>'+esc(r.name)+'</b></td><td>'+r.att.days+'</td><td>'+r.att.abs+'</td><td>'+(r.att.den?pc(r.att.den-r.att.abs,r.att.den):'—')+'</td></tr>';});
   h+='<tr style="background:#f3f4f6;font-weight:800"><td class="r">المدرسة</td><td>—</td><td>'+T.ad+'</td><td>'+(T.den?pc(T.den-T.ad,T.den):'—')+'</td></tr></tbody></table>';
   h+='<h4 class="st-h">3) معدلات المواد (من 20)</h4><table><thead><tr><th class="r">القسم</th>'+SUBS.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>';
@@ -7166,10 +7198,10 @@ function attGridHtml(ci,dates,fill,lbl,note,extra){
   const st=getStuByClass(ci),n=fill?Math.max(st.length,1):Math.max(st.length+2,10);
   const rh=Math.max(13,Math.min(26,Math.floor(680/(n+1+(extra||0))))),fs=rh>=22?11:rh>=18?10.5:rh>=15?10:9.5;   // ارتفاع السطر يتقلص لتبقى الورقة في صفحة واحدة
   let h='<table class="atts" style="--rh:'+rh+'px;--fs:'+fs+'px"><thead><tr><th style="width:4%">الرقم</th><th class="r" style="width:22%">الاسم</th>'+dates.map(d=>'<th>'+lbl(d)+'</th>').join('')+'<th style="width:5%">مج</th></tr></thead><tbody>';
-  const nrec=dates.filter(rec).length;
+  const nrec=dates.filter(d=>rec(d)||rec(d+SESS2)).length;
   for(let i=0;i<n;i++){
     const s=st[i];let tot=0;
-    const cells=dates.map(d=>{if(fill&&s&&rec(d)&&nv(days[d][s.id])==='a'){tot++;return '<td class="ab">غ</td>';}return '<td></td>';}).join('');
+    const cells=dates.map(d=>{let k=0;if(fill&&s){[d,d+SESS2].forEach(x=>{if(rec(x)&&nv(days[x][s.id])==='a')k++;});}tot+=k;return k?'<td class="ab">'+(k>1?'غغ':'غ')+'</td>':'<td></td>';}).join('');
     h+='<tr><td>'+(s?esc(s.callNum||''):'')+'</td><td class="r">'+(s?esc(s.name):'')+'</td>'+cells+'<td>'+(fill&&s&&nrec?tot:'')+'</td></tr>';
   }
   return h+'</tbody></table><div style="font-size:11px;margin-top:6px">'+(fill
@@ -7179,7 +7211,7 @@ function attGridHtml(ci,dates,fill,lbl,note,extra){
 function attSheetHtml(ci,month,fill){
   const wd=((S.schedule&&S.schedule.workDays)||[0,1,2,3,4]),parts=String(month).split('-'),y=parseInt(parts[0]),m=parseInt(parts[1]);
   const last=new Date(y,m,0).getDate(),pad=n=>(n<10?'0':'')+n,iso=d=>y+'-'+pad(m)+'-'+pad(d),days=((S.att||{})[ci])||{},dates=[];
-  for(let d=1;d<=last;d++){if(wd.includes(new Date(y,m-1,d).getDay())||(fill&&days[iso(d)]&&days[iso(d)]._))dates.push(iso(d));}
+  for(let d=1;d<=last;d++){if(wd.includes(new Date(y,m-1,d).getDay())||(fill&&((days[iso(d)]&&days[iso(d)]._)||(days[iso(d)+SESS2]&&days[iso(d)+SESS2]._))))dates.push(iso(d));}
   return attGridHtml(ci,dates,fill,d=>parseInt(d.slice(8,10)),'الأيام المعروضة هي أيام الدوام.',0);
 }
 // أيام الأسبوع (أحد→سبت) الذي يقع فيه التاريخ، مقتصرةً على أيام الدوام
@@ -7448,7 +7480,7 @@ function xlAttSheets(month){
     const days=((S.att||{})[ci])||{};
     const ds=Object.keys(days).filter(d=>d.slice(0,7)===month&&days[d]&&(days[d]._||days[d]._m)).sort();
     const stus=getStuByClass(ci);if(!ds.length||!stus.length)return;
-    const head=[{v:'ر.ت',s:1},{v:'الاسم',s:1}].concat(ds.map(d=>({v:parseInt(d.slice(8,10)),s:1})),[{v:'مجموع الغياب',s:1}]);
+    const head=[{v:'ر.ت',s:1},{v:'الاسم',s:1}].concat(ds.map(d=>({v:d.length>10?parseInt(d.slice(8,10))+' (2)':parseInt(d.slice(8,10)),s:1})),[{v:'مجموع الغياب',s:1}]);
     const rows=[[xlTitle(cn,'الغياب — '+monthLbl(month))],head];
     stus.forEach(s=>{
       let n=0;const r=[{v:numOrStr(s.callNum),s:3},{v:s.name,s:2}];
@@ -7519,7 +7551,7 @@ function riskSummary(rows,plain){
 }
 function riskCriteria(){
   const per=rkPer==='year'?'السنة كاملة':monthLbl(rkMonth||todayISO().slice(0,7)),nA=rkPer==='year'?rkAbsY:rkAbsM;
-  return 'الغياب ('+per+') ≥ '+nA+' أيام، أو معدل آخر امتحان < '+rkAvg;
+  return 'الغياب ('+per+') ≥ '+nA+' حصص، أو معدل آخر امتحان < '+rkAvg;
 }
 function renderRisk(){
   const box=document.getElementById('rk-body');if(!box)return;
