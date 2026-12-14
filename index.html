@@ -1671,6 +1671,19 @@ function userDocOf(st){const cl={};(st.classIdxs||[]).forEach(i=>{cl[String(i)]=
 const ARCH_PARTS=['students','grades','att','satt'];
 function monthOf(dt){return String(dt).slice(0,7);}
 
+// المعلم لا يقرأ من السحابة إلا وثائق أقسامه (قواعد Firestore تمنعه من غيرها)، فلا يمكنه سرد مجموعتَي cls وatt كاملتين:
+// نقرأ وثيقة كل قسم من ملفه الشخصي (users/{uid}.classes)، ووثائق الغياب الشهرية (رقم_القسم_السنة-الشهر) لنافذة أشهر حول اليوم
+function ownClassIds(){const c=(PROF&&PROF.classes)||{};return Object.keys(c).filter(k=>c[k]===true);}
+function attIdsOf(cis,back,ahead){
+  const out=[],d=new Date();
+  for(let k=-(back===undefined?14:back);k<=(ahead===undefined?2:ahead);k++){
+    const x=new Date(d.getFullYear(),d.getMonth()+k,1),m=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');
+    cis.forEach(ci=>out.push(ci+'_'+m));
+  }
+  return out;
+}
+// يحوّل مصفوفة وثائق مفردة إلى شكل لقطة المجموعة (forEach على الموجود منها فقط) فيبقى باقي كود التحميل كما هو
+function docsAsSnap(arr){return Promise.all(arr).then(a=>({forEach:cb=>a.filter(d=>d.exists()).forEach(cb)}));}
 async function loadFromCloud(){
   try{
     setSyncStatus('loading');
@@ -1678,7 +1691,10 @@ async function loadFromCloud(){
     if(!FB||!FB.auth.currentUser)throw new Error('no-auth');
     if(!navigator.onLine)throw new Error('offline');
     const {db,Fs}=FB,adm=!!(PROF&&PROF.role==='admin');
-    const jobs=[Fs.getDoc(Fs.doc(db,'cfg','main')),Fs.getDoc(Fs.doc(db,'cfg','staff')),Fs.getDocs(Fs.collection(db,'cls')),Fs.getDocs(Fs.collection(db,'att'))];
+    const own=adm?null:ownClassIds();
+    const jobs=[Fs.getDoc(Fs.doc(db,'cfg','main')),Fs.getDoc(Fs.doc(db,'cfg','staff')),
+      adm?Fs.getDocs(Fs.collection(db,'cls')):docsAsSnap(own.map(ci=>Fs.getDoc(Fs.doc(db,'cls',ci)))),
+      adm?Fs.getDocs(Fs.collection(db,'att')):docsAsSnap(attIdsOf(own).map(id=>Fs.getDoc(Fs.doc(db,'att',id))))];
     if(adm)jobs.push(Fs.getDocs(Fs.collection(db,'satt')),Fs.getDocs(Fs.collection(db,'arch')),Fs.getDocs(Fs.collection(db,'users')));
     const r=await withTO(Promise.all(jobs),25000,'timeout');
     const cfg=r[0].exists()?r[0].data():{};
