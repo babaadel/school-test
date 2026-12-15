@@ -3277,6 +3277,7 @@ const BUL_CSS=`
 .bul table.bul-cls td{font-size:14px;font-weight:800;padding:9px 1px;line-height:1.3}.bul table.bul-cls th{font-size:14px;font-weight:800;padding:10px 2px;line-height:1.25}.bul table.bul-cls .v{font-size:14px}.bul table.bul-cls thead tr{height:170px}
 .bul table.bul-cls td.r{text-align:right;white-space:normal;word-break:break-word;padding:5px 5px 5px 2px}
 .bul table.bul-cls td.rs,.bul.kp table.bul-cls td.rs{font-size:16px;font-weight:900;line-height:1.2;-webkit-text-stroke:.35px currentColor;text-shadow:.35px 0 0 currentColor}
+.bul table.bul-cls td.rs .rw{font-size:12px;white-space:nowrap}
 .bul .bul-info b.ok{color:#15803d}.bul .bul-info b.no{color:#dc2626}.bul .bul-info b.wk{color:#c2410c}
 .sa-c{background:#fef2f2;color:#b91c1c;font-weight:900;text-align:center;cursor:pointer}.abs-btn small.sa-n{display:block;font-size:9.5px;font-weight:800;color:#b91c1c;line-height:1.1}.abs-btn.on small.sa-n{color:inherit}
 .bul table.bul-cls td.xab{font-weight:900;letter-spacing:.2px}.bul table.bul-cls td.ok{color:#15803d}.bul table.bul-cls td.no{color:#dc2626}.bul table.bul-cls td.wk{color:#c2410c}
@@ -3726,9 +3727,10 @@ function buildKashf(ci,exam){
   const wSub=subs.map(sb=>Math.max(22,Math.ceil(mw(data.map(d=>{if(d.abs)return '—';const v=(((S.grades||{})[d.s.id]||{})[exam]||{})[sb.name];return (v===undefined||v==='')?'—':gnum(v);}),0))+4));
   const wSubMax=Math.max(22,...wSub);wSub.fill(wSubMax);   // كل أعمدة المواد بعرض واحد
   const wTot=Math.max(26,Math.ceil(mw(data.map(d=>gnum(calcTotal(d.s.id,exam,ci))),0))+5),wAvg=Math.ceil(_tw('00,00',F))+5;
-  const resLines=d=>{if(d.res==='p'){const m=getMen(d.s.id,rx);return m?[resL('p',d.s),m]:[resL('p',d.s)];}if(d.res==='f')return [resL('f',d.s)];if(d.res==='w')return ['مزيد من','العمل'];return [];};
+  const resLines=d=>{if(d.res==='p'){const m=getMen(d.s.id,rx);return m?[resL('p',d.s),m]:[resL('p',d.s)];}if(d.res==='f')return [resL('f',d.s)];if(d.res==='w')return ['مزيد من العمل'];return [];};
+  const FRW="900 12px Arial,Tahoma,sans-serif";   // «مزيد من العمل» في سطر واحد بخط أصغر كي لا يطول الصف
   const FR="900 16px Arial,Tahoma,sans-serif";   // خط عمود النتيجة أكبر وأسمك قليلًا من بقية الجدول
-  const wRes=Math.ceil(Math.min(104,Math.max(_tw('ناجح',FR),_tw('راسب',FR),_tw('ناجحة',FR),_tw('راسبة',FR),...data.flatMap(resLines).map(t=>_tw(t,FR)))))+6;
+  const wRes=Math.ceil(Math.min(104,Math.max(_tw('ناجح',FR),_tw('راسب',FR),_tw('ناجحة',FR),_tw('راسبة',FR),...data.flatMap(resLines).filter(t=>t!=='مزيد من العمل').map(t=>_tw(t,FR)),...(work?[_tw('مزيد من العمل',FRW)]:[]))))+6;
   const others=[Math.max(18,wRank),Math.max(18,wCall),Math.max(40,wSnum),...wSub,...(isAn?[wAvg,wAvg,wAvg,wAvg]:[wTot,wAvg]),wRes];
   const oSum=others.reduce((a,b)=>a+b,0);
   let nameW,scale=1;
@@ -3758,7 +3760,7 @@ function buildKashf(ci,exam){
       ${isAn?'':`<td>${d.has?`<span class="v">${gnum(calcTotal(s.id,exam,ci))}</span>`:'—'}</td>
       <td>${d.has?`<span class="v ${cls(avg)}">${f2(avg)}</span>`:'—'}</td>`}`}
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
-      <td class="${RESC[d.res]||''} rs">${resLines(d).map(esc).join('<br>')}</td>
+      <td class="${RESC[d.res]||''} rs">${d.res==='w'?'<span class="rw">مزيد من العمل</span>':resLines(d).map(esc).join('<br>')}</td>
     </tr>`;
     return {html,w:lines===1?1:1+0.55*(lines-1)};
   });
