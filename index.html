@@ -3627,7 +3627,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
   const cAvg=card('avg','المعدل',has?f2(avg):'—',has?'20':'');
   const cRk=card('rk','الرتبة',hasF?rank:'—','');
   const men=resV==='p'?getMen(stu.id,exam):'';
-  const cRes=`<div class="bz-c rsl ${resV||'n'}"><span>النتيجة</span><b>${resV?resL(resV,stu):'—'}</b>${men?'<em>بتقدير: '+esc(men)+'</em>':''}</div>`;
+  const cRes=`<div class="bz-c rsl ${resV||'n'}"><b>${resV?resL(resV,stu):'—'}</b>${men?'<em>بتقدير: '+esc(men)+'</em>':''}</div>`;
   const mt3=e=>`<div><em>الامتحان ${['','الأول','الثاني','الثالث'][e]}</em>${exAvg(e)}</div>`;
   const sum=`<div class="bz-top"><div class="bz-sum">${cTot}${cAvg}</div>${cRk}</div>`;
   const side=isE3
