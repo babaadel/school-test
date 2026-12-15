@@ -1151,6 +1151,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fg" style="margin-bottom:8px"><label>المادة</label><select id="fl-s" onchange="flNote()"></select></div>
     <div class="fg" id="fl-ew" style="margin-bottom:8px"><label>تعبئة الكفايات تلقائيًا من درجات المجالات</label><select id="fl-e" onchange="flNote()">
       <option value="last">آخر امتحان دُوِّنت درجته (الأحدث)</option><option value="1">الامتحان الأول</option><option value="2">الامتحان الثاني</option><option value="3">الامتحان الثالث</option><option value="none">بدون — ورقة فارغة</option></select></div>
+    <label id="fl-gw" style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin-bottom:6px;line-height:1.7"><input type="checkbox" id="fl-g" checked onchange="flNote()" style="margin-top:4px"> لا تُعلَّم كفاية لم أحضّر لها درسًا في دفتر التحضير</label>
     <div id="fl-note" style="font-size:11.5px;color:#555;line-height:1.8;margin-bottom:6px"></div>
     <details id="fl-dmw" style="margin-bottom:8px;font-size:12px"><summary style="cursor:pointer;font-weight:700">⚙️ درجة كل مجال (التمكّن = نصف الدرجة فأكثر)</summary><div id="fl-dm" style="margin-top:6px"></div></details>
     <div class="modal-footer">
@@ -3401,6 +3402,7 @@ table.fl tbody td.r{text-align:right;padding-right:8px;font-size:14px;white-spac
 table.fl td.cb{font-size:20px;font-weight:900;line-height:1;cursor:pointer}
 table.fl td.fl-na{background:#dcdcdc;-webkit-print-color-adjust:exact;print-color-adjust:exact}table.fl tr.fl-c th.fl-na{background:#c4c4c4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .flp .fl-lg{margin-top:8px;font-size:11.5px;line-height:1.9;color:#374151;border-top:1px dashed #9ca3af;padding-top:6px}.flp .fl-lg span{display:block}
+@media screen{table.fl td.cbo{background:#fef9c3}}
 @media print{.flp .fl-lg{display:none}table.fl td.cb{cursor:auto}}
 @media print{.flp{max-width:none;margin:0;border:0;padding:0;height:276mm;overflow:hidden;box-sizing:border-box}}@media print{table.fl{min-width:0}}
 /* ===== الكشف الفردي: تصميم عصري بالأبيض والأسود (كشفان في ورقة A4 عند الطباعة) ===== */
@@ -7287,32 +7289,105 @@ function printSweep(all){
 
 // ============ دفتر متابعة القسم: «شبكة متابعة التلاميذ» (الأسماء تُعبَّأ تلقائيًا من التلاميذ المسجلين) ============
 const FL_ROWS=36;   // عدد أسطر الصفحة الواحدة (كما في الدفتر الورقي)
-// كفايات برنامج 2023 (السنة الرابعة): كل كفاية مربوطة بمجال (أو مجالين) من مجالات الدرجات. تُعلَّم × إن بلغت درجة المجال نصفها فأكثر.
-// ترتيب الكفايات = ترتيبها في التدرج السنوي (ك1 في مجال القراءة ثم ك2 …) لتطابق أعمدة CB1–CB8 في الدفتر الورقي.
-const FL_CB={4:{
-  'اللغة العربية':[
-    {t:'قراءة وفهم نصوص: الأسفار ووسائل النقل والعيش المشترك',d:['القراءة والفهم']},
-    {t:'قراءة وفهم نصوص: الأعياد الإسلامية',d:['القراءة والفهم']},
-    {t:'قراءة وفهم نصوص: الزراعة والتنمية',d:['القراءة والفهم']},
-    {t:'إنتاج نص سردي قصير: الأسفار',d:['التعبير']},
-    {t:'إنتاج نص سردي: الأعياد الإسلامية والوطنية',d:['التعبير']},
-    {t:'إنتاج نص سردي وصفي: الطبيعة والزراعة والثروة المعدنية',d:['التعبير']},
-    {t:'النحو والصرف: الماضي والمضارع والأمر وإعراب الجملة والمثنى والجمع',d:['النحو','الصرف']},
-    {t:'الإملاء والخط: همزتا الوصل والقطع والألف القصيرة والتاء',d:['الإملاء وتحسين الخط']}],
-  'التربية الإسلامية':[
-    {t:'القرآن الكريم: استظهار السور المقررة مع فهمها',d:['القرآن الكريم']},
-    {t:'الحديث الشريف: استظهار الأحاديث مع فهم مبسط',d:['الحديث والأخلاق']},
-    {t:'العقيدة: مشاهد يوم القيامة وأدلة وجود الجن',d:['العقيدة']},
-    {t:'العبادات: أوقات الصلاة وشروطها وفرائضها وسننها',d:['العبادات']},
-    {t:'السيرة النبوية: أحداث ما قبل البعثة وبدايتها',d:['السيرة النبوية']},
-    {t:'الأخلاق: تمييز الأخلاق الحميدة مع الاستدلال',d:['الحديث والأخلاق']}],
-  'الرياضيات':[
-    {t:'الحساب: قراءة وكتابة ومقارنة وترتيب الأعداد 0–9999 وعمليات عليها',d:['الحساب']},
-    {t:'الحساب: العمليات الأربع على الأعداد 0–9999',d:['الحساب']},
-    {t:'الهندسة: معرفة ورسم الأشكال الهندسية البسيطة',d:['الهندسة']},
-    {t:'القياس: الوحدات المناسبة (الطول والكتلة والوقت والسعة)',d:['القياس']},
-    {t:'القياس: محيط ومساحة المربع والمستطيل والمثلث',d:['القياس']}]
-}};
+// كفايات برنامج التعليم الابتدائي 2023 (ك1…): ترتيبها كترتيبها في التدرج السنوي لتطابق أعمدة CB1–CB8 في الدفتر الورقي.
+// d = مجال (أو مجالات) الدرجات في التطبيق: تُعلَّم × إن بلغت درجته نصفها فأكثر.
+// u = دروس كتاب التحضير الخاصة بالكفاية (m: مجال الكتاب، r: أرقام الدروس): لا تُعلَّم كفاية لم تُحضَّر لها دروس. بلا u = دون ربط.
+const FL_DR='القراءة والفهم',FL_DE='التعبير',FL_DN=['النحو','الصرف'],FL_DI='الإملاء وتحسين الخط';
+const _fl=a=>a.map(x=>({t:x[0],d:[].concat(x[1]),u:x[2]?[{m:x[2],r:x[3]||null}]:null}));
+const FL_CB={
+ 2:{
+  'اللغة العربية':_fl([
+    ['قراءة وفهم نص قصير مرتبط بالحياة اليومية في البيت والمدرسة',FL_DR],
+    ['قراءة وفهم نص قصير عن الأعياد الدينية والوطنية',FL_DR],
+    ['قراءة وفهم نص قصير عن الحرف وفوائدها',FL_DR],
+    ['الكتابة في الدفتر بخط واضح مع احترام قواعد الخط',FL_DI],
+    ['التعبير شفويًا: التعريف بنفسه وبغيره وبالأشياء المحيطة',FL_DE],
+    ['التعبير كتابيًا انطلاقًا من سند بصري',FL_DE],
+    ['إنتاج جمل بسيطة تدعو إلى التسامح',FL_DE]]),
+  'التربية الإسلامية':_fl([
+    ['استظهار السور المقررة (رواية ورش)','القرآن الكريم'],
+    ['صفات الله الواجبة وأركان الإسلام الخمسة','العقيدة'],
+    ['أداء الصلوات الخمس','العبادات'],
+    ['تجسيد بعض الأخلاق الإسلامية في المحيط الأسري','الحديث والأخلاق']]),
+  'الرياضيات':_fl([
+    ['حل وضعيات الجمع والطرح على الأعداد الطبيعية','الحساب'],
+    ['تحديد المواقع في الفضاء وتمييز المجسمات والأشكال','الهندسة'],
+    ['عدّ النقود وتقدير زمن الأنشطة وترتيبها','القياس']])},
+ 3:{
+  'اللغة العربية':_fl([
+    ['قراءة وفهم نصوص: القيم الإسلامية والوطنية',FL_DR],
+    ['قراءة وفهم نصوص: الصحة والتغذية',FL_DR],
+    ['قراءة وفهم نصوص: البيئة الطبيعية والمحافظة عليها',FL_DR],
+    ['إنتاج نص قصير: القيم الإسلامية والوطنية',FL_DE],
+    ['إنتاج نص قصير: الصحة والتغذية',FL_DE],
+    ['إنتاج نص قصير: البيئة الطبيعية والمحافظة عليها',FL_DE],
+    ['النحو والصرف: أقسام الكلام والجملة الاسمية والفعلية وإعرابهما',FL_DN],
+    ['الإملاء والخط: كلمات ذات وضعيات إملائية خاصة مع وضوح الخط',FL_DI]]),
+  'التربية الإسلامية':_fl([
+    ['القرآن الكريم: استظهار السور المقررة مع فهم معانيها','القرآن الكريم'],
+    ['الحديث الشريف: استظهار الأحاديث مع فهم مبسط','الحديث والأخلاق'],
+    ['العقيدة: أركان الإيمان مع الاستدلال','العقيدة'],
+    ['العبادات: فرائض الوضوء والتيمم','العبادات'],
+    ['السيرة النبوية: نسب الرسول ومولده ونشأته','السيرة النبوية'],
+    ['الأخلاق: تمييز الأخلاق الحميدة مع الاستدلال','الحديث والأخلاق']]),
+  'الرياضيات':_fl([
+    ['الحساب: قراءة وكتابة ومقارنة وترتيب الأعداد الطبيعية','الحساب'],
+    ['الحساب: الجمع باحتفاظ والطرح','الحساب'],
+    ['الحساب: الضرب والقسمة','الحساب'],
+    ['الهندسة: الأدوات والأشكال المسطحة الشائعة','الهندسة'],
+    ['الهندسة: الأشكال ثلاثية الأبعاد','الهندسة'],
+    ['القياس: ترتيب الأشياء حسب الطول أو الكتلة','القياس'],
+    ['القياس: وحدات السعة والكتلة والعملة الوطنية','القياس']])},
+ 4:{
+  'اللغة العربية':_fl([
+    ['قراءة وفهم نصوص: الأسفار ووسائل النقل والعيش المشترك',FL_DR,'القراءة والفهم',[[1,17],[26,30]]],
+    ['قراءة وفهم نصوص: الأعياد الإسلامية',FL_DR,'القراءة والفهم',[[18,25]]],
+    ['قراءة وفهم نصوص: الزراعة والتنمية',FL_DR,'القراءة والفهم',[[31,47]]],
+    ['إنتاج نص سردي قصير: الأسفار',FL_DE,'التعبير',[[1,17]]],
+    ['إنتاج نص سردي: الأعياد الإسلامية والوطنية',FL_DE,'التعبير',[[18,26]]],
+    ['إنتاج نص سردي وصفي: الطبيعة والزراعة والثروة المعدنية',FL_DE,'التعبير',[[27,42]]],
+    ['النحو والصرف: الماضي والمضارع والأمر وإعراب الجملة والمثنى والجمع',FL_DN,'النحو والصرف'],
+    ['الإملاء والخط: همزتا الوصل والقطع والألف القصيرة والتاء',FL_DI,'الإملاء والخط']]),
+  'التربية الإسلامية':_fl([
+    ['القرآن الكريم: استظهار السور المقررة مع فهمها','القرآن الكريم','القرآن الكريم'],
+    ['الحديث الشريف: استظهار الأحاديث مع فهم مبسط','الحديث والأخلاق','الأخلاق'],
+    ['العقيدة: مشاهد يوم القيامة وأدلة وجود الجن','العقيدة','العقيدة'],
+    ['العبادات: أوقات الصلاة وشروطها وفرائضها وسننها','العبادات','العبادات'],
+    ['السيرة النبوية: أحداث ما قبل البعثة وبدايتها','السيرة النبوية','السيرة النبوية'],
+    ['الأخلاق: تمييز الأخلاق الحميدة مع الاستدلال','الحديث والأخلاق','الأخلاق']]),
+  'الرياضيات':_fl([
+    ['الحساب: قراءة وكتابة ومقارنة وترتيب الأعداد 0–9999 وعمليات عليها','الحساب','الحساب',[[1,23]]],
+    ['الحساب: العمليات الأربع على الأعداد 0–9999','الحساب','الحساب',[[24,35]]],
+    ['الهندسة: معرفة ورسم الأشكال الهندسية البسيطة','الهندسة','الهندسة'],
+    ['القياس: الوحدات المناسبة (الطول والكتلة والوقت والسعة)','القياس','القياس',[[1,14]]],
+    ['القياس: محيط ومساحة المربع والمستطيل والمثلث','القياس','القياس',[[15,21]]]])},
+ 5:{
+  'اللغة العربية':_fl([
+    ['قراءة وفهم نصوص: الأسفار والرحلات ومظاهر الطبيعة',FL_DR,'القراءة والفهم'],
+    ['قراءة وفهم نصوص: الثوابت الإسلامية والسلوك الحضاري',FL_DR,'القراءة والفهم'],
+    ['قراءة وفهم نصوص: الوحدة الوطنية والمواطنة',FL_DR,'القراءة والفهم'],
+    ['إنتاج نصوص وصفية: الأسفار ومظاهر الطبيعة',FL_DE,'التعبير'],
+    ['إنتاج نصوص سردية: الثوابت الإسلامية والسلوك الحضاري',FL_DE,'التعبير'],
+    ['إنتاج نصوص وصفية أو سردية',FL_DE,'التعبير'],
+    ['النحو: إعراب عناصر الجملة الاسمية والفعلية ومتمماتهما',FL_DN,'النحو والصرف'],
+    ['الإملاء: كتابة التاء والهمزة كتابة صحيحة',FL_DI,'الإملاء والخط']]),
+  'الرياضيات':_fl([
+    ['الحساب: قراءة وكتابة ومقارنة واستخدام الأعداد الطبيعية','الحساب','الحساب'],
+    ['الحساب: العمليات الأربع على الأعداد 0–9999','الحساب','الحساب'],
+    ['الهندسة: معرفة ورسم الأشكال الهندسية البسيطة','الهندسة','الهندسة'],
+    ['القياس: الوحدات المناسبة (الطول والكتلة والوقت والسعة)','القياس','القياس'],
+    ['القياس: محيط ومساحة المربع والمستطيل','القياس','القياس']])},
+ 6:{
+  'اللغة العربية':_fl([
+    ['قراءة وفهم نصوص: الحياة الثقافية وقيم المجتمع',FL_DR,'القراءة والفهم'],
+    ['قراءة وفهم نصوص: المحيط الصحي',FL_DR,'القراءة والفهم'],
+    ['قراءة وفهم نصوص: الاقتصاد الوطني',FL_DR,'القراءة والفهم'],
+    ['إنتاج نصوص وصفية سليمة اللغة',FL_DE,'التعبير'],
+    ['إنتاج نصوص سردية سليمة اللغة',FL_DE,'التعبير'],
+    ['إنتاج نصوص سردية أو وصفية',FL_DE,'التعبير'],
+    ['النحو والصرف: تمييز وإعراب الموضوعات المقررة',FL_DN,'النحو والصرف'],
+    ['الإملاء: كتابة الهمزة والتاء والألف اللينة',FL_DI,'الإملاء والخط']])}
+};
 function flCbs(ci,sub){const m=FL_CB[lvOf(ci)+1];return (m&&m[sub])||null;}
 // درجة المجال العظمى: ما عدّله المعلم (يُحفظ في هذا الجهاز) وإلا تقسيم علامة المادة بالتساوي على مجالاتها
 function flDmAll(){try{return JSON.parse(localStorage.getItem('mr_fl_dm')||'{}')||{};}catch(e){return {};}}
@@ -7339,18 +7414,42 @@ function flDm(){
     return '<div style="margin-bottom:6px"><b>'+esc(sb.name)+'</b> <span style="color:'+(ok?'#15803d':'#b91c1c')+'">(المجموع '+(Math.round(sum*100)/100)+' من '+c+')</span><br>'+inp+'</div>';
   }).join('');
 }
-function flOpen(){
-  const st=prepStaff(),cis=(st&&st.classIdxs)||[];
-  if(!cis.length){showToast('⚠️ لا قسم مسند إليك');return;}
-  document.getElementById('fl-c').innerHTML=cis.map(ci=>'<option value="'+ci+'">'+esc(S.classes[ci]||('قسم '+(ci+1)))+' ('+getStuByClass(ci).length+' تلميذ)</option>').join('');
-  flSubs();openModal('modal-fl');
+// ---- تعديلات المعلم اليدوية (×/فراغ) تُحفظ في الجهاز وتُزامَن مع حسابه (مستند prep/{المعرّف}_fl) ----
+const FL_KEY='mr_fl_v1';
+let flSyncing=false,flSyncErr='',flTimer=null;
+function flStore(){try{return JSON.parse(localStorage.getItem(FL_KEY)||'{}')||{};}catch(e){return {};}}
+function flStoreSave(m){try{localStorage.setItem(FL_KEY,JSON.stringify(m));return true;}catch(e){return false;}}
+function flK(id,sub,c){return (S.year||'')+'|'+id+'|'+sub+'|'+c;}
+function flOv(id,sub,c){const e=flStore()[flK(id,sub,c)];return e&&e[0]!==null&&e[0]!==undefined?e[0]:null;}
+function flOvPut(id,sub,c,v){   // v: 1 أو 0 أو null (حذف التعديل والعودة إلى التلقائي)
+  const m=flStore(),k=flK(id,sub,c);
+  if(v===null&&!m[k])return;
+  m[k]=[v,Date.now()];flStoreSave(m);flSyncSoon();
 }
-function flSubs(){
-  const ci=Number(document.getElementById('fl-c').value);
-  document.getElementById('fl-s').innerHTML='<option value="">— أترك المادة فارغة لأكتبها بخط اليد —</option>'
-    +getSubs(ci).map((sb,i)=>'<option value="'+i+'">'+esc(sb.name)+'</option>').join('')+'<option value="all">كل المواد (ورقة لكل مادة)</option>';
-  flDm();flNote();
+function flSyncSoon(ms){if(isAdmin||role!=='teacher')return;clearTimeout(flTimer);flTimer=setTimeout(flSync,ms==null?2500:ms);}
+async function flSync(){
+  if(flSyncing||isAdmin||role!=='teacher'||!navigator.onLine)return;
+  const st=meObj();if(!st)return;
+  flSyncing=true;
+  try{
+    const FB=await withTO(Promise.resolve(window.fbReady),10000,'timeout');if(!FB||!FB.auth.currentUser)throw new Error('no-auth');
+    const {db,Fs}=FB,ref=Fs.doc(db,'prep',st.id+'_fl');
+    const sn=await withTO(Fs.getDoc(ref),12000,'timeout'),rem=sn.exists()?(sn.data().e||{}):{};
+    const m=flStore(),push={};let chg=false;
+    Object.keys(rem).forEach(k=>{
+      const r=rem[k];if(!Array.isArray(r)||typeof r[1]!=='number')return;
+      const l=m[k];
+      if(!l||l[1]<r[1]){m[k]=[r[0],r[1]];chg=true;}
+      else if(l[1]>r[1])push[k]=l;
+    });
+    Object.keys(m).forEach(k=>{if(rem[k]===undefined)push[k]=m[k];});
+    if(Object.keys(push).length)await withTO(Fs.setDoc(ref,{sid:st.id,e:push},{merge:true}),15000,'timeout');
+    if(chg)flStoreSave(m);
+    flSyncErr='';
+  }catch(e){flSyncErr=(e&&e.code)||(e&&e.message)||'err';}
+  finally{flSyncing=false;try{flNote();}catch(x){}}
 }
+// ---- التلقائي: × للمتمكن (نصف درجة المجال فأكثر) ----
 // نتيجة خانة: 1 = متمكن (×) · 0 = غير متمكن · null = لا درجة مدوَّنة للمجال (تبقى فارغة)
 function flExFor(id,sub,doms,exSel){
   if(exSel==='none')return 0;
@@ -7365,22 +7464,74 @@ function flCell(ci,stu,sub,cb,exSel){
   cb.d.forEach(d=>{const v=g[domKey(sub,d)];if(v===undefined||v===''||v===null)return;sum+=parseFloat(v)||0;mx+=flMax(ci,sub,d);});
   return sum>=mx/2-1e-9?1:0;
 }
+// ---- الربط بالتحضير: لا تُعلَّم كفاية لم يُحضَّر لها أي درس (قبل اليوم) في دفتر تحضير المعلم ----
+// يعيد null إن لم يكن هناك قيد (الربط معطّل، أو لا كتاب تحضير للمستوى، أو لم يحضّر المعلم شيئًا من المادة)، و{wait:1} حتى يُحمَّل الكتاب
+function flGate(ci,sub){
+  const gx=document.getElementById('fl-g');
+  if(gx&&!gx.checked)return null;
+  if(isAdmin||viewingYear)return null;
+  const st=prepStaff();if(!st)return null;
+  const b=PREP_BOOKS.find(x=>x.lv===lvOf(ci)+1&&x.sj===sub);if(!b)return null;
+  const bk=prepBkGet(b);if(!bk)return {wait:1};
+  const byId={};bk.L.forEach(l=>{byId[l.id]=l;});
+  const mine=prepAll()[st.id]||{},t=todayISO(),done=[];
+  Object.keys(mine).forEach(k=>{const e=mine[k];if(e&&e.pl&&e.ci===ci&&e.d&&e.d<=t&&byId[e.pl])done.push(byId[e.pl]);});
+  if(!done.length)return null;
+  return {n:done.length,has:cb=>!cb.u||cb.u.some(u=>done.some(l=>l.dm===u.m&&(!u.r||u.r.some(r=>l.no>=r[0]&&l.no<=r[1]))))};
+}
+// القيمة المعروضة: التعديل اليدوي إن وُجد، وإلا التلقائي (مع الربط بالتحضير)
+function flAuto(ci,stu,sub,cbs,c,exSel,gate){
+  const r=flCell(ci,stu,sub,cbs[c],exSel);
+  if(r!==1)return 0;
+  return (gate&&!gate.wait&&!gate.has(cbs[c]))?0:1;
+}
+function flOpen(){
+  const st=prepStaff(),cis=(st&&st.classIdxs)||[];
+  if(!cis.length){showToast('⚠️ لا قسم مسند إليك');return;}
+  document.getElementById('fl-c').innerHTML=cis.map(ci=>'<option value="'+ci+'">'+esc(S.classes[ci]||('قسم '+(ci+1)))+' ('+getStuByClass(ci).length+' تلميذ)</option>').join('');
+  flSubs();openModal('modal-fl');flSyncSoon(200);
+}
+function flSubs(){
+  const ci=Number(document.getElementById('fl-c').value);
+  document.getElementById('fl-s').innerHTML='<option value="">— أترك المادة فارغة لأكتبها بخط اليد —</option>'
+    +getSubs(ci).map((sb,i)=>'<option value="'+i+'">'+esc(sb.name)+'</option>').join('')+'<option value="all">كل المواد (ورقة لكل مادة)</option>';
+  flDm();flNote();
+}
 function flNote(){
   const ci=Number(document.getElementById('fl-c').value),v=document.getElementById('fl-s').value,exSel=document.getElementById('fl-e').value;
-  const subs=getSubs(ci),el=document.getElementById('fl-note'),ew=document.getElementById('fl-ew');
+  const subs=getSubs(ci),el=document.getElementById('fl-note'),ew=document.getElementById('fl-ew'),gw=document.getElementById('fl-gw');
   const has=subs.some(sb=>flCbs(ci,sb.name));
-  ew.style.display=has?'':'none';
-  if(!has){el.innerHTML='التعبئة التلقائية متاحة حاليًا لمواد السنة الرابعة (العربية والإسلامية والرياضيات). هذه الورقة تبقى خانات كفاياتها فارغة، ويمكنك الضغط على أي خانة في المعاينة لوضع ×.';return;}
-  if(exSel==='none'){el.innerHTML='ستُطبع الورقة بخانات فارغة.';return;}
-  const pick=v==='all'?subs:(v===''?[]:[subs[Number(v)]]),st=getStuByClass(ci);
-  const rows=pick.filter(sb=>sb&&flCbs(ci,sb.name)).map(sb=>{
-    const cbs=flCbs(ci,sb.name),n=st.filter(s=>cbs.some(cb=>flCell(ci,s,sb.name,cb,exSel)!==null)).length;
-    return '• '+esc(sb.name)+': '+n+' من '+st.length+' تلميذ لهم درجات مجالات'+(n<st.length?' <span style="color:#b45309">(الباقون تبقى خاناتهم فارغة)</span>':'');
-  });
-  el.innerHTML=rows.length?rows.join('<br>'):'اختر مادة لتظهر هنا عدد التلاميذ المدوَّنة درجات مجالاتهم.';
+  ew.style.display=has?'':'none';gw.style.display=has?'':'none';
+  const st=getStuByClass(ci),ids=new Set(st.map(s=>String(s.id))),yp=(S.year||'')+'|';
+  const sm=flStore(),nOv=Object.keys(sm).filter(k=>k.indexOf(yp)===0&&sm[k][0]!==null&&sm[k][0]!==undefined&&ids.has(k.split('|')[1])).length;
+  let h='';
+  if(!has)h='التعبئة التلقائية غير متاحة لمواد هذا القسم بعد؛ تبقى الخانات فارغة ويمكنك الضغط على أي خانة في المعاينة لوضع × (تُحفظ).';
+  else if(exSel==='none')h='ستُطبع الورقة بخانات فارغة (ما عدّلته يدويًا قبل يظهر كما هو).';
+  else{
+    const pick=v==='all'?subs:(v===''?[]:[subs[Number(v)]]);
+    const rows=pick.filter(sb=>sb&&flCbs(ci,sb.name)).map(sb=>{
+      const cbs=flCbs(ci,sb.name),n=st.filter(s=>cbs.some(cb=>flCell(ci,s,sb.name,cb,exSel)!==null)).length,g=flGate(ci,sb.name);
+      let line='• '+esc(sb.name)+': '+n+' من '+st.length+' تلميذ لهم درجات مجالات';
+      if(g&&g.wait)line+=' <span style="color:#6b7280">(أتحقق من تحضيرك…)</span>';
+      else if(g){const miss=cbs.filter(cb=>!g.has(cb)).length;if(miss)line+=' <span style="color:#b45309">· '+miss+' كفاية لم تحضّر دروسها فتبقى فارغة</span>';}
+      return line;
+    });
+    h=rows.length?rows.join('<br>'):'اختر مادة لتظهر هنا عدد التلاميذ المدوَّنة درجات مجالاتهم.';
+    if(pick.some(sb=>sb&&flGate(ci,sb.name)&&flGate(ci,sb.name).wait))setTimeout(flNote,700);
+  }
+  if(nOv)h+='<br>✏️ تعديلاتك اليدوية المحفوظة لهذا القسم: '+nOv;
+  const syn=(isAdmin||role!=='teacher')?'تُحفظ تعديلاتك في هذا الجهاز.':(flSyncErr?'<span style="color:#b45309">⚠️ لم تُزامَن تعديلاتك مع حسابك ('+(flSyncErr==='permission-denied'?'قواعد قاعدة البيانات لا تسمح بذلك بعد':'تعذّر الاتصال بحسابك الآن')+')، وهي محفوظة في هذا الجهاز.</span>':'☁️ تعديلاتك اليدوية تُزامَن مع حسابك.');
+  el.innerHTML=h+'<br><span style="color:#6b7280">'+syn+'</span>';
 }
-function flTog(td){td.textContent=td.textContent.trim()?'':'×';}
-function flPagesHtml(ci,subj,exSel){
+// الضغط على خانة في المعاينة: يبدّل × ويحفظ؛ وإن طابق التلقائي حُذف التعديل
+function flTog(td){
+  const on=td.textContent.trim()?0:1;td.textContent=on?'×':'';
+  const d=td.dataset;if(!d||d.i===undefined||!d.s)return;
+  const auto=Number(d.a||0);
+  if(on===auto){flOvPut(d.i,d.s,d.c,null);td.classList.remove('cbo');}
+  else{flOvPut(d.i,d.s,d.c,on);td.classList.add('cbo');}
+}
+function flPagesHtml(ci,subj,exSel,gate){
   const st=getStuByClass(ci),np=Math.max(1,Math.ceil(st.length/FL_ROWS)),cls=esc(S.classes[ci]||''),out=[];
   const cbs=flCbs(ci,subj),nCb=cbs?cbs.length:8;
   let head='<tr><th class="fl-h" style="width:36%"><div class="fl-hh"><span>القسم</span><i>'+cls+'</i><em>Classe</em></div></th>'
@@ -7388,15 +7539,15 @@ function flPagesHtml(ci,subj,exSel){
     +'<tr class="fl-c"><th>أسماء التلاميذ<br><span dir="ltr">Noms des élèves</span></th>';
   for(let c=1;c<=8;c++)head+='<th'+(c>nCb?' class="fl-na"':'')+'>الكفاية '+c+'<br><span dir="ltr">CB'+c+'</span></th>';
   head+='</tr>';
-  const legend=cbs?'<div class="fl-lg"><b>الكفايات (للمعاينة فقط — لا تُطبع):</b><br>'+cbs.map((cb,i)=>'<span>ك'+(i+1)+': '+esc(cb.t)+'</span>').join('')+'</div>':'';
+  const legend=cbs?'<div class="fl-lg"><b>الكفايات (للمعاينة فقط — لا تُطبع):</b><br>'+cbs.map((cb,i)=>'<span>ك'+(i+1)+': '+esc(cb.t)+(gate&&!gate.wait&&!gate.has(cb)?' <em style="color:#b45309">— لم تُحضَّر دروسها بعد</em>':'')+'</span>').join('')+'</div>':'';
   for(let p=0;p<np;p++){
     let rows='';
     for(let i=0;i<FL_ROWS;i++){
       const x=st[p*FL_ROWS+i];let tds='';
       for(let c=0;c<8;c++){
         if(!x){tds+='<td'+(c>=nCb?' class="fl-na"':'')+'></td>';continue;}
-        const r=(cbs&&c<nCb)?flCell(ci,x,subj,cbs[c],exSel):null;
-        tds+='<td class="cb'+(c>=nCb?' fl-na':'')+'" onclick="flTog(this)">'+(r===1?'×':'')+'</td>';
+        const na=c>=nCb,auto=(cbs&&!na)?flAuto(ci,x,subj,cbs,c,exSel,gate):0,ov=subj?flOv(x.id,subj,c):null,shown=ov!==null?ov:auto;
+        tds+='<td class="cb'+(na?' fl-na':'')+(ov!==null?' cbo':'')+'" data-i="'+esc(String(x.id))+'" data-s="'+esc(subj)+'" data-c="'+c+'" data-a="'+auto+'" onclick="flTog(this)">'+(shown?'×':'')+'</td>';
       }
       rows+='<tr><td class="r">'+(x?esc(x.name):'')+'</td>'+tds+'</tr>';
     }
@@ -7406,13 +7557,15 @@ function flPagesHtml(ci,subj,exSel){
   }
   return out.join('');
 }
-function flPrint(){
+async function flPrint(){
   const ci=Number(document.getElementById('fl-c').value),v=document.getElementById('fl-s').value,subs=getSubs(ci);
   const exSel=document.getElementById('fl-e').value;
   if(!getStuByClass(ci).length){showToast('⚠️ لا يوجد تلاميذ في هذا القسم');return;}
   const names=v==='all'?subs.map(x=>x.name):[v===''?'':(subs[Number(v)]||{}).name||''];
+  // انتظر تحميل كتب التحضير (لربط الكفايات بالدروس) مدة قصيرة
+  for(let i=0;i<25&&names.some(n=>{const g=n&&flCbs(ci,n)?flGate(ci,n):null;return g&&g.wait;});i++)await new Promise(r=>setTimeout(r,120));
   closeModal('modal-fl');
-  openDoc('دفتر متابعة القسم — '+(S.classes[ci]||''),names.map(n=>flPagesHtml(ci,n,exSel)).join(''),false);
+  openDoc('دفتر متابعة القسم — '+(S.classes[ci]||''),names.map(n=>flPagesHtml(ci,n,exSel,n&&flCbs(ci,n)?flGate(ci,n):null)).join(''),false);
 }
 
 // ---------- قوائم وأوراق فارغة ----------
