@@ -5759,9 +5759,12 @@ function rmdNative(){
     const ids=[7101,7102,7103,7104,7105,7106,7107];
     LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
     if(localStorage.getItem('mr_rem_native')==='0')return;
-    const list=w.days.filter(d=>!getEntry(m.id,d).off).map(d=>({id:7101+d,title:'مدرستي',body:'🔔 لا تنسَ تسجيل غياب اليوم وتحضير دروسك',schedule:{on:{weekday:d+1,hour:Math.floor(t0/60),minute:t0%60},allowWhileIdle:true,repeats:true}}));
-    if(!list.length)return;
-    LN.requestPermissions().then(p=>{if(p&&p.display&&p.display!=='granted')return;LN.schedule({notifications:list}).catch(()=>{});}).catch(()=>{});
+    const mk=ch=>w.days.filter(d=>!getEntry(m.id,d).off).map(d=>{const n={id:7101+d,title:'مدرستي',body:'🔔 لا تنسَ تسجيل غياب اليوم وتحضير دروسك',schedule:{on:{weekday:d+1,hour:Math.floor(t0/60),minute:t0%60},allowWhileIdle:true,repeats:true}};if(ch)n.channelId=ch;return n;});
+    if(!w.days.some(d=>!getEntry(m.id,d).off))return;
+    // قناة بأهمية عالية: صوت ونافذة منبثقة. لا يُستعمل معرّفها إلا إن نجح إنشاؤها فعلًا، وإلا تُرسل الإشعارات على القناة الافتراضية
+    const CH='reminders_v1';
+    const mkCh=(LN.createChannel?LN.createChannel({id:CH,name:'تذكيرات مدرستي',description:'تذكير يومي بتسجيل الغياب والتحضير',importance:4,visibility:1,vibration:true,lights:true}):Promise.reject()).then(()=>CH,()=>'');
+    mkCh.then(ch=>LN.requestPermissions().then(p=>{if(p&&p.display&&p.display!=='granted')return;LN.schedule({notifications:mk(ch)}).catch(()=>{});})).catch(()=>{});
   }catch(e){}
 }
 // ---------- دفتر التحضير اليومي ----------
