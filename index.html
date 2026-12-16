@@ -222,6 +222,11 @@ tr td.dom-c,tr:nth-child(even) td.dom-c{background:#f6fff9}.dom-e{color:#9ca3af}
 .lib-t{flex:1;min-width:0}.lib-b{display:flex;gap:6px;flex-shrink:0}
 .tt select{width:100%;min-width:76px;padding:6px 2px;font-family:inherit;font-size:12px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
 .tt td,.tt th{padding:4px 3px;text-align:center}
+.rem-r{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px;font-size:13px;font-weight:700;color:#78350f}
+.rem-r.ex{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}.rem-r.ps{background:#f3f4f6;border-color:#e5e7eb;color:#374151}
+.rem-r .rt{flex:1;min-width:0;line-height:1.5}.rem-r .rt small{display:block;font-weight:600;font-size:11.5px;opacity:.8}
+.rem-x{flex:none;border:0;background:transparent;color:#9ca3af;font-size:15px;cursor:pointer;padding:4px 6px}
+.rem-ok{font-size:13px;font-weight:700;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 10px}
 .ttg{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
 .ttg th{background:var(--gm);color:#fff;padding:6px 2px;font-size:12px}
 .ttg th.today{background:#b45309}
@@ -761,6 +766,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 <div id="page-att" class="page active">
+  <div class="card" id="my-rem" style="display:none"></div>
   <div class="card" id="my-today" style="display:none"></div>
   <div class="card admin-only" id="today-card">
     <div class="card-title">📋 غياب التلاميذ اليوم <span id="today-date" style="font-size:12px;font-weight:600;color:#555"></span></div>
@@ -5657,6 +5663,7 @@ function printMyTT(){
 }
 // بطاقة «حصصي اليوم» في صفحة الحضور للمعلم: كل حصص يومه (قبل الظهر وبعده)، وتختفي في يوم الراحة
 function renderMyToday(){
+  try{renderReminders();}catch(e){}
   const c=document.getElementById('my-today');if(!c)return;
   const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null;
   if(!st||!(st.classIdxs||[]).length){c.style.display='none';return;}
@@ -5665,6 +5672,98 @@ function renderMyToday(){
     +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-gold" onclick="goPrep()">📓 دفتر التحضير ('+prepTodayCount(st)+')</button><button class="btn btn-sm" onclick="goPrep();setTimeout(prepNow,60)">⚡ حضّر الآن</button></div>';
 }
 function goMyTT(){ttM='my';goMenu('timetable');}
+
+// ---------- 🔔 تذكيرات اليوم: داخل التطبيق، بلا خادم ولا اشتراك ----------
+// تظهر للمعلم في أول صفحة: الحضور، الدرجات الناقصة، التحضير، موعد الامتحان. زر ✕ يُخفي البند حتى نهاية اليوم.
+const RMD_SNZ='mr_rem_snz_v1';
+function rmdSnz(){try{const r=JSON.parse(localStorage.getItem(RMD_SNZ)||'null');return (r&&r.d===todayISO()&&r.k)?r.k:{};}catch(e){return {};}}
+function rmdHide(k){try{const o=rmdSnz();o[k]=1;localStorage.setItem(RMD_SNZ,JSON.stringify({d:todayISO(),k:o}));}catch(e){}renderReminders();}
+function rmdHas(g){return !!(g&&(g._absent||Object.keys(g).some(k=>g[k]!==undefined&&g[k]!=='')));}
+function rmdSubDone(g,sub){const dm=SUB_DOMS[sub];return g[sub]!==undefined||g[SAK+sub]!==undefined||!!(dm&&dm.some(d=>g[domKey(sub,d)]!==undefined));}
+// الامتحان الذي تُنتظر درجاته: الجاري الآن، أو المنتهي حديثًا ولم يُغلق؛ وإن لم تُحدَّد التواريخ فآخر امتحان بدأ إدخاله
+function rmdExam(cs){
+  let now=0,done=0;
+  for(let n=1;n<=3;n++){const s=exState(n);if(!s||examIsClosed(n))continue;if(s.k==='now')now=n;else if(s.k==='done'&&exDiff(exRange(n).b)>=-21)done=n;}
+  if(now||done)return now||done;
+  if([1,2,3].some(n=>exRange(n)))return 0;
+  for(let n=3;n>=1;n--){if(examIsClosed(n))continue;if(cs.some(ci=>getStuByClass(ci).some(x=>rmdHas((((S.grades||{})[x.id]||{})[n])))))return n;}
+  return 0;
+}
+function rmdItems(){
+  const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null,out=[];
+  if(!st)return out;
+  const cs=(st.classIdxs||[]).filter(ci=>getStuByClass(ci).length);
+  if(!cs.length)return out;
+  const now=new Date(),dow=now.getDay(),mins=now.getHours()*60+now.getMinutes(),w=workWindow(),today=todayISO();
+  const work=w.days.includes(dow)&&!getEntry(st.id,dow).off,e=getEntry(st.id,dow);
+  // 1) الحضور: لم يُسجَّل غياب اليوم وما زال وقت الدوام قائمًا
+  if(work&&mins<=(toMin(e.to)||1439)){
+    cs.filter(ci=>!attTaken(ci,today)).forEach(ci=>out.push({k:'att'+ci,c:'',ic:'📋',t:'سجّل غياب اليوم',s:S.classes[ci]||'',b:'تسجيل',go:'rmdGoAtt('+ci+')'}));
+  }
+  // 2) الدرجات الناقصة في الامتحان الجاري أو المنتهي حديثًا
+  const ex=rmdExam(cs);
+  if(ex&&!examIsClosed(ex)){
+    cs.forEach(ci=>{
+      const subs=getSubs(ci);let none=0,part=0;
+      getStuByClass(ci).forEach(x=>{
+        const g=(((S.grades||{})[x.id]||{})[ex])||{};
+        if(g._absent)return;
+        if(!rmdHas(g)){none++;return;}
+        if(subs.some(sb=>!rmdSubDone(g,sb.name)))part++;
+      });
+      if(none||part)out.push({k:'gr'+ci+'e'+ex,c:'',ic:'📝',t:'درجات ناقصة — '+exName(ex),s:(S.classes[ci]||'')+': '+[none?none+' بلا أي درجة':'',part?part+' درجاتهم ناقصة':''].filter(Boolean).join('، '),b:'إكمال',go:'rmdGoGr('+ci+','+ex+')'});
+    });
+  }
+  // 3) التحضير: قبل الظهر لليوم، وبعده للغد
+  const tm=new Date(now.getTime()+864e5),tISO=prepIso(tm),mine=prepAll()[st.id]||{};
+  const cnt=d=>Object.keys(mine).filter(k=>mine[k]&&mine[k].d===d).length;
+  if(mins<14*60){if(work&&!cnt(today))out.push({k:'pr'+today,c:'',ic:'📓',t:'لم تحضّر دروس اليوم بعد',s:'',b:'حضّر الآن',go:'goPrep();setTimeout(prepNow,60)'});}
+  else if(w.days.includes(tm.getDay())&&!getEntry(st.id,tm.getDay()).off&&!cnt(tISO))out.push({k:'pr'+tISO,c:'',ic:'📓',t:'لم تحضّر دروس الغد بعد',s:prepFmt(tISO),b:'حضّر الآن',go:'goPrep();setTimeout(prepNow,60)'});
+  // 4) تحضير لم يُرفع إلى السحابة بعد
+  const pq=prepPendingCount();
+  if(pq>0)out.push({k:'pq',c:'ps',ic:'⏳',t:pq+(pq===1?' تحضير لم يُرفع':' تحضيرات لم تُرفع')+' إلى السحابة بعد',s:'يُحفظ على جهازك ولا يضيع',b:'🔄 رفع',go:'prepSyncSoon(200);showToast("🔄 جارٍ الرفع…")'});
+  // 5) موعد امتحان قريب
+  const nx=exNext(),r=nx?exRange(nx):null,sx=nx?exState(nx):null;
+  if(r&&sx&&!examIsClosed(nx)){
+    const d=exDiff(r.a);
+    if(sx.k==='now')out.push({k:'ex'+nx,c:'ex',ic:'📅',t:exName(nx)+' '+sx.t,s:exSpan(r),b:'',go:''});
+    else if(d>=0&&d<=7)out.push({k:'ex'+nx,c:'ex',ic:'📅',t:exName(nx)+' '+exDaysTxt(d),s:exSpan(r),b:'',go:''});
+  }
+  return out;
+}
+function rmdGoAtt(ci){curAC=ci;attDate=todayISO();mkAllCtabs();renderAtt();const el=document.getElementById('att-wrap');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function rmdGoGr(ci,ex){curGC=ci;curEx=ex;document.querySelectorAll('#exam-tabs .etab').forEach((e,i)=>e.classList.toggle('active',i+1===ex));goMenu('grades');}
+function renderReminders(){
+  const c=document.getElementById('my-rem');if(!c)return;
+  let L=[];try{L=rmdItems();}catch(e){L=[];}
+  const st=(role==='teacher'&&!isAdmin&&!viewingYear)?meObj():null;
+  if(!st||!(st.classIdxs||[]).length){c.style.display='none';c.innerHTML='';rmdNative();return;}
+  const sn=rmdSnz(),V=L.filter(x=>!sn[x.k]);
+  rmdNative();
+  c.style.display='';
+  c.innerHTML='<div class="card-title">🔔 تذكيرات اليوم</div>'+(V.length?V.map(x=>
+    '<div class="rem-r '+x.c+'"><span style="font-size:18px">'+x.ic+'</span><div class="rt">'+esc(x.t)+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</div>'
+    +(x.b&&x.go?'<button class="btn btn-sm btn-gold" onclick="'+x.go+'">'+esc(x.b)+'</button>':'')
+    +'<button class="rem-x" title="إخفاء حتى نهاية اليوم" onclick="rmdHide(\''+x.k+'\')">✕</button></div>').join(''):'<div class="rem-ok">✅ لا شيء ينتظرك الآن. بارك الله في جهدك.</div>');
+}
+// إشعارات الجهاز: تعمل فقط داخل تطبيق الأندرويد (APK) إن وُجدت فيه إضافة LocalNotifications، وفي المتصفح لا تفعل شيئًا.
+// تُجدول مرة واحدة في اليوم: تنبيه متكرر في كل يوم دوام قبل بدايته بعشرين دقيقة (بلا خادم ولا اشتراك)
+let rmdNatD='';
+function rmdNative(){
+  try{
+    const LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+    if(!LN||role!=='teacher'||isAdmin||viewingYear||rmdNatD===todayISO())return;
+    const m=meObj();if(!m)return;
+    rmdNatD=todayISO();
+    const w=workWindow(),a=String(w.from||'08:00').split(':').map(Number),t0=Math.max(0,(a[0]||8)*60+(a[1]||0)-20);
+    const ids=[7101,7102,7103,7104,7105,7106,7107];
+    LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
+    if(localStorage.getItem('mr_rem_native')==='0')return;
+    const list=w.days.filter(d=>!getEntry(m.id,d).off).map(d=>({id:7101+d,title:'مدرستي',body:'🔔 لا تنسَ تسجيل غياب اليوم وتحضير دروسك',schedule:{on:{weekday:d+1,hour:Math.floor(t0/60),minute:t0%60},allowWhileIdle:true,repeats:true}}));
+    if(!list.length)return;
+    LN.requestPermissions().then(p=>{if(p&&p.display&&p.display!=='granted')return;LN.schedule({notifications:list}).catch(()=>{});}).catch(()=>{});
+  }catch(e){}
+}
 // ---------- دفتر التحضير اليومي ----------
 // تحضير كل حصة من جدول المعلم: عنوان الدرس والهدف والوسائل وسير الدرس (التقديم/تنمية التعلم/التطبيق/الإدماج) والتقويم والواجب.
 // يُحفظ على الجهاز في mr_prep_v1 = {معرّف المعلم:{ 'التاريخ|القسم|رقم الحصة': {...لقطة بيانات الحصة والمحتوى} }} ويُطبع صفحة A4 لكل حصة.
