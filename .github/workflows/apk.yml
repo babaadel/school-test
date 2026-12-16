@@ -44,12 +44,16 @@ jobs:
           CI: "true"
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           npx cap init Madrassety com.babaadel.madrassety --web-dir www
           test -f capacitor.config.json || { echo "::error::capacitor.config.json was not created"; ls; exit 1; }
-          node -e "const fs=require('fs');const p='capacitor.config.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.server={url:'https://madrassety.pages.dev',androidScheme:'https',errorPath:'error.html',allowNavigation:['madrassety.pages.dev']};fs.writeFileSync(p,JSON.stringify(c,null,2));console.log(fs.readFileSync(p,'utf8'));"
+          node -e "const fs=require('fs');const p='capacitor.config.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.server={url:'https://madrassety.pages.dev',androidScheme:'https',errorPath:'error.html',allowNavigation:['madrassety.pages.dev']};c.plugins={LocalNotifications:{smallIcon:'ic_stat_notify',iconColor:'#0B6B3A'}};fs.writeFileSync(p,JSON.stringify(c,null,2));console.log(fs.readFileSync(p,'utf8'));"
           npx cap add android
           cp -r apk-assets/res/. android/app/src/main/res/
+          # أذونات إشعارات التذكير (أندرويد 13+ يطلب POST_NOTIFICATIONS، والمنبّه الدقيق ليصل التنبيه في موعده)
+          MF=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <application|' "$MF"
+          grep -n "uses-permission" "$MF"
           MA=$(find android/app/src/main/java -name MainActivity.java | head -1)
           echo "MainActivity at $MA"
           cp apk-assets/MainActivity.java "$MA"
