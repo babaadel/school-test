@@ -4732,15 +4732,39 @@ function sigOn(){try{return localStorage.getItem(SIGON_KEY)!=='0';}catch(e){retu
 function sigOnSet(v){try{localStorage.setItem(SIGON_KEY,v?'1':'0');}catch(e){}}
 // حجم التوقيع المطبوع (ارتفاعه بالبكسل): صغير هو الافتراضي حتى لا يزاحم الأسماء
 const SIG_H={s:18,m:26,l:36};
-function sigSz(){try{const v=localStorage.getItem('mr_sig_sz');return SIG_H[v]?v:'s';}catch(e){return 's';}}
-function sigSzSet(v){try{localStorage.setItem('mr_sig_sz',v);}catch(e){}}
+function sigSz(){try{const v=localStorage.getItem('mr_sig_sz');return SIG_H[v]?v:'m';}catch(e){return 'm';}}
+function sigSzSet(v){try{localStorage.setItem('mr_sig_sz',v);}catch(e){}sigPrep();}
+// نسخة الطباعة: التوقيع يُصغَّر كثيرًا فيصير الخط شعرةً باهتة، فنُسمِّك حبره قليلًا بمقدار حجمه الفعلي (تُحضَّر مسبقًا لأن الصورة تُحمَّل بلا تزامن)
+let SIGC={k:'',src:''};
+function sigPrep(){
+  const png=sigGet();if(!png){SIGC={k:'',src:''};return;}
+  const h=SIG_H[sigSz()],k=png.length+':'+h;if(SIGC.k===k)return;
+  const im=new Image();
+  im.onload=()=>{try{
+    const sc=4,r=1.3,pd=3,s=Math.min(h*sc/im.height,h*5*sc/im.width,1.5);
+    const cw=Math.max(2,Math.round(im.width*s)),ch=Math.max(2,Math.round(im.height*s));
+    const c=document.createElement('canvas');c.width=cw+pd*2;c.height=ch+pd*2;const x=c.getContext('2d');
+    x.imageSmoothingQuality='high';
+    for(let a=0;a<8;a++)x.drawImage(im,pd+Math.cos(a*Math.PI/4)*r,pd+Math.sin(a*Math.PI/4)*r,cw,ch);
+    x.drawImage(im,pd,pd,cw,ch);
+    SIGC={k:k,src:c.toDataURL('image/png')};
+  }catch(e){}};
+  im.src=png;
+}
 // لا يُطبع التوقيع إلا للمعلم صاحب الجهاز وعلى أقسامه هو
-function sigFor(ci){return (role==='teacher'&&!isAdmin&&myClasses().includes(ci)&&sigOn())?sigGet():'';}
+function sigFor(ci){
+  if(!(role==='teacher'&&!isAdmin&&myClasses().includes(ci)&&sigOn()))return '';
+  const png=sigGet();if(!png)return '';
+  const k=png.length+':'+SIG_H[sigSz()];
+  if(SIGC.k===k)return SIGC.src;
+  sigPrep();return png;
+}
 function sigRefresh(){
   const b=document.getElementById('sig-box');if(!b)return;
   b.style.display=(role==='teacher'&&!isAdmin)?'':'none';
   const d=sigGet(),p=document.getElementById('sig-prev'),c=document.getElementById('sig-on'),del=document.getElementById('sig-del');
   if(c)c.checked=sigOn();
+  sigPrep();
   const zs=document.getElementById('sig-sz');if(zs)zs.value=sigSz();
   if(p)p.innerHTML=d?'<img src="'+d+'" alt="توقيعي" style="height:46px;max-width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:2px 8px">':'<div style="font-size:12px;color:#6b7280">لم تحفظ توقيعًا بعد.</div>';
   if(del)del.style.display=d?'':'none';
@@ -4749,7 +4773,7 @@ function sigSave(png){
   try{localStorage.setItem(SIG_KEY,png);sigOnSet(true);}catch(e){showToast('تعذّر الحفظ على هذا الجهاز');return false;}
   sigRefresh();showToast('✅ حُفظ توقيعك على هذا الجهاز');return true;
 }
-function sigClear(){try{localStorage.removeItem(SIG_KEY);}catch(e){}sigRefresh();showToast('🗑️ حُذف توقيعك');}
+function sigClear(){try{localStorage.removeItem(SIG_KEY);}catch(e){}SIGC={k:'',src:''};sigRefresh();showToast('🗑️ حُذف توقيعك');}
 // قصّ الحبر وحده وتصغيره (أقصى 360×150) وتصديره PNG شفافًا
 function sigToPng(src){
   const w=src.width,h=src.height,d=src.getContext('2d').getImageData(0,0,w,h).data;
