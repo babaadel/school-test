@@ -734,7 +734,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   <div class="card" style="margin-top:10px">
     <div class="shdr"><div class="sh-t">📑 قوائم وأوراق للطباعة</div></div>
     <div style="font-size:12px;color:#666;margin-bottom:8px">للقسم المختار في التبويبات أعلاه.</div>
-    <div class="fr"><div class="fg"><label>الورقة</label><select id="ls-kind" onchange="lsKind()"><option value="list">📋 قائمة تلاميذ القسم</option><option value="att">📆 ورقة الحضور الشهرية (بغيابات الشهر المسجّلة)</option><option value="att0">📆 ورقة الحضور الشهرية فارغة</option><option value="week">📒 دفتر النداء الأسبوعي (بغيابات الأسبوع)</option><option value="week0">📒 دفتر النداء الأسبوعي فارغ</option><option value="grade">✏️ ورقة تدوين الدرجات (فارغة)</option><option value="minutes">📝 محضر اجتماع الطاقم</option><option value="ws">🧮 ورقة تمارين رياضيات (مولّدة مع التصحيح)</option><option value="cert">🏅 شهادات تقدير (للأوائل أو لتلميذ محدد)</option><option value="sit">🧩 وضعيات رياضيات (قصة + تعليمات + شبكة تقويم)</option></select></div></div>
+    <div class="fr"><div class="fg"><label>الورقة</label><select id="ls-kind" onchange="lsKind()"><option value="list">📋 قائمة تلاميذ القسم</option><option value="att">📆 ورقة الحضور الشهرية (بغيابات الشهر المسجّلة)</option><option value="att0">📆 ورقة الحضور الشهرية فارغة</option><option value="week">📒 دفتر النداء الأسبوعي (بغيابات الأسبوع)</option><option value="week0">📒 دفتر النداء الأسبوعي فارغ</option><option value="grade">✏️ ورقة تدوين الدرجات (فارغة)</option><option value="minutes">📝 محضر اجتماع الطاقم</option><option value="ws">🧮 ورقة تمارين رياضيات (مولّدة مع التصحيح)</option><option value="cert">🏅 شهادات تقدير (للأوائل أو لتلميذ محدد)</option><option value="sit">🧩 وضعيات تقويم الرياضيات (على نموذج البرنامج)</option></select></div></div>
     <div class="fr" id="ls-g-month"><div class="fg"><label>الشهر (للحضور)</label><input type="month" id="ls-month"></div></div>
     <div class="fr" id="ls-g-week" style="display:none"><div class="fg"><label>الأسبوع (اختر أي يوم منه؛ الافتراضي هذا الأسبوع)</label><input type="date" id="ls-week"></div></div>
     <div class="fr" id="ls-g-ex" style="display:none"><div class="fg"><label>الامتحان (للدرجات)</label><select id="ls-ex"><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option></select></div></div>
@@ -751,10 +751,11 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     </div>
     <div id="ls-g-sit" style="display:none">
       <div class="fr"><div class="fg"><label>المستوى</label><select id="ls-slv"><option value="">حسب القسم المختار</option><option value="1">السنة الأولى</option><option value="2">السنة الثانية</option><option value="3">السنة الثالثة</option><option value="4">السنة الرابعة</option><option value="5">السنة الخامسة</option><option value="6">السنة السادسة</option></select></div>
-        <div class="fg"><label>نوع الوضعيات</label><select id="ls-sty"><option value="all">متنوعة (بحسب المستوى)</option><option value="addsub">جمع وطرح</option><option value="mul">ضرب</option><option value="div">قسمة</option><option value="money">النقود والشراء</option><option value="water">المقادير (لترات وساعات)</option></select></div></div>
-      <div class="fr"><div class="fg"><label>عدد الوضعيات</label><select id="ls-sn"><option value="2" selected>وضعيتان (في صفحة)</option><option value="1">وضعية واحدة</option><option value="4">أربع وضعيات (صفحتان)</option></select></div></div>
+        <div class="fg"><label>نوع الوضعيات</label><select id="ls-sty"><option value="all">متنوعة (بحسب المستوى)</option><option value="addsub">جمع وطرح ومقارنة</option><option value="mul">ضرب</option><option value="div">قسمة</option><option value="money">النقود والمصروفات</option><option value="water">المقادير (لترات وساعات)</option></select></div></div>
+      <div class="fr"><div class="fg"><label>عدد الوضعيات (وضعية في كل صفحة)</label><select id="ls-sn"><option value="1">وضعية واحدة</option><option value="2" selected>وضعيتان</option><option value="3">ثلاث وضعيات</option></select></div></div>
+      <label class="chk"><input type="checkbox" id="ls-sg" checked> أدرج جدول المعايير والمؤشرات (من 20)</label>
       <label class="chk"><input type="checkbox" id="ls-sk" checked> أضف صفحة التصحيح</label>
-      <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 6px">كل وضعية: سياق من البيئة المحلية، ثلاث تعليمات متدرجة، وشبكة تقويم بالمعايير. تتجدد الأسئلة في كل معاينة.</div>
+      <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 6px">على نموذج «وضعيات تقويم» في برنامج التعليم الابتدائي 2023: وضعية، ثم التعليمة، ثم المعايير والمؤشرات. تتجدد الأعداد والقصص في كل معاينة.</div>
     </div>
     <div id="ls-g-cert" style="display:none">
       <div class="fr"><div class="fg"><label>الشهادة</label><select id="ls-ck" onchange="lsKind()"><option value="top">للأوائل حسب الترتيب</option><option value="one">لتلميذ محدد</option></select></div>
@@ -3422,25 +3423,32 @@ textarea{border:1.5px solid #d1fae5;border-radius:9px;padding:8px 11px;font-fami
 .ws .ws-ver{font-size:14px;font-weight:800;margin:10px 0 2px;color:#0b6b3a}
 @media print{.bul.ws{break-after:page;page-break-after:always}.bul.ws:last-child{break-after:auto;page-break-after:auto}}
 
-/* ===== وضعيات الرياضيات ===== */
-.bul.sit{max-width:none;padding:12px 16px 14px}
-.sit .st-top{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#444;border-bottom:1px solid #999;padding-bottom:3px}
-.sit .st-ttl{text-align:center;font-size:19px;font-weight:800;margin:6px 0 2px}
-.sit .st-info{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;margin:6px 0 6px}
-.sit .sb{border:1.6px solid #0b6b3a;border-radius:10px;margin:0 0 8px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.sit .sb-h{background:#0b6b3a;color:#fff;font-weight:800;font-size:13px;padding:3px 10px}
-.sit .sb-c{padding:6px 10px 2px;font-size:14px;font-weight:700;line-height:1.7}
-.sit .sb-c b{color:#0b6b3a}
-.sit .sb-t{padding:2px 10px;font-size:13.5px;font-weight:800;line-height:1.6}
-.sit .sb-t span.n{display:inline-block;background:#0b6b3a;color:#fff;border-radius:50%;width:19px;height:19px;line-height:19px;text-align:center;font-size:11px;margin-inline-end:6px}
-.sit .ln{border-bottom:1px dotted #555;height:19px;margin:0 10px}
-.sit table.sg{width:calc(100% - 20px);margin:6px 10px 6px;border-collapse:collapse;table-layout:fixed}
-.sit table.sg th,.sit table.sg td{border:1.2px solid #000;font-size:10.5px;font-weight:800;text-align:center;padding:2px 3px;line-height:1.35}
-.sit table.sg th{background:#e5e7eb}
-.sit table.sg td{height:15px}
-.sit .ka{border:1px solid #0b6b3a;border-radius:8px;margin:0 0 8px;padding:4px 10px;break-inside:avoid}
-.sit .ka h4{margin:0 0 3px;font-size:13px;color:#0b6b3a}
-.sit .ka div{font-size:13px;font-weight:700;line-height:1.7}
+/* ===== وضعيات تقويم الرياضيات ===== */
+.bul.sit{max-width:none;padding:10px 16px 12px}
+.sit .st-top{display:flex;justify-content:space-between;font-size:11px;font-weight:700;border-bottom:1px solid #000;padding-bottom:3px}
+.sit .st-ttl{border:1.5px solid #000;text-align:center;font-size:17px;font-weight:800;padding:4px 8px;margin:7px 0 6px}
+.sit .st-info{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin:4px 0 8px}
+.sit .sb{border:1.4px solid #000;padding:6px 12px 7px;margin:0 0 7px;font-size:14px;line-height:1.8}
+.sit .sb .sn{font-weight:800}
+.sit .sb p{margin:0 0 2px;font-weight:600}
+.sit ul.sl{margin:1px 0 2px;padding:0 16px 0 0;list-style:none;font-weight:600}
+.sit ul.sl li:before{content:"- "}
+.sit .sb .sq{font-weight:800;margin-top:2px}
+.sit .sol{border:1.2px solid #000;margin:0 0 7px;padding:3px 8px;font-size:11px;font-weight:800;color:#444}
+.sit table.sg{width:100%;border-collapse:collapse;table-layout:fixed}
+.sit table.sg th,.sit table.sg td{border:1.2px solid #000;font-size:10.5px;padding:2px 5px;vertical-align:middle;line-height:1.45;text-align:right;font-weight:600}
+.sit table.sg th{background:#e5e7eb;text-align:center;font-weight:800}
+.sit table.sg td.c{text-align:center;font-weight:800;font-size:13px}
+.sit table.sg td.sgh{text-align:center;font-weight:800;background:#f3f4f6;font-size:11px}
+.sit table.sg td.k{font-weight:800}
+.sit table.sg small{display:block;font-weight:600;font-size:9.5px;color:#333}
+.sit table.sg ul{margin:0;padding:0;list-style:none}
+.sit table.sg li:before{content:"- "}
+.sit table.sg .ih{font-weight:800}
+.sit .ka{border:1px solid #000;margin:0 0 8px;padding:4px 10px;break-inside:avoid}
+.sit .ka h4{margin:0 0 3px;font-size:13px}
+.sit .ka li{font-size:13px;font-weight:700;line-height:1.8;list-style:none}
+.sit .ka ul{margin:0;padding:0}
 @media print{.bul.sit{break-after:page;page-break-after:always}.bul.sit:last-child{break-after:auto;page-break-after:auto}}
 /* ===== شهادات التقدير (الأحجام بوحدة cqw فتتناسب مع عرض الورقة في المعاينة والطباعة) ===== */
 .bul.cert{container-type:inline-size;position:relative;max-width:760px;width:100%;aspect-ratio:297/210;padding:0;border:0;outline:0;background:#fff;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -7949,7 +7957,7 @@ function printWs(ci){
   openDoc('ورقة تمارين '+WS_NM[op],html,false);
   if(wsBuild.cut)showToast('ℹ️ اقتُصر على '+wsBuild.cut+' تمرينًا لتبقى الورقة في صفحة واحدة');
 }
-// ---------- 🧩 وضعيات الرياضيات (قوالب قصص محلية بأعداد تناسب المستوى، وحلولها محسوبة بالشيفرة) ----------
+// ---------- 🧩 وضعيات تقويم الرياضيات (على نموذج «وضعيات تقويم الكفايات» في برنامج التعليم الابتدائي 2023) ----------
 const SIT_NM_M=['أحمد','سيدي','محمد','المختار','سالم','الشيخ','عبد الله','باب','إبراهيم','البخاري'],SIT_NM_F=['مريم','فاطمة','خديجة','عائشة','آمنة','زينب','مباركة','سكينة'];
 // sg مفرد ، p جمع (للعدد 3–10) ، s تمييز مفرد منصوب (للعدد 11 فأكثر) ، g جنس المفرد
 const SIT_IT=[{sg:'كيس',p:'أكياس',s:'كيسًا',g:'m',of:' من الأرز'},{sg:'كيس',p:'أكياس',s:'كيسًا',g:'m',of:' من السكر'},{sg:'علبة',p:'علب',s:'علبةً',g:'f',of:' من الشاي'},{sg:'قارورة',p:'قوارير',s:'قارورةً',g:'f',of:' من الزيت'},{sg:'كراس',p:'كراريس',s:'كراسًا',g:'m',of:''},{sg:'قلم',p:'أقلام',s:'قلمًا',g:'m',of:''},{sg:'كتاب',p:'كتب',s:'كتابًا',g:'m',of:''},{sg:'حقيبة',p:'حقائب',s:'حقيبةً',g:'f',of:''}];
@@ -7963,72 +7971,84 @@ const SIT_R={add:{1:[[4,10],[3,9]],2:[[20,60],[10,35]],3:[[120,600],[50,300]],4:
  fl:{4:[[300,900],[80,300]],5:[[300,900],[80,300]],6:[[300,900],[80,300]]},
  aprice:{1:[5],2:[5,10],3:[300,500,800],4:[1000,1500,2000,2500],5:[1500,2000,3000],6:[2000,3000,5000]},
  div:{1:{b:[3,4],q:[3,5]},2:{b:[3,5],q:[4,12]},3:{b:[3,9],q:[11,60]},4:{b:[3,9],q:[100,500]},5:{b:[11,30],q:[50,300]},6:{b:[12,60],q:[100,900]}},
- water:{2:[20,60],3:[150,400],4:[500,2500],5:[1200,6000],6:[2500,9000]}};
+ water:{2:[20,60],3:[150,400],4:[500,2500],5:[1200,6000],6:[2500,9000]},
+ bg:{3:{k:[3,6],pr:[10,20,50],A:[40,200],c:[20,120],r:[20,100]},4:{k:[3,9],pr:[100,200,250,500],A:[500,2500],c:[300,1500],r:[200,1000]},5:{k:[10,30],pr:[100,250,500,1000],A:[2000,9000],c:[1000,5000],r:[500,5000]},6:{k:[10,40],pr:[250,500,1000,2000],A:[5000,40000],c:[2000,20000],r:[1000,20000]}}};
 const sN=n=>wsFmt(n,0),sThing=(n,it)=>sN(n)+' '+(n<=10?it.p:it.s)+(it.of||''),sDef=it=>'ال'+it.p+(it.of||''),sUni=it=>it.g==='f'?'الواحدة':'الواحد';
-const sPick=(r,a)=>a[Math.floor(r()*a.length)];
+const sPick=(r,a)=>a[Math.floor(r()*a.length)],sLi=a=>'<ul class="sl"><li>'+a.join('</li><li>')+'</li></ul>';
 function sitWho(r){const f=r()<.4;return{n:sPick(r,f?SIT_NM_F:SIT_NM_M),f:f};}
 function sEq(a,op,b,res){return {txt:'<span dir="ltr">'+sN(a)+' '+op+' '+sN(b)+' = '+sN(res)+'</span>',a:a,op:op,b:b,res:res};}
+function sCmp(a,b){const op=a>b?'>':'<';return {txt:'<span dir="ltr">'+sN(a)+' '+op+' '+sN(b)+'</span>',a:a,op:op,b:b,res:null};}
 function sitStock(L,r){
   const w=sitWho(r),V=(m,f)=>w.f?f:m,flock=r()<.5,rg=(flock&&L>=4)?SIT_R.fl[L]:SIT_R.add[L],it=flock?sPick(r,SIT_AN):sPick(r,SIT_IT);
   const a=wsRi(r,rg[0][0],rg[0][1]),b=wsRi(r,rg[1][0],rg[1][1]),sum=a+b,c=wsRi(r,Math.max(3,Math.ceil(sum*.2)),Math.max(3,Math.floor(sum*.7)));
-  const pr=sPick(r,(flock?SIT_R.aprice:SIT_R.price)[L]);
-  const ctx=flock?V('يملك','تملك')+' <b>'+w.n+'</b> قطيعًا فيه '+sThing(a,it)+'. وُلد في الربيع '+sThing(b,it)+'، ثم '+V('باع','باعت')+' '+sThing(c,it)+'.'
-    :V('يملك','تملك')+' <b>'+w.n+'</b> '+(L>=4?'مخزنًا كبيرًا':'دكانًا صغيرًا')+'. '+V('اشترى','اشترت')+' في الأسبوع الأول '+sThing(a,it)+' وفي الأسبوع الثاني '+sThing(b,it)+'، ثم '+V('باع','باعت')+' منها '+sThing(c,it)+'.';
-  const T=[{t:flock?'ما عدد رؤوس القطيع بعد الولادة؟':'ما مجموع ما '+V('اشتراه','اشترته')+' '+w.n+' في الأسبوعين؟',e:sEq(a,'+',b,sum)},
-           {t:flock?'كم رأسًا بقي في القطيع بعد البيع؟':'كم بقي '+V('عنده','عندها')+' بعد البيع؟',e:sEq(sum,'−',c,sum-c)}];
-  if(L>=3)T.push({t:'إذا كان ثمن '+(flock?'الرأس الواحد':sUni(it)+' منها')+' '+sN(pr)+' أوقية، فما ثمن ما بيع؟',e:sEq(c,'×',pr,c*pr)});
-  return {ctx:ctx,T:T};
+  const pr=sPick(r,(flock?SIT_R.aprice:SIT_R.price)[L]),pc=L>=3?' وكان ثمن '+(flock?'الرأس الواحد':sUni(it)+' منها')+' '+sN(pr)+' أوقية.':'';
+  const ctx=flock?V('يملك','تملك')+' <b>'+w.n+'</b> قطيعًا فيه '+sThing(a,it)+'. وُلد في الربيع '+sThing(b,it)+'، ثم '+V('باع','باعت')+' '+sThing(c,it)+'.'+pc
+    :V('يملك','تملك')+' <b>'+w.n+'</b> '+(L>=4?'مخزنًا كبيرًا':'دكانًا صغيرًا')+'. '+V('اشترى','اشترت')+' في الأسبوع الأول '+sThing(a,it)+' وفي الأسبوع الثاني '+sThing(b,it)+'، ثم '+V('باع','باعت')+' منها '+sThing(c,it)+'.'+pc;
+  const T=[{t:flock?'عدد رؤوس القطيع بعد الولادة':'مجموع ما '+V('اشتراه','اشترته')+' في الأسبوعين',e:sEq(a,'+',b,sum)},
+           {t:flock?'عدد الرؤوس التي بقيت بعد البيع':'ما بقي '+V('عنده','عندها')+' بعد البيع',e:sEq(sum,'−',c,sum-c)}];
+  if(L>=3)T.push({t:'ثمن ما بيع',e:sEq(c,'×',pr,c*pr)});
+  return {ctx:ctx,lead:V('ساعده على حساب:','ساعدها على حساب:'),T:T};
 }
 function sitDiff(L,r){
   const rg=SIT_R.add[L];
   let a=wsRi(r,rg[0][0],rg[0][1]),b=wsRi(r,rg[1][0],rg[1][1]);if(a===b)b+=1;
-  const sum=a+b,c=wsRi(r,Math.max(3,Math.ceil(sum*.1)),Math.max(3,Math.floor(sum*.4)));
+  const sum=a+b;
   if(L>=4){   // سكان قريتين
-    const big=Math.max(a,b),small=Math.min(a,b),cc=wsRi(r,Math.max(3,Math.ceil(big*.05)),Math.max(3,Math.floor(big*.4)));
-    const T=[{t:'ما عدد سكان القريتين معًا؟',e:sEq(a,'+',b,sum)},{t:'أيّ القريتين أكثر سكانًا، وبكم؟ ('+(a>b?'الأولى':'الثانية')+')',e:sEq(big,'−',small,big-small)},
-      {t:'رحل '+sN(cc)+' نسمة من سكان القرية الأكبر، فكم بقي فيها؟',e:sEq(big,'−',cc,big-cc)}];
-    return {ctx:'يسكن القرية الأولى '+sN(a)+' نسمة، ويسكن القرية الثانية '+sN(b)+' نسمة.',T:T};
+    const big=Math.max(a,b),cc=wsRi(r,Math.max(3,Math.ceil(big*.05)),Math.max(3,Math.floor(big*.4)));
+    return {ctx:'يسكن القرية الأولى '+sN(a)+' نسمة، ويسكن القرية الثانية '+sN(b)+' نسمة. ثم رحل '+sN(cc)+' نسمة من سكان القرية الأكبر.',lead:'ساعد أهل القرية على حساب:',
+      T:[{t:'عدد سكان القريتين معًا',e:sEq(a,'+',b,sum)},{t:'الفرق بين عدد سكان القريتين',e:sEq(big,'−',Math.min(a,b),Math.abs(a-b))},
+         {t:'مقارنة عدد سكان القريتين بإشارة (<) أو (>)',e:sCmp(a,b)},{t:'عدد من بقي في القرية الأكبر بعد الرحيل',e:sEq(big,'−',cc,big-cc)}]};
   }
-  const pair=sPick(r,[['الأولى','الثانية'],['الثالثة','الرابعة'],['الخامسة','السادسة']]),hi=a>b?pair[0]:pair[1],tl=SIT_GR[0];
-  const ctx='في مدرسة القرية '+sThing(a,tl)+' في السنة '+pair[0]+' و'+sThing(b,tl)+' في السنة '+pair[1]+'.';
-  const T=[{t:'ما عدد تلاميذ القسمين معًا؟',e:sEq(a,'+',b,sum)},{t:'أيّ القسمين أكثر تلاميذ، وبكم؟ (الجواب: السنة '+hi+')',e:sEq(Math.max(a,b),'−',Math.min(a,b),Math.abs(a-b))}];
-  if(L>=2)T.push({t:'غادر المدرسة '+sThing(c,tl)+'، فكم تلميذًا بقي؟',e:sEq(sum,'−',c,sum-c)});
-  return {ctx:ctx,T:T};
+  const pair=sPick(r,[['الأولى','الثانية'],['الثالثة','الرابعة'],['الخامسة','السادسة']]),tl=SIT_GR[0],c=wsRi(r,Math.max(3,Math.ceil(sum*.1)),Math.max(3,Math.floor(sum*.4)));
+  const ctx='في مدرسة القرية '+sThing(a,tl)+' في السنة '+pair[0]+' و'+sThing(b,tl)+' في السنة '+pair[1]+(L>=2?'. ثم غادر المدرسة '+sThing(c,tl)+'.':'.');
+  const T=[{t:'عدد تلاميذ القسمين معًا',e:sEq(a,'+',b,sum)},{t:'الفرق بين عدد تلاميذ القسمين',e:sEq(Math.max(a,b),'−',Math.min(a,b),Math.abs(a-b))},{t:'مقارنة عدد تلاميذ القسمين بإشارة (<) أو (>)',e:sCmp(a,b)}];
+  if(L>=2)T.push({t:'عدد التلاميذ الذين بقوا في المدرسة',e:sEq(sum,'−',c,sum-c)});
+  return {ctx:ctx,lead:'ساعد مدير المدرسة على حساب:',T:T};
 }
 function sitMul(L,r){
-  const it=sPick(r,SIT_IT),ct=sPick(r,SIT_CT),k=wsRi(r,SIT_R.k[L][0],SIT_R.k[L][1]),m=wsRi(r,SIT_R.m[L][0],SIT_R.m[L][1]),tot=k*m;
-  const ctx='في كل '+ct.sg+' '+sThing(k,it)+'. وفي المخزن '+sThing(m,ct)+'.';
-  const T=[{t:'ما عدد '+sDef(it)+' في المخزن كله؟',e:sEq(k,'×',m,tot)}];
-  if(L>=2){const c=wsRi(r,Math.max(3,Math.ceil(tot*.15)),Math.max(3,Math.floor(tot*.5)));T.push({t:'بيع منها '+sN(c)+'، فكم بقي؟',e:sEq(tot,'−',c,tot-c)});
-    if(L>=3){const pr=sPick(r,SIT_R.price[L]);T.push({t:'إذا كان ثمن '+sUni(it)+' منها '+sN(pr)+' أوقية، فما ثمن ما بقي؟',e:sEq(tot-c,'×',pr,(tot-c)*pr)});}}
-  else T.push({t:'تحقّق من النتيجة بعملية القسمة.',e:sEq(tot,'÷',m,k)});
-  return {ctx:ctx,T:T};
+  const w=sitWho(r),V=(m,f)=>w.f?f:m,it=sPick(r,SIT_IT),ct=sPick(r,SIT_CT),k=wsRi(r,SIT_R.k[L][0],SIT_R.k[L][1]),m=wsRi(r,SIT_R.m[L][0],SIT_R.m[L][1]),tot=k*m;
+  let ctx='في مخزن <b>'+w.n+'</b> '+sThing(m,ct)+'، وفي كل '+ct.sg+' '+sThing(k,it)+'.';
+  const T=[{t:'عدد '+sDef(it)+' في المخزن كله',e:sEq(k,'×',m,tot)}];
+  if(L>=2){const c=wsRi(r,Math.max(3,Math.ceil(tot*.15)),Math.max(3,Math.floor(tot*.5)));ctx+=' ثم بيع منها '+sN(c)+'.';T.push({t:'عدد ما بقي منها بعد البيع',e:sEq(tot,'−',c,tot-c)});
+    if(L>=3){const pr=sPick(r,SIT_R.price[L]);ctx+=' وثمن '+sUni(it)+' منها '+sN(pr)+' أوقية.';T.push({t:'ثمن ما بقي',e:sEq(tot-c,'×',pr,(tot-c)*pr)});}}
+  else T.push({t:'التحقق من النتيجة بعملية القسمة',e:sEq(tot,'÷',m,k)});
+  return {ctx:ctx,lead:V('ساعده على حساب:','ساعدها على حساب:'),T:T};
 }
 function sitShare(L,r){
   const w=sitWho(r),V=(m,f)=>w.f?f:m,R=SIT_R.div[L],it=sPick(r,SIT_IT),gr=sPick(r,SIT_GR);
   const b1=wsRi(r,R.b[0],R.b[1]),q=wsRi(r,R.q[0],R.q[1]),a=b1*q;
   const ctx='<b>'+w.n+'</b> '+V('عنده','عندها')+' '+sThing(a,it)+' '+V('ويريد','وتريد')+' توزيعها بالتساوي على '+sThing(b1,gr)+'.';
-  const T=[{t:'ما نصيب كل واحد منهم؟',e:sEq(a,'÷',b1,q)},{t:'تحقّق من النتيجة بعملية الضرب.',e:sEq(q,'×',b1,a)}];
-  if(L>=3){const ds=[2,3,4,5,6,8,9,10,12].filter(x=>x!==b1&&a%x===0);if(ds.length){const b2=sPick(r,ds);T.push({t:'لو كان عدد المستفيدين '+sN(b2)+' فقط، فما نصيب كل واحد؟',e:sEq(a,'÷',b2,a/b2)});}}
-  return {ctx:ctx,T:T};
+  const T=[{t:'نصيب كل واحد منهم',e:sEq(a,'÷',b1,q)},{t:'التحقق من النتيجة بعملية الضرب',e:sEq(q,'×',b1,a)}];
+  if(L>=3){const ds=[2,3,4,5,6,8,9,10,12].filter(x=>x!==b1&&a%x===0);if(ds.length){const b2=sPick(r,ds);T.push({t:'نصيب كل واحد لو كان عدد المستفيدين '+sN(b2)+' فقط',e:sEq(a,'÷',b2,a/b2)});}}
+  return {ctx:ctx,lead:V('ساعده على حساب:','ساعدها على حساب:'),T:T};
 }
 function sitBuy(L,r){
   const w=sitWho(r),V=(m,f)=>w.f?f:m,it=sPick(r,SIT_IT),pr=sPick(r,SIT_R.price[L]),k=wsRi(r,SIT_R.kk[L][0],SIT_R.kk[L][1]),q=wsRi(r,SIT_R.qq[L][0],SIT_R.qq[L][1]),paid=(k+q)*pr,tot=k*pr;
   const ctx=V('ذهب','ذهبت')+' <b>'+w.n+'</b> إلى السوق '+V('ومعه','ومعها')+' '+sN(paid)+' أوقية. '+V('اشترى','اشترت')+' '+sThing(k,it)+'، ثمن '+sUni(it)+' منها '+sN(pr)+' أوقية.';
-  const T=[{t:'ما ثمن ما '+V('اشتراه','اشترته')+'؟',e:sEq(k,'×',pr,tot)},{t:'كم أوقية بقيت '+V('معه','معها')+'؟',e:sEq(paid,'−',tot,paid-tot)}];
-  if(L>=3)T.push({t:'كم قطعة أخرى من النوع نفسه '+V('يستطيع','تستطيع')+' شراءها بما بقي؟',e:sEq(paid-tot,'÷',pr,q)});
-  return {ctx:ctx,T:T};
+  const T=[{t:'ثمن ما '+V('اشتراه','اشترته'),e:sEq(k,'×',pr,tot)},{t:'ما بقي '+V('معه','معها')+' من النقود',e:sEq(paid,'−',tot,paid-tot)}];
+  if(L>=3)T.push({t:'عدد القطع الأخرى من النوع نفسه التي '+V('يستطيع','تستطيع')+' شراءها بما بقي',e:sEq(paid-tot,'÷',pr,q)});
+  return {ctx:ctx,lead:V('ساعده على حساب:','ساعدها على حساب:'),T:T};
+}
+function sitBudget(L,r){   // على غرار وضعية مصروفات الشهر في البرنامج
+  const w=sitWho(r),V=(m,f)=>w.f?f:m,B=SIT_R.bg[L],it=sPick(r,SIT_IT),k=wsRi(r,B.k[0],B.k[1]),pr=sPick(r,B.pr),A=wsRi(r,B.A[0],B.A[1]),c=wsRi(r,B.c[0],B.c[1]),rem=wsRi(r,B.r[0],B.r[1]);
+  const t1=k*pr,tot=t1+A+c,M=tot+rem,mo=sPick(r,['شهر رمضان','شهر نوفمبر','شهر ديسمبر','شهر يناير','شهر مارس']);
+  const ctx='لمصروفات '+mo+'، كان بحوزة <b>'+w.n+'</b> '+sN(M)+' أوقية، فكانت '+V('مصروفاته','مصروفاتها')+' كالتالي:'
+    +sLi([sThing(k,it)+'، ثمن '+sUni(it)+' منها '+sN(pr)+' أوقية',sN(A)+' أوقية للحم',sN(c)+' أوقية لأشياء أخرى']);
+  const T=[{t:'ثمن '+sDef(it),e:sEq(k,'×',pr,t1)},
+           {t:'المجموع العام للمصروفات',e:{txt:'<span dir="ltr">'+sN(t1)+' + '+sN(A)+' + '+sN(c)+' = '+sN(tot)+'</span>',a:t1,op:'+',b:A+c,res:tot}},
+           {t:'ما بقي من المبلغ',e:sEq(M,'−',tot,rem)}];
+  return {ctx:ctx,lead:V('ساعده على حساب:','ساعدها على حساب:'),T:T};
 }
 function sitWater(L,r){
   const rg=SIT_R.water[L],a=wsRi(r,rg[0],rg[1]),h=wsRi(r,3,6),h2=wsRi(r,h+2,10),C=a*h2;
-  const ctx='يضخّ بئر القرية '+sN(a)+' لترًا من الماء في الساعة الواحدة.';
-  const T=[{t:'كم لترًا يضخّ البئر في '+h+' ساعات؟',e:sEq(a,'×',h,a*h)},{t:'يريد أهل القرية ملء خزان سعته '+sN(C)+' لترًا. كم ساعة يحتاج البئر لملئه؟',e:sEq(C,'÷',a,h2)}];
-  if(L>=3)T.push({t:'كم لترًا ينقص لملء الخزان بعد '+h+' ساعات من الضخّ؟',e:sEq(C,'−',a*h,C-a*h)});
-  return {ctx:ctx,T:T};
+  const ctx='يضخّ بئر القرية '+sN(a)+' لترًا من الماء في الساعة الواحدة. ويريد أهل القرية ملء خزان سعته '+sN(C)+' لترًا.';
+  const T=[{t:'كمية الماء التي يضخّها البئر في '+h+' ساعات',e:sEq(a,'×',h,a*h)},{t:'عدد الساعات اللازمة لملء الخزان',e:sEq(C,'÷',a,h2)}];
+  if(L>=3)T.push({t:'ما ينقص لملء الخزان بعد '+h+' ساعات من الضخّ',e:sEq(C,'−',a*h,C-a*h)});
+  return {ctx:ctx,lead:'ساعد أهل القرية على حساب:',T:T};
 }
-const SIT_TY={addsub:[sitStock,sitDiff],mul:[sitMul],div:[sitShare],money:[sitBuy],water:[sitWater]};
+const SIT_TY={addsub:[sitStock,sitDiff],mul:[sitMul],div:[sitShare],money:[sitBuy,sitBudget],water:[sitWater]};
 function sitList(L,ty){
-  const all=L===1?[sitStock,sitDiff,sitShare,sitMul]:[sitStock,sitDiff,sitMul,sitShare,sitBuy,sitWater];
+  const all=L===1?[sitStock,sitDiff,sitShare,sitMul]:L===2?[sitStock,sitDiff,sitMul,sitShare,sitBuy,sitWater]:[sitStock,sitDiff,sitMul,sitShare,sitBuy,sitBudget,sitWater];
   if(ty==='all')return all;
   const l=(SIT_TY[ty]||[]).filter(f=>all.includes(f));return l.length?l:SIT_TY.addsub;
 }
@@ -8037,26 +8057,48 @@ function sitMake(L,ty,n,seed){
   for(let i=lst.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=lst[i];lst[i]=lst[j];lst[j]=t;}
   const out=[];for(let i=0;i<n;i++)out.push(lst[i%lst.length](L,r));return out;
 }
-function sitBuild(ci,L,ty,n,withKey){
+const SIT_OPN={'+':'عملية الجمع','−':'عملية الطرح','×':'عملية الضرب','÷':'عملية القسمة'};
+function sitInd(s){   // مؤشرات كل معيار مشتقة من مطلوبات الوضعية
+  const names=s.T.map(t=>t.t),ops=[],cmp=s.T.some(t=>t.e.op==='<'||t.e.op==='>');
+  s.T.forEach(t=>{if(SIT_OPN[t.e.op]&&ops.indexOf(t.e.op)<0)ops.push(t.e.op);});
+  const ul=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  return {
+    fm:'<span class="ih">التلميذ يحاول إنجاز:</span>'+ul(names),
+    ops:'<span class="ih">الاختيار المناسب للعمليات الحسابية:</span>'+ul(ops.map(o=>SIT_OPN[o]).concat(cmp?['استخدام إشارات المقارنة']:[])),
+    ok:'<span class="ih">التلميذ ينجز بشكل صحيح:</span>'+ul(names)};
+}
+function sitGrid(s){
+  const I=sitInd(s),row=(k,sm,pt,ind)=>'<tr><td class="k">- '+k+'<small>'+sm+'</small></td><td class="c">'+pt+'</td><td>'+ind+'</td><td></td></tr>';
+  return '<table class="sg"><colgroup><col style="width:25%"><col style="width:9%"><col><col style="width:9%"></colgroup>'
+    +'<tr><th>المعايير</th><th>التنقيط</th><th>المؤشرات</th><th>الدرجة</th></tr>'
+    +'<tr><td class="sgh" colspan="4">المعايير الأساسية</td></tr>'
+    +row('الفهم السليم للمشكل','(تكون الإجابات المقدمة بمثابة إنجازات للمهمة المطلوبة)',4,I.fm)
+    +row('التوظيف المناسب للأدوات','(الاستخدام المناسب للطرق والتقنيات والأدوات الضرورية لحل المشكلة)',5,I.ops)
+    +row('صحة الإجابات','(تطابق الإجابات مع النتائج المتوقعة من تنفيذ التعليمة)',6,I.ok)
+    +'<tr><td class="sgh" colspan="4">معايير الإتقان</td></tr>'
+    +row('جودة التقديم','',3,'<ul><li>يكتب النتائج كتابة بارزة (جعل خطوط تحتها)</li><li>سلامة اللغة</li></ul>')
+    +row('وضوح الإنتاج','',2,'<ul><li>نظافة الورقة</li><li>خط مقروء</li></ul>')
+    +'<tr><td class="k">المجموع</td><td class="c">20</td><td></td><td></td></tr></table>';
+}
+function sitBuild(ci,L,ty,n,withKey,withGrid){
   const seed=WS_SEED!=null?WS_SEED:((Math.random()*4294967296)>>>0),sits=sitMake(L,ty,n,seed),sch=S.school?'مدرسة «'+S.school.replace(/^(المدرسة|مدرسة)\s+/,'')+'»':'';
   const head=(ttl)=>'<div class="st-top"><span>'+esc(sch)+'</span><span>العام الدراسي: '+esc(yearRtl(S.year)||'')+'</span></div><div class="st-ttl">'+ttl+'</div>';
-  const grid='<table class="sg"><tr><th>م1: التفسير السليم للوضعية</th><th>م2: الاستعمال السليم لأدوات المادة</th><th>م3: انسجام الإنتاج</th><th>م4: الإتقان</th></tr><tr><td></td><td></td><td></td><td></td></tr></table>';
-  const block=(s,i)=>'<div class="sb"><div class="sb-h">الوضعية ('+(i+1)+')</div><div class="sb-c"><b>السياق:</b> '+s.ctx+'</div>'
-    +s.T.map((t,k)=>'<div class="sb-t"><span class="n">'+(k+1)+'</span>'+t.t+'</div><div class="ln"></div><div class="ln"></div>').join('')
-    +'<div class="sb-t" style="margin-top:2px">جملة الجواب: <span style="font-weight:600">.....................................................................</span></div>'+grid+'</div>';
+  const solH=withGrid?'74mm':'160mm';
   let h='';
-  for(let i=0;i<sits.length;i+=2){
-    h+='<div class="bul bulc dc dcp sit">'+head('وضعيات رياضية — السنة '+WS_LV[L-1])
+  sits.forEach((s,i)=>{
+    h+='<div class="bul bulc dc dcp sit">'+head('وضعيات تقويم لمجال الحساب — السنة '+WS_LV[L-1])
       +'<div class="st-info"><span>الاسم الكامل: ..............................</span><span>التاريخ: ....../....../......</span></div>'
-      +sits.slice(i,i+2).map((s,k)=>block(s,i+k)).join('')+'</div>';
-  }
-  if(withKey)h+='<div class="bul bulc dc dcp sit">'+head('التصحيح — وضعيات السنة '+WS_LV[L-1])+sits.map((s,i)=>'<div class="ka"><h4>الوضعية ('+(i+1)+')</h4>'+s.T.map((t,k)=>'<div>'+(k+1)+') '+t.e.txt+'</div>').join('')+'</div>').join('')+'</div>';
+      +'<div class="sb"><div class="sn">وضعية تقويم رقم '+(i+1)+'</div><p>'+s.ctx+'</p><div class="sq">التعليمة: '+s.lead+'</div>'+sLi(s.T.map(t=>t.t))+'</div>'
+      +'<div class="sol" style="height:'+solH+'">مكان الحل</div>'
+      +(withGrid?'<div style="font-size:11px;font-weight:800;margin:0 0 3px">معايير ومؤشرات وضعية التقويم</div>'+sitGrid(s):'')+'</div>';
+  });
+  if(withKey)h+='<div class="bul bulc dc dcp sit">'+head('تصحيح وضعيات تقويم الحساب — السنة '+WS_LV[L-1])+sits.map((s,i)=>'<div class="ka"><h4>وضعية تقويم رقم '+(i+1)+'</h4><ul>'+s.T.map(t=>'<li>'+t.t+': '+t.e.txt+'</li>').join('')+'</ul></div>').join('')+'</div>';
   return h;
 }
 function printSit(ci){
-  const val=id=>(document.getElementById(id)||{}).value||'';
-  const L=parseInt(val('ls-slv'))||(lvOf(ci)+1),ty=val('ls-sty')||'all',n=parseInt(val('ls-sn'))||2,key=!!(document.getElementById('ls-sk')||{}).checked;
-  openDoc('وضعيات رياضيات',sitBuild(ci,L,ty,n,key),false);
+  const val=id=>(document.getElementById(id)||{}).value||'',chk=id=>!!(document.getElementById(id)||{}).checked;
+  const L=parseInt(val('ls-slv'))||(lvOf(ci)+1),ty=val('ls-sty')||'all',n=parseInt(val('ls-sn'))||2;
+  openDoc('وضعيات تقويم الرياضيات',sitBuild(ci,L,ty,n,chk('ls-sk'),chk('ls-sg')),false);
 }
 // ---------- 🏅 شهادات التقدير ----------
 const CT_ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
