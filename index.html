@@ -726,6 +726,17 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div id="pr-names-tl" style="margin-top:8px"></div>
     <label class="chk"><input type="checkbox" id="pr-names-d" checked onchange="prNamesSet('d',this.checked)"> اطبع اسم المدير تحت التوقيع</label>
     <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم. إن كان للقسم عدة معلمين فاختر من تُطبع أسماؤهم، ومن تركت اسمه غير مفعَّل لا يظهر اسمه في الكشف. يُحفظ اختيارك على هذا الجهاز.</div>
+    <div id="sig-box" style="display:none;margin-top:8px;border:1px dashed #cbd5e1;border-radius:10px;padding:8px 10px">
+      <label class="chk"><input type="checkbox" id="sig-on" onchange="sigOnSet(this.checked)"> اطبع توقيعي فوق خط المعلم</label>
+      <div id="sig-prev" style="margin:6px 0"></div>
+      <div class="btn-group">
+        <button class="btn btn-blue btn-sm" onclick="sigOpen()">✍️ ارسم توقيعي</button>
+        <button class="btn btn-sm" style="background:#e5e7eb" onclick="document.getElementById('sig-file').click()">🖼️ من صورة</button>
+        <button class="btn btn-sm" id="sig-del" style="background:#fee2e2;color:#991b1b" onclick="sigClear()">🗑️ حذف</button>
+      </div>
+      <input type="file" id="sig-file" accept="image/*" style="display:none" onchange="sigFromFile(this)">
+      <div style="font-size:11px;color:#6b7280;line-height:1.7;margin-top:4px">يُحفظ توقيعك على هذا الجهاز فقط، ولا يُرفع إلى السحابة ولا يظهر في كشوف غيرك. للصورة: وقّع بقلم غامق على ورقة بيضاء وصوّرها في ضوء جيد.</div>
+    </div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
       <button class="btn btn-blue btn-full" onclick="downloadPDF()">⬇️ تحميل الكشف بصيغة PDF</button>
@@ -1145,6 +1156,19 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="modal-footer">
       <button class="btn btn-gold" style="flex:2" onclick="tdPrint()">🖨️ معاينة وطباعة</button>
       <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-tdp')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-sig">
+  <div class="modal">
+    <h3>✍️ توقيعي</h3>
+    <div style="font-size:12px;color:#666;margin-bottom:8px;line-height:1.7">ارسم توقيعك بإصبعك في الإطار الأبيض. يُحفظ على هذا الجهاز فقط.</div>
+    <canvas id="sig-cv" style="width:100%;height:170px;border:1.5px dashed #94a3b8;border-radius:12px;background:linear-gradient(transparent 124px,#cbd5e1 124px,#cbd5e1 125px,transparent 125px),#fff;touch-action:none;display:block"></canvas>
+    <div class="btn-group" style="margin-top:10px">
+      <button class="btn btn-green" onclick="sigSaveFromPad()">💾 حفظ</button>
+      <button class="btn" style="background:#e5e7eb" onclick="sigPadClear()">🧹 مسح</button>
+      <button class="btn" style="background:#e5e7eb" onclick="closeModal('modal-sig')">إلغاء</button>
     </div>
   </div>
 </div>
@@ -3292,6 +3316,10 @@ const BUL_CSS=`
 .bul .res{font-size:19px;font-weight:900;line-height:1.5;-webkit-text-stroke:.4px currentColor;text-shadow:.4px 0 0 currentColor}
 .bul .mot{font-size:14px;font-weight:800;line-height:1.7;padding:6px}
 .bul-sign{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:800;min-height:56px}
+.bul-sign>div:first-child{position:relative}
+.sig-img{position:absolute;right:0;bottom:0;height:40px;max-width:160px;object-fit:contain;pointer-events:none}
+.bul.bz:not(.bulc) .bul-sign .sig-img{bottom:100%;height:32px}
+.bul.kp .bul-sign .sig-img{position:static;display:inline-block;height:28px;vertical-align:middle;margin-inline-start:10px}
 .bul-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .bul.bulc{max-width:none}
 .bul.bulc .bul-side{font-size:16px;font-weight:800;line-height:1.5}
@@ -4683,6 +4711,7 @@ function renderPrTch(){
   if(prLegacyOff){const all=(S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.role));if(all.length){prExcl=all.map(x=>String(x.id));prLegacyOff=false;prxSave();}}
   const ts=classTchs(curPrC);
   box.innerHTML=ts.length?ts.map(x=>'<label class="chk"><input type="checkbox" data-id="'+esc(x.id)+'"'+(prExcl.includes(String(x.id))?'':' checked')+' onchange="prTchSet(this.dataset.id,this.checked)"> اطبع اسم '+(stIsF(x)?'المعلمة':'المعلم')+': <b>'+esc(x.name)+'</b></label>').join(''):'<div style="font-size:12px;color:#6b7280">لا معلم مُسنَد إلى هذا القسم، فيبقى مكان اسم المعلم فارغًا.</div>';
+  sigRefresh();
 }
 // تذييل التوقيع في الكشف والبطاقة: العنوان يتبع جنس معلم القسم (المعلم/المعلمة) وجنس المدير، والأسماء إن فُعِّل الخيار
 function signHtml(ci,nt,nd){
@@ -4693,7 +4722,84 @@ function signHtml(ci,nt,nd){
   else if(shown.length)t=shown.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
   else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
   const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(nd&&d?' '+esc(d.name):'');
-  return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
+  const sg=sigFor(ci);
+  return '<div class="bul-sign"><div>'+t+(sg?'<img class="sig-img" alt="" src="'+sg+'">':'')+'</div><div>'+dl+'</div></div>';
+}
+// ---------- ✍️ توقيعي: يُرسم أو يُرفع مرة واحدة ويُحفظ على هذا الجهاز فقط، ويُطبع فوق خط المعلم ----------
+const SIG_KEY='mr_sig_v1',SIGON_KEY='mr_sig_on';
+function sigGet(){try{const v=localStorage.getItem(SIG_KEY);return v&&v.indexOf('data:image/png;base64,')===0?v:'';}catch(e){return '';}}
+function sigOn(){try{return localStorage.getItem(SIGON_KEY)!=='0';}catch(e){return true;}}
+function sigOnSet(v){try{localStorage.setItem(SIGON_KEY,v?'1':'0');}catch(e){}}
+// لا يُطبع التوقيع إلا للمعلم صاحب الجهاز وعلى أقسامه هو
+function sigFor(ci){return (role==='teacher'&&!isAdmin&&myClasses().includes(ci)&&sigOn())?sigGet():'';}
+function sigRefresh(){
+  const b=document.getElementById('sig-box');if(!b)return;
+  b.style.display=(role==='teacher'&&!isAdmin)?'':'none';
+  const d=sigGet(),p=document.getElementById('sig-prev'),c=document.getElementById('sig-on'),del=document.getElementById('sig-del');
+  if(c)c.checked=sigOn();
+  if(p)p.innerHTML=d?'<img src="'+d+'" alt="توقيعي" style="height:46px;max-width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:2px 8px">':'<div style="font-size:12px;color:#6b7280">لم تحفظ توقيعًا بعد.</div>';
+  if(del)del.style.display=d?'':'none';
+}
+function sigSave(png){
+  try{localStorage.setItem(SIG_KEY,png);sigOnSet(true);}catch(e){showToast('تعذّر الحفظ على هذا الجهاز');return false;}
+  sigRefresh();showToast('✅ حُفظ توقيعك على هذا الجهاز');return true;
+}
+function sigClear(){try{localStorage.removeItem(SIG_KEY);}catch(e){}sigRefresh();showToast('🗑️ حُذف توقيعك');}
+// قصّ الحبر وحده وتصغيره (أقصى 360×150) وتصديره PNG شفافًا
+function sigToPng(src){
+  const w=src.width,h=src.height,d=src.getContext('2d').getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(d[(j*w+i)*4+3]>24){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j;}}
+  if(x1<0)return '';
+  x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(w-1,x1+4);y1=Math.min(h-1,y1+4);
+  const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,360/cw,150/ch),o=document.createElement('canvas');
+  o.width=Math.max(1,Math.round(cw*k));o.height=Math.max(1,Math.round(ch*k));
+  const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,x0,y0,cw,ch,0,0,o.width,o.height);
+  return o.toDataURL('image/png');
+}
+function sigInitPad(cv){
+  if(cv._sg)return;cv._sg=1;
+  let last=null,mid=null;
+  const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}last=pos(e);mid=last;const c=cv.getContext('2d');c.fillStyle='#111827';c.beginPath();c.arc(last.x,last.y,1.4,0,6.3);c.fill();cv._ink=1;});
+  cv.addEventListener('pointermove',e=>{if(!last)return;e.preventDefault();const p=pos(e),m={x:(last.x+p.x)/2,y:(last.y+p.y)/2},c=cv.getContext('2d');c.strokeStyle='#111827';c.lineWidth=2.6;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(mid.x,mid.y);c.quadraticCurveTo(last.x,last.y,m.x,m.y);c.stroke();last=p;mid=m;});
+  ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{last=null;}));
+}
+function sigPadClear(){
+  const cv=document.getElementById('sig-cv');if(!cv)return;
+  const r=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);cv._ink=0;
+}
+function sigOpen(){const cv=document.getElementById('sig-cv');openModal('modal-sig');sigInitPad(cv);sigPadClear();}
+function sigSaveFromPad(){
+  const cv=document.getElementById('sig-cv');
+  const png=cv&&cv._ink?sigToPng(cv):'';
+  if(!png){showToast('ارسم توقيعك أولًا');return;}
+  if(sigSave(png))closeModal('modal-sig');
+}
+// من صورة: تُحوَّل الخلفية الفاتحة إلى شفافية ويبقى الحبر
+function sigFromFile(inp){
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  if(f.size>15e6){showToast('الصورة كبيرة جدًا');return;}
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{
+    URL.revokeObjectURL(u);
+    const k=Math.min(1,1000/img.width,600/img.height),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+    const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    const id=g.getImageData(0,0,c.width,c.height),d=id.data,hist=new Uint32Array(256);
+    for(let i=0;i<d.length;i+=4)hist[Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2])]++;
+    let acc=0,bg=255;const tot=d.length/4;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>=tot*.1){bg=v;break;}}   // لون الورقة = أفتح 10% من البكسلات
+    const hi=bg*.88,lo=bg*.45;
+    for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i+3]=Math.max(0,Math.min(255,(hi-l)*255/Math.max(1,hi-lo)));d[i]=d[i]*.55|0;d[i+1]=d[i+1]*.55|0;d[i+2]=d[i+2]*.55|0;}
+    g.putImageData(id,0,0);
+    const png=sigToPng(c);
+    if(!png){showToast('لم أجد توقيعًا في الصورة، جرّب ورقة بيضاء وقلمًا غامقًا');return;}
+    sigSave(png);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(u);showToast('تعذّرت قراءة الصورة');};
+  img.src=u;
 }
 function meObj(){return role==='teacher'?(S.staff||[]).find(s=>s.id===meId):null;}
 function myClasses(){const m=meObj();return m?(m.classIdxs||[]):[];}
