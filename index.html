@@ -149,6 +149,31 @@ label{font-size:11px;font-weight:700;color:var(--gd);margin-bottom:3px;display:b
 .etab.active{background:var(--gold);color:var(--gd);border-color:var(--gold)}
 
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gmodes{display:flex;gap:6px;margin:0 0 10px}
+.gmodes button{flex:1;border:2px solid #e5e7eb;background:#fff;border-radius:12px;padding:8px 4px;font-family:Arial,Tahoma,sans-serif;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer}
+.gmodes button.on{background:var(--gm);border-color:var(--gm);color:#fff}
+.gm-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.gm-sel{flex:1;min-width:130px;border:1.5px solid var(--gl);border-radius:10px;padding:9px 8px;font-family:Arial,Tahoma,sans-serif;font-size:14px;font-weight:700;background:#fff;color:var(--text)}
+.gm-cnt{font-size:12px;font-weight:800;color:var(--gm);margin:0 2px 6px}
+.gm-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #eef2ee}
+.gm-n{width:26px;text-align:center;color:#6b7280;font-size:12px;font-weight:700}
+.gm-nm{flex:1;font-weight:700;font-size:14px;line-height:1.5}
+.gm-in{width:92px!important;font-size:16px!important;padding:8px 6px!important;border-radius:9px!important}
+.gm-ro{font-weight:800;font-size:15px}
+.gm-sa{border:1.5px dashed #ea580c;background:#fff7ed;color:#9a3412;border-radius:9px;padding:6px 9px;font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.gm-nav{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.gm-nav button{border:2px solid var(--gl);background:#fff;border-radius:10px;padding:9px 10px;font-family:Arial,Tahoma,sans-serif;font-size:13px;font-weight:700;color:var(--gm);cursor:pointer;white-space:nowrap}
+.gm-nav button:disabled{opacity:.35}
+.gm-card{border:1.5px solid var(--gl);border-radius:12px;padding:6px 10px;background:#fff}
+.gm-sr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef2ee}
+.gm-sr:last-child{border-bottom:0}
+.gm-sr.col{flex-direction:column;align-items:stretch}
+.gm-sl{font-weight:800;font-size:14px}.gm-sl small{color:#6b7280;font-weight:700}
+.gm-d{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:3px 0;font-size:13px;font-weight:700}
+.gm-dbtn{border:0;background:#dbeafe;color:var(--blue);border-radius:8px;padding:5px 8px;font-family:Arial,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer}
+.gm-dt{font-size:12px;font-weight:700;color:#475569;margin-top:2px}
+.gm-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#e8f5e9;border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:800;font-size:14px}
+.gm-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 /* جدول إدخال الدرجات: الرأس ثابت عند النزول، وعمودا «رقم النداء» و«الطالب» ثابتان عند التمرير يسارًا */
 #grades-wrap{overflow:auto;max-height:76vh;max-height:76dvh;overscroll-behavior:contain}
 #grades-wrap thead th{position:sticky;top:0;z-index:3}
@@ -674,6 +699,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     </div>
     <div id="grd-exd"></div>
     <div class="ctabs" id="gr-ctabs"></div>
+    <div class="gmodes" id="gr-modes"><button type="button" data-m="table" onclick="setGrMode('table')">▦ الجدول</button><button type="button" data-m="sub" onclick="setGrMode('sub')">📚 مادة</button><button type="button" data-m="stu" onclick="setGrMode('stu')">👤 تلميذ</button></div>
     <div class="tbl-wrap" id="grades-wrap"></div>
   </div>
 </div>
@@ -2858,6 +2884,81 @@ function calcYearAvg(id,ci){
 }
 function grCls(v){v=parseFloat(v);if(v>=14)return'gg';if(v>=10)return'gok';if(v>=8)return'gw';return'gf';}
 function saveGrades(){sv();renderGrades();updateStats();}
+// ===== أوضاع إدخال الدرجات: الجدول | مادة | تلميذ (الدرجات تُحفظ في المكان نفسه بالدوال نفسها) =====
+let grMode='table',grSub=null,grDom='T',grStu=null;
+try{const m=localStorage.getItem('mr_grmode');if(m==='sub'||m==='stu')grMode=m;}catch(e){}
+function setGrMode(m){grMode=m;try{localStorage.setItem('mr_grmode',m);}catch(e){}renderGrades();}
+function grModeBar(){document.querySelectorAll('#gr-modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===grMode));}
+function grNext(e){
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  const all=[...document.querySelectorAll('#grades-wrap input.gm-in:not(:disabled)')],i=all.indexOf(e.target);
+  if(i>=0&&i<all.length-1){all[i+1].focus();if(all[i+1].select)all[i+1].select();}else e.target.blur();
+}
+function grCount(){
+  const a=[...document.querySelectorAll('#grades-wrap input.gm-in:not(:disabled)')],el=document.getElementById('gm-cnt');
+  if(el)el.textContent='المدوَّن: '+a.filter(x=>x.value!=='').length+' من '+a.length;
+}
+function grPickSub(v){grSub=v;grDom='T';renderGrades();}
+function grPickDom(v){grDom=v;renderGrades();}
+function grPickStu(v){grStu=parseInt(v);renderGrades();}
+function grStep(d){const st=getStuByClass(curGC);let i=st.findIndex(x=>x.id===grStu);i=Math.max(0,Math.min(st.length-1,i+d));grStu=st[i].id;renderGrades();}
+function grModeView(wrap,stus,subs){
+  const can=canGrade(curGC)&&!examIsClosed(curEx);
+  wrap.innerHTML=(grMode==='sub'?grSubView(stus,subs,can):grStuView(stus,subs,can));
+  if(grMode==='sub')grCount();
+}
+function grSubView(stus,subs,can){
+  if(!grSub||!subs.some(x=>x.name===grSub))grSub=subs[0].name;
+  const l=lvOf(curGC),s=subs.find(x=>x.name===grSub),mx=s.coeff[l],dm=SUB_DOMS[s.name]||null;
+  if(grDom!=='T'&&!(dm&&dm.indexOf(grDom)>=0))grDom='T';
+  const selS='<select class="gm-sel" onchange="grPickSub(this.value)">'+subs.map(x=>'<option value="'+esc(x.name)+'"'+(x.name===grSub?' selected':'')+'>'+esc(x.name)+' (/'+x.coeff[l]+')</option>').join('')+'</select>';
+  const selD=dm?'<select class="gm-sel" onchange="grPickDom(this.value)"><option value="T">المجموع</option>'+dm.map(d=>'<option value="'+esc(d)+'"'+(d===grDom?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select>':'';
+  const rows=stus.map(stu=>{
+    const g=((S.grades||{})[stu.id]||{})[curEx]||{};
+    let c;
+    if(isExAbs(stu.id,curEx))c='<span class="abs-chip"'+(can?' onclick="toggleExAbs('+stu.id+')" style="cursor:pointer" title="اضغط لإلغاء الغياب"':'')+'>'+wAbs(stu)+'</span>';
+    else if(isSubAbs(stu.id,curEx,s.name))c='<button type="button" class="gm-sa"'+(can?' onclick="saOpen('+stu.id+')"':' disabled')+'>غائب عن المادة</button>';
+    else if(grDom==='T'&&dm&&dm.some(d=>g[domKey(s.name,d)]!==undefined))c='<span class="gm-ro" title="مجموع المجالات">'+(g[s.name]===undefined?'—':g[s.name])+'</span> <small style="color:#6b7280">من المجالات</small>';
+    else{
+      const v=grDom==='T'?g[s.name]:g[domKey(s.name,grDom)];
+      c='<input class="gi gm-in" type="number" inputmode="decimal" enterkeyhint="next" min="0" max="'+mx+'" step="0.5" value="'+(v===undefined?'':v)+'"'+(can?'':' disabled')+' onkeydown="grNext(event)" onchange="'+(grDom==='T'?'totIn(this,'+stu.id+','+JSON.stringify(s.name).replace(/"/g,"'")+')':'domIn(this,'+stu.id+','+JSON.stringify(s.name).replace(/"/g,"'")+','+JSON.stringify(grDom).replace(/"/g,"'")+')')+';grCount()"> <small style="color:#6b7280">/'+mx+'</small>';
+    }
+    return '<div class="gm-row"><div class="gm-n">'+esc(stu.callNum||'—')+'</div><div class="gm-nm">'+esc(stu.name)+'</div><div>'+c+'</div></div>';
+  }).join('');
+  return '<div class="gm-bar">'+selS+selD+'</div><div class="gm-cnt" id="gm-cnt"></div>'+rows
+    +(can?'<div style="font-size:11px;color:#6b7280;margin-top:6px">💡 زر «التالي» في لوحة المفاتيح ينقلك إلى خانة التلميذ التالي.</div>':'');
+}
+function grStuView(stus,subs,can){
+  if(!stus.some(x=>x.id===grStu))grStu=stus[0].id;
+  const stu=stus.find(x=>x.id===grStu),i=stus.indexOf(stu),l=lvOf(curGC),abs=isExAbs(stu.id,curEx),g=((S.grades||{})[stu.id]||{})[curEx]||{};
+  const q=x=>JSON.stringify(x).replace(/"/g,"'");
+  const nav='<div class="gm-nav"><button type="button" onclick="grStep(-1)"'+(i===0?' disabled':'')+'>→ السابق</button>'
+    +'<select class="gm-sel" onchange="grPickStu(this.value)">'+stus.map(x=>'<option value="'+x.id+'"'+(x.id===stu.id?' selected':'')+'>'+esc((x.callNum?x.callNum+' - ':'')+x.name)+'</option>').join('')+'</select>'
+    +'<button type="button" onclick="grStep(1)"'+(i===stus.length-1?' disabled':'')+'>التالي ←</button></div>';
+  const rows=subs.map((s,si)=>{
+    const dm=SUB_DOMS[s.name],mx=s.coeff[l];
+    const lab='<div class="gm-sl">'+esc(s.name)+' <small>/'+mx+'</small></div>';
+    const inp=(h,v)=>'<input class="gi gm-in" type="number" inputmode="decimal" enterkeyhint="next" min="0" max="'+mx+'" step="0.5" value="'+(v===undefined?'':v)+'"'+(can?'':' disabled')+' onkeydown="grNext(event)" onchange="'+h+'">';
+    if(abs)return '<div class="gm-sr">'+lab+'<span style="color:#9ca3af">—</span></div>';
+    if(isSubAbs(stu.id,curEx,s.name))return '<div class="gm-sr">'+lab+'<button type="button" class="gm-sa"'+(can?' onclick="saOpen('+stu.id+')"':' disabled')+'>غائب عن المادة</button></div>';
+    if(dm){
+      const has=dm.some(d=>g[domKey(s.name,d)]!==undefined),open=has||s.name===curDomSub;
+      if(open)return '<div class="gm-sr col"><div style="display:flex;justify-content:space-between;align-items:center">'+lab+(has||!can?'':'<button type="button" class="gm-dbtn" onclick="domToggle('+q(s.name)+')">إخفاء المجالات ▾</button>')+'</div>'
+        +dm.map(d=>'<label class="gm-d"><span>'+esc(d)+'</span>'+inp('domIn(this,'+stu.id+','+q(s.name)+','+q(d)+')',g[domKey(s.name,d)])+'</label>').join('')
+        +'<div class="gm-dt">مجموع المادة: <b id="ds-'+stu.id+'-'+si+'">'+domTotHtml(g,s,true)+'</b> /'+mx+'</div></div>';
+      return '<div class="gm-sr">'+lab+'<div id="ds-'+stu.id+'-'+si+'" style="display:flex;align-items:center;gap:6px">'+inp('totIn(this,'+stu.id+','+q(s.name)+')',g[s.name])+(can?'<button type="button" class="gm-dbtn" onclick="domToggle('+q(s.name)+')">المجالات ▸</button>':'')+'</div></div>';
+    }
+    return '<div class="gm-sr">'+lab+inp('totIn(this,'+stu.id+','+q(s.name)+')',g[s.name])+'</div>';
+  }).join('');
+  const tot=abs?0:calcTotal(stu.id,curEx,curGC),avg=abs?'—':calcAvg(stu.id,curEx,curGC);
+  const yr=curEx===3?calcYearAvg(stu.id,curGC):null;
+  const foot='<div class="gm-foot"><span>المجموع: <span id="tot-'+stu.id+'">'+(abs?'<span class="abs-chip">'+wAbs(stu)+'</span>':tot)+'</span> /'+maxTotal(curGC)+'</span><span>المعدل: <span id="avg-'+stu.id+'" class="'+(abs?'':grCls(avg))+'">'+avg+'</span></span>'
+    +(yr!==null?'<span>المعدل السنوي: <span id="yr-'+stu.id+'" class="'+grCls(yr)+'">'+yr+'</span></span>':'')+'</div>';
+  const acts=can?'<div class="gm-acts"><button type="button" class="btn btn-sm" style="background:#fee2e2;color:#991b1b" onclick="toggleExAbs('+stu.id+')">'+(abs?'↩️ إلغاء الغياب عن الامتحان':'🚫 '+wAbs(stu)+' عن الامتحان كله')+'</button>'+(abs?'':'<button type="button" class="btn btn-sm" style="background:#ffedd5;color:#9a3412" onclick="saOpen('+stu.id+')">غياب عن مواد</button>')+'</div>':'';
+  return nav+'<div class="gm-card">'+rows+'</div>'+foot+acts;
+}
+
 
 function examIsClosed(n){return !!(S.examClosed&&S.examClosed[n]);}
 function toggleExamClosed(){
@@ -2877,6 +2978,7 @@ function toggleExamClosed(){
 }
 function renderGrades(){
   const wrap=document.getElementById('grades-wrap');
+  grModeBar();
   const cb=document.getElementById('btn-close-exam');
   if(cb){cb.style.display=isAdmin?'':'none';cb.textContent=examIsClosed(curEx)?'🔓 فتح الامتحان':'🔒 إغلاق الامتحان';}
   document.querySelectorAll('#exam-tabs .etab').forEach((e,i)=>{e.textContent=['الامتحان الأول','الامتحان الثاني','الامتحان الثالث'][i]+(examIsClosed(i+1)?' 🔒':'');});
@@ -2888,6 +2990,7 @@ function renderGrades(){
   const pbtn=document.getElementById('btn-paste-grades');if(pbtn)pbtn.style.display=(canGrade(curGC)&&!examIsClosed(curEx)&&stus.length)?'':'none';
   const subs=getSubs(curGC);
   if(!stus.length){wrap.innerHTML='<div class="empty">لا يوجد طلاب</div>';return;}
+  if(grMode!=='table'){grModeView(wrap,stus,subs);return;}
   const isE3=curEx===3;
   const canG=canGrade(curGC)&&!examIsClosed(curEx);
   const open=(curDomSub&&SUB_DOMS[curDomSub]&&subs.some(x=>x.name===curDomSub))?curDomSub:null;
