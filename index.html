@@ -1243,6 +1243,22 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
   </div>
 </div>
 
+<div class="modal-bg" id="modal-hol">
+  <div class="modal">
+    <h3>🏖️ العطلات</h3>
+    <div style="font-size:11.5px;color:#666;margin-bottom:6px">في أيام العطلة يتوقف تذكير تسجيل الغياب والتحضير وإشعار الهاتف.</div>
+    <div id="hol-list"></div>
+    <div style="font-weight:800;margin:10px 0 3px">➕ إضافة عطلة</div>
+    <div class="fg"><label>الاسم</label><input type="text" id="hol-n" maxlength="40" placeholder="العطلة الفصلية"></div>
+    <div class="fr"><div class="fg"><label>من</label><input type="date" id="hol-a"></div><div class="fg"><label>إلى</label><input type="date" id="hol-b"></div></div>
+    <div class="fg" id="hol-scope-wrap" style="display:none"><label>تسري على</label><select id="hol-scope"><option value="s">المدرسة كلها (للجميع)</option><option value="l">جهازي فقط</option></select></div>
+    <div class="modal-footer">
+      <button class="btn btn-gold" style="flex:2" onclick="holAdd()">➕ إضافة</button>
+      <button class="btn" style="flex:1;background:#f3f4f6" onclick="closeModal('modal-hol')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modal-exq">
   <div class="modal" style="max-width:560px">
     <h3>📝 نموذج امتحان من دروسي المحضّرة</h3>
@@ -2024,6 +2040,7 @@ function normalizeState(){
   if(!Array.isArray(S.schedule.workDays))S.schedule.workDays=[0,1,2,3,4];
   delete S.schedule.days;
   if(!S.schedule.staff)S.schedule.staff={};
+  if(!Array.isArray(S.schedule.holidays))S.schedule.holidays=[];
   if(!S.schedule.defFrom)S.schedule.defFrom='08:00';
   if(!S.schedule.defTo)S.schedule.defTo='13:00';
   if(S.auth===undefined)S.auth=null;
@@ -5325,8 +5342,7 @@ function renderAtt(){
   document.getElementById('att-summary').innerHTML=
     `<span class="badge bp">حاضر ${cnt['']}</span> <span class="badge bf">غائب ${cnt.a}</span> `
     +(taken?'<span class="badge" style="background:#e5e7eb;color:#374151">✔ سُجّلت '+(attSess===1?'الحصة الأولى':'الحصة الثانية')+(day._by?' — '+esc(day._by):'')+'</span>':'<span class="badge" style="background:#fef9c3;color:#854d0e">لم تُسجَّل '+(attSess===1?'الحصة الأولى':'الحصة الثانية')+' بعد</span>');
-  document.getElementById('att-note').textContent=
-    edit?'':attLockMsg(ci,date);
+  {const ha=holAt(date);document.getElementById('att-note').textContent=(ha?'🏖️ '+(ha.n||'عطلة')+' — هذا اليوم عطلة. ':'')+(edit?'':attLockMsg(ci,date));}
   document.getElementById('att-tools').style.display=edit?'':'none';
   document.getElementById('att-send-wrap').style.display=(canEdit(ci)&&attTaken(ci,date))?'':'none';
   wrap.innerHTML=stus.map(s=>{
@@ -5857,7 +5873,8 @@ function rmdItems(){
   const cs=(st.classIdxs||[]).filter(ci=>getStuByClass(ci).length);
   if(!cs.length)return out;
   const now=new Date(),dow=now.getDay(),mins=now.getHours()*60+now.getMinutes(),w=workWindow(),today=todayISO();
-  const work=w.days.includes(dow)&&!getEntry(st.id,dow).off,e=getEntry(st.id,dow);
+  const hol=holAt(today),work=w.days.includes(dow)&&!getEntry(st.id,dow).off&&!hol,e=getEntry(st.id,dow);
+  if(hol)out.push({k:'hol'+hol.a,c:'',ic:'🏖️',t:(hol.n||'عطلة')+' — لا دوام اليوم',s:'حتى '+prepFmt(hol.b&&hol.b>hol.a?hol.b:hol.a),b:'',go:''});
   // 1) الحضور: لم يُسجَّل غياب اليوم وما زال وقت الدوام قائمًا
   if(work&&mins<=(toMin(e.to)||1439)){
     cs.filter(ci=>!attTaken(ci,today)).forEach(ci=>out.push({k:'att'+ci,c:'',ic:'📋',t:'سجّل غياب اليوم',s:S.classes[ci]||'',b:'تسجيل',go:'rmdGoAtt('+ci+')'}));
@@ -5880,7 +5897,7 @@ function rmdItems(){
   const tm=new Date(now.getTime()+864e5),tISO=prepIso(tm),mine=prepAll()[st.id]||{};
   const cnt=d=>Object.keys(mine).filter(k=>mine[k]&&mine[k].d===d).length;
   if(mins<14*60){if(work&&!cnt(today))out.push({k:'pr'+today,c:'',ic:'📓',t:'لم تحضّر دروس اليوم بعد',s:'',b:'حضّر الآن',go:'goPrep();setTimeout(prepNow,60)'});}
-  else if(w.days.includes(tm.getDay())&&!getEntry(st.id,tm.getDay()).off&&!cnt(tISO))out.push({k:'pr'+tISO,c:'',ic:'📓',t:'لم تحضّر دروس الغد بعد',s:prepFmt(tISO),b:'حضّر الآن',go:'goPrep();setTimeout(prepNow,60)'});
+  else if(w.days.includes(tm.getDay())&&!getEntry(st.id,tm.getDay()).off&&!holAt(tISO)&&!cnt(tISO))out.push({k:'pr'+tISO,c:'',ic:'📓',t:'لم تحضّر دروس الغد بعد',s:prepFmt(tISO),b:'حضّر الآن',go:'goPrep();setTimeout(prepNow,60)'});
   // 4) تحضير لم يُرفع إلى السحابة بعد
   const pq=prepPendingCount();
   if(pq>0)out.push({k:'pq',c:'ps',ic:'⏳',t:pq+(pq===1?' تحضير لم يُرفع':' تحضيرات لم تُرفع')+' إلى السحابة بعد',s:'يُحفظ على جهازك ولا يضيع',b:'🔄 رفع',go:'prepSyncSoon(200);showToast("🔄 جارٍ الرفع…")'});
@@ -5906,10 +5923,10 @@ function renderReminders(){
   c.innerHTML='<div class="card-title">🔔 تذكيرات اليوم</div>'+(V.length?V.map(x=>
     '<div class="rem-r '+x.c+'"><span style="font-size:18px">'+x.ic+'</span><div class="rt">'+esc(x.t)+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</div>'
     +(x.b&&x.go?'<button class="btn btn-sm btn-gold" onclick="'+x.go+'">'+esc(x.b)+'</button>':'')
-    +'<button class="rem-x" title="إخفاء حتى نهاية اليوم" onclick="rmdHide(\''+x.k+'\')">✕</button></div>').join(''):'<div class="rem-ok">✅ لا شيء ينتظرك الآن. بارك الله في جهدك.</div>');
+    +'<button class="rem-x" title="إخفاء حتى نهاية اليوم" onclick="rmdHide(\''+x.k+'\')">✕</button></div>').join(''):'<div class="rem-ok">✅ لا شيء ينتظرك الآن. بارك الله في جهدك.</div>')+'<div style="margin-top:6px"><button type="button" class="btn btn-sm" style="background:#fef3c7;color:#92400e" onclick="holOpen()">🏖️ العطلات</button></div>';
 }
 // إشعارات الجهاز: تعمل فقط داخل تطبيق الأندرويد (APK) إن وُجدت فيه إضافة LocalNotifications، وفي المتصفح لا تفعل شيئًا.
-// تُجدول مرة واحدة في اليوم: تنبيه متكرر في كل يوم دوام قبل بدايته بعشرين دقيقة (بلا خادم ولا اشتراك)
+// تُجدول مرة واحدة في اليوم (وعند تعديل العطلات): تنبيه بتاريخ محدد لكل يوم دوام قادم قبل بدايته بعشرين دقيقة، يتخطى العطلات (بلا خادم ولا اشتراك)
 let rmdNatD='';
 function rmdNative(){
   try{
@@ -5919,9 +5936,22 @@ function rmdNative(){
     rmdNatD=todayISO();
     const w=workWindow(),a=String(w.from||'08:00').split(':').map(Number),t0=Math.max(0,(a[0]||8)*60+(a[1]||0)-20);
     const ids=[7101,7102,7103,7104,7105,7106,7107];
+    for(let i=0;i<60;i++)ids.push(7200+i);
     LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
     if(localStorage.getItem('mr_rem_native')==='0')return;
-    const mk=ch=>w.days.filter(d=>!getEntry(m.id,d).off).map(d=>{const n={id:7101+d,title:'مدرستي',body:'🔔 لا تنسَ تسجيل غياب اليوم وتحضير دروسك',schedule:{on:{weekday:d+1,hour:Math.floor(t0/60),minute:t0%60},allowWhileIdle:true,repeats:true}};if(ch)n.channelId=ch;return n;});
+    // إشعارات بتواريخ محددة للأيام الثمانية والعشرين القادمة (تُجدَّد كلما فُتح التطبيق)، وتتخطى العطلات وأيام الراحة
+    const mk=ch=>{
+      const out=[],nowMs=Date.now();
+      for(let k=0;k<30&&out.length<28;k++){
+        const d=new Date();d.setDate(d.getDate()+k);d.setHours(Math.floor(t0/60),t0%60,0,0);
+        if(d.getTime()<=nowMs+60000)continue;
+        const dw=d.getDay();
+        if(!w.days.includes(dw)||getEntry(m.id,dw).off||holAt(prepIso(d)))continue;
+        const n={id:7200+out.length,title:'مدرستي',body:'🔔 لا تنسَ تسجيل غياب اليوم وتحضير دروسك',schedule:{at:d,allowWhileIdle:true}};
+        if(ch)n.channelId=ch;out.push(n);
+      }
+      return out;
+    };
     if(!w.days.some(d=>!getEntry(m.id,d).off))return;
     // قناة بأهمية عالية: صوت ونافذة منبثقة. لا يُستعمل معرّفها إلا إن نجح إنشاؤها فعلًا، وإلا تُرسل الإشعارات على القناة الافتراضية
     const CH='reminders_v1';
@@ -7046,6 +7076,48 @@ function prepPrintAll(){
   if(prepFigWait(h))return;
   openDoc('دفتر التحضير كاملًا — '+st.name,h,false);
 }
+// ============ العطلات: عامة للمدرسة (يضبطها المدير في S.schedule.holidays) وخاصة بالجهاز (mr_hol_v1) ============
+function holLocal(){try{const a=JSON.parse(localStorage.getItem('mr_hol_v1')||'[]');return Array.isArray(a)?a.filter(h=>h&&h.a):[];}catch(e){return [];}}
+function holSchool(){const a=S.schedule&&S.schedule.holidays;return Array.isArray(a)?a.filter(h=>h&&h.a):[];}
+function holAt(iso){return holSchool().concat(holLocal()).find(h=>iso>=h.a&&iso<=(h.b&&h.b>h.a?h.b:h.a))||null;}
+function holSpan(h){return (h.b&&h.b>h.a)?exSpan({a:h.a,b:h.b}):prepFmt(h.a);}
+function holOpen(){
+  document.getElementById('hol-scope-wrap').style.display=isAdmin?'':'none';
+  holRender();openModal('modal-hol');
+}
+function holRender(){
+  const el=document.getElementById('hol-list');if(!el)return;
+  const rows=[];
+  (S.schedule.holidays||[]).forEach((h,i)=>{if(h&&h.a)rows.push({h:h,sc:'s',i:i});});
+  holLocal().forEach((h,i)=>rows.push({h:h,sc:'l',i:i}));
+  rows.sort((x,y)=>x.h.a<y.h.a?-1:x.h.a>y.h.a?1:0);
+  el.innerHTML=rows.length?rows.map(r=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:5px"><span>🏖️</span><div style="flex:1;font-weight:700;font-size:13px">'+esc(r.h.n||'عطلة')+'<small style="display:block;font-weight:500;color:#6b7280">'+esc(holSpan(r.h))+' · '+(r.sc==='s'?'للمدرسة كلها':'على جهازي')+'</small></div>'
+    +((r.sc==='l'||isAdmin)?'<button type="button" class="rem-x" title="حذف" onclick="holDel(\''+r.sc+'\','+r.i+')">✕</button>':'')+'</div>').join(''):'<div style="font-size:12px;color:#6b7280;margin-bottom:4px">لا عطلات مسجّلة.</div>';
+}
+function holAfter(){
+  holRender();
+  try{renderReminders();}catch(e){}
+  try{rmdNatD='';rmdNative();}catch(e){}
+  try{exBanner();}catch(e){}
+  try{if(document.getElementById('page-att').classList.contains('active'))renderAtt();}catch(e){}
+}
+function holAdd(){
+  const a=document.getElementById('hol-a').value,b=document.getElementById('hol-b').value;
+  let n=(document.getElementById('hol-n').value||'').trim().slice(0,40);
+  if(!a){showToast('⚠️ اختر تاريخ بداية العطلة');return;}
+  if(b&&b<a){showToast('⚠️ «إلى» قبل «من»');return;}
+  const rec={n:n||'عطلة',a:a};if(b&&b>a)rec.b=b;
+  const sc=isAdmin?(document.getElementById('hol-scope').value||'s'):'l';
+  if(sc==='s'){if(!Array.isArray(S.schedule.holidays))S.schedule.holidays=[];S.schedule.holidays.push(rec);sv();}
+  else{const L=holLocal();L.push(rec);try{localStorage.setItem('mr_hol_v1',JSON.stringify(L));}catch(e){showToast('⚠️ تعذّر الحفظ على هذا الجهاز');return;}}
+  document.getElementById('hol-n').value='';document.getElementById('hol-a').value='';document.getElementById('hol-b').value='';
+  holAfter();showToast('✅ أُضيفت العطلة');
+}
+function holDel(sc,i){
+  if(sc==='s'){if(!isAdmin)return;S.schedule.holidays.splice(i,1);sv();}
+  else{const L=holLocal();L.splice(i,1);try{localStorage.setItem('mr_hol_v1',JSON.stringify(L));}catch(e){}}
+  holAfter();
+}
 // ============ تواريخ الامتحانات ونماذج الأسئلة من الدروس المحضّرة ============
 function exRange(n){const x=(S.examDates&&S.examDates[n])||null;if(!x||!x.a)return null;return {a:x.a,b:(x.b&&x.b>x.a)?x.b:x.a};}
 function exDiff(d){return Math.round((prepDate(d)-prepDate(todayISO()))/864e5);}
@@ -7075,7 +7147,9 @@ function exBanner(){
   if(!h)h=isAdmin?'<div class="exr"><span class="ex-d">📅 لم تُحدَّد تواريخ الامتحانات بعد.</span></div>':'';
   h='<div style="margin-bottom:8px">'+(h?'<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">📅 مواعيد الامتحانات</div>'+h:'')
     +'<div class="fr" style="gap:6px;margin-top:4px">'+(isAdmin?'<button class="btn btn-sm" style="background:#e0f2fe;color:#075985" onclick="exdOpen()">📅 تواريخ الامتحانات</button>':'')
-    +'<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="exqOpen()">📝 نموذج امتحان من دروسي</button></div></div>';
+    +'<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="exqOpen()">📝 نموذج امتحان من دروسي</button><button class="btn btn-sm" style="background:#fef3c7;color:#92400e" onclick="holOpen()">🏖️ العطلات</button></div></div>';
+  const hp=holAt((typeof prepD==='string'&&prepD)?prepD:todayISO());
+  if(hp)h='<div class="exr" style="background:#fef3c7;color:#92400e;margin-bottom:6px"><span class="ex-n">🏖️ '+esc(hp.n||'عطلة')+'</span><span class="ex-d">'+esc(holSpan(hp))+'</span></div>'+h;
   box.innerHTML=h;
 }
 function exNote(){
