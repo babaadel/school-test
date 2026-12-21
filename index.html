@@ -457,6 +457,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 @keyframes dslide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 .gs-box{margin:8px 0;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 8px}.gs-box summary{cursor:pointer;font-weight:700;font-size:13px}
 .gs-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f7}.gs-rg{display:flex;gap:5px;align-items:center;flex-wrap:nowrap}.gs-rg span{font-size:12px;white-space:nowrap}
+.gs-hint{flex-basis:100%;font-size:11px;color:#6b7280}
 .gs-rg input[type=number]{width:62px;padding:5px 4px;text-align:center;font-size:13px}.gs-rg select{padding:5px 4px;font-size:12px;width:auto}.gs-rg .men-in{width:110px;min-width:0}.gs-rg .btn{padding:4px 8px}.gs-warn{font-size:11.5px;color:#b45309;margin:6px 0;line-height:1.7}
 .res-box{margin-top:10px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px}.res-box summary{cursor:pointer;font-weight:800;font-size:14px}.res-box summary small{font-weight:600;color:#555}
 .dev-sign{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;color:#e0b100}.dev-sign b{font-weight:800;color:#fff}
@@ -741,11 +742,11 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة من السلّم أدناه. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة.</div>
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <details class="gs-box" id="gs-box">
-        <summary>📐 سلّم النتيجة والتقدير حسب المعدل</summary>
-        <div style="font-size:12px;color:#666;margin:6px 0">لكل نطاق من المعدل حدّد النتيجة والتقدير، ثم اضغط «تعبئة حسب المعدل» ليُطبَّق على كل تلاميذ القسم دفعة واحدة. يُحفظ السلّم على هذا الجهاز، وتبقى لك حرية تعديل أي تلميذ يدويًا.</div>
+        <summary>📐 سلّمي: النتيجة والتقدير حسب المعدل</summary>
+        <div style="font-size:12px;color:#666;margin:6px 0">أنت من يضع السلّم: اكتب في كل سطر <b>أول معدل</b> يبدأ منه، واختر النتيجة، واكتب التقدير بالنص الذي تريده. يمتد السطر إلى بداية السطر الذي بعده. مثال: «0 ← راسب» و«10 ← ناجح مقبول» و«14 ← ناجح جيد». ثم اضغط «تعبئة حسب المعدل». يُحفظ السلّم على هذا الجهاز، وتبقى لك حرية تعديل أي تلميذ يدويًا.</div>
         <datalist id="gs-men"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>
         <div id="gs-list"></div>
-        <div class="btn-group"><button class="btn btn-blue btn-sm" onclick="gsAdd()">➕ نطاق جديد</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="gsPreset()">📋 استبدال بسلّم مقترح</button></div>
+        <div class="btn-group"><button class="btn btn-blue btn-sm" onclick="gsAdd()">➕ سطر جديد</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="gsPreset()">📋 سلّم جاهز للتعديل</button></div>
       </details>
       <div id="res-list"></div>
     </details>
@@ -3709,7 +3710,8 @@ function gsGet(){
   return gScale;
 }
 function gsStore(){try{localStorage.setItem(GSCALE_KEY,JSON.stringify(gScale));}catch(e){}}
-function gsPick(avg){const a=Math.round(avg*100)/100;if(!isFinite(a))return null;return gsGet().slice().sort((x,y)=>x.f-y.f).find(x=>a>=x.f&&a<=x.t)||null;}
+// السطر الذي يبدأ من أعلى معدل لا يزيد على معدل التلميذ (يمتد كل سطر حتى بداية التالي)
+function gsPick(avg){const a=Math.round(avg*100)/100;if(!isFinite(a))return null;let b=null;gsGet().slice().sort((x,y)=>x.f-y.f).forEach(x=>{if(a>=x.f)b=x;});return b;}
 function gsSet(i,k,v){
   const g=gsGet()[i];if(!g)return;
   if(k==='f'||k==='t'){let n=parseFloat(String(v).replace(',','.'));if(!isFinite(n))n=k==='f'?0:20;g[k]=Math.round(Math.max(0,Math.min(20,n))*100)/100;}
@@ -3717,28 +3719,31 @@ function gsSet(i,k,v){
   else g.m=String(v||'').trim();
   gsStore();renderGs();
 }
-function gsAdd(){const a=gsGet(),top=a.reduce((m,x)=>Math.max(m,x.t),-1);a.push({f:Math.min(20,Math.round((top+0.01)*100)/100),t:20,r:'p',m:''});gsStore();renderGs();}
+function gsAdd(){const a=gsGet(),top=a.reduce((m,x)=>Math.max(m,x.f),-2);a.push({f:Math.min(20,Math.floor(top)+2),t:20,r:'p',m:''});gsStore();renderGs();}
 function gsDel(i){const a=gsGet();a.splice(i,1);if(!a.length)gScale=GS_DEF.map(x=>({...x}));gsStore();renderGs();}
 function gsPreset(){gScale=GS_PRESET.map(x=>({...x}));gsStore();renderGs();showToast('✅ وُضع سلّم مقترح، عدّل أي نطاق كما تشاء');}
 function gsWarn(){
   const a=gsGet().slice().sort((x,y)=>x.f-y.f),w=[];
-  a.forEach((x,i)=>{
-    if(x.t<x.f)w.push('في أحد النطاقات «من» أكبر من «إلى»');
-    if(i>0){const p=a[i-1];if(x.f<=p.t)w.push('نطاقان متداخلان قرب '+x.f+' (يُؤخذ الأول)');else if(x.f-p.t>0.0101)w.push('فراغ بين '+p.t+' و'+x.f+': من يقع معدله هناك تبقى نتيجته فارغة');}
-  });
-  if(a.length){if(a[0].f>0)w.push('لا نطاق يغطي المعدلات الأقل من '+a[0].f);const l=a[a.length-1];if(l.t<20)w.push('لا نطاق يغطي المعدلات الأعلى من '+l.t);}
+  if(a.length&&a[0].f>0)w.push('المعدلات الأقل من '+gsFmt(a[0].f)+' تبقى نتيجتها فارغة (أضف سطرًا يبدأ من 0 إن أردت شمولها)');
+  a.forEach((x,k)=>{if(k&&x.f===a[k-1].f)w.push('سطران يبدآن من المعدل '+gsFmt(x.f)+' (يُؤخذ الأخير)');});
   return [...new Set(w)];
 }
+function gsFmt(n){return String(n).replace('.',',');}
 function renderGs(){
   const box=$('gs-list');if(!box)return;
   const op=(v,l,c)=>`<option value="${v}"${c===v?' selected':''}>${l}</option>`;
   const w=gsWarn();
-  box.innerHTML=gsGet().map((x,i)=>`<div class="gs-row">
-      <div class="gs-rg"><span>من</span><input type="number" inputmode="decimal" step="0.01" min="0" max="20" value="${x.f}" onchange="gsSet(${i},'f',this.value)"><span>إلى</span><input type="number" inputmode="decimal" step="0.01" min="0" max="20" value="${x.t}" onchange="gsSet(${i},'t',this.value)"></div>
+  const a=gsGet().map((x,i)=>({x,i})).sort((p,q)=>p.x.f-q.x.f||p.i-q.i);
+  box.innerHTML=a.map((o,k)=>{
+    const x=o.x,i=o.i,nx=a[k+1];
+    const rng=nx?('يشمل المعدلات من '+gsFmt(x.f)+' إلى أقل من '+gsFmt(nx.x.f)):('يشمل المعدلات من '+gsFmt(x.f)+' إلى 20');
+    return `<div class="gs-row">
+      <div class="gs-rg"><span>من معدل</span><input type="number" inputmode="decimal" step="0.01" min="0" max="20" value="${x.f}" onchange="gsSet(${i},'f',this.value)"><span>فأكثر</span></div>
       <div class="gs-rg"><select onchange="gsSet(${i},'r',this.value)">${op('p','ناجح',x.r)}${op('w','مزيد من العمل',x.r)}${op('f','راسب',x.r)}</select>
         <input class="men-in" list="gs-men" placeholder="التقدير" value="${esc(x.m)}"${x.r!=='p'?' disabled':''} onchange="gsSet(${i},'m',this.value)">
-        <button class="btn btn-red btn-sm" onclick="gsDel(${i})" title="حذف النطاق">🗑</button></div>
-    </div>`).join('')+(w.length?'<div class="gs-warn">⚠️ '+w.map(esc).join('<br>⚠️ ')+'</div>':'');
+        <button class="btn btn-red btn-sm" onclick="gsDel(${i})" title="حذف السطر">🗑</button></div>
+      <div class="gs-hint">${esc(rng)}</div>
+    </div>`;}).join('')+(w.length?'<div class="gs-warn">⚠️ '+w.map(esc).join('<br>⚠️ ')+'</div>':'');
 }
 function resAuto(){
   let n=0,miss=0;
@@ -3753,15 +3758,20 @@ function resAuto(){
   sv();renderResSel();showToast(n?('✅ تمت التعبئة حسب السلّم'+(miss?' — '+miss+' تلميذ خارج النطاقات تُرك فارغًا':'')+'، يمكنك تعديل أي تلميذ'):(miss?'⚠️ معدلات التلاميذ خارج نطاقات السلّم':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم'));
 }
 function resClear(){const rx=rxOf();getStuByClass(curPrC).forEach(st=>{setRes(st.id,rx,'');setMen(st.id,rx,'');});sv();renderResSel();}
+// رتبة كل تلميذ في القسم (مثل كشف القسم): من له درجات وليس غائبًا عن الامتحان، والمتساويان في المعدل لهما الرتبة نفسها
+function resRanks(ci,ex){
+  const rows=getStuByClass(ci).filter(st=>ex===4?hasAnn(st.id):(hasGr(st.id,ex)&&!isExAbs(st.id,ex))).map(st=>({id:st.id,avg:parseFloat(ex===4?calcYearAvg(st.id,ci):calcAvg(st.id,ex,ci))})).filter(x=>isFinite(x.avg));
+  const m={};rows.forEach(x=>{m[x.id]=1+rows.filter(o=>o.avg>x.avg).length;});return m;
+}
 function renderResSel(){
   renderGs();
   const box=$('res-list');if(!box)return;
-  const stus=getStuByClass(curPrC),ok=canGrade(curPrC);
+  const rkm=resRanks(curPrC,curPrEx),stus=getStuByClass(curPrC).slice().sort((p,q)=>(rkm[p.id]||1e9)-(rkm[q.id]||1e9)||parseFloat(p.callNum||0)-parseFloat(q.callNum||0)),ok=canGrade(curPrC);
   const rx=rxOf(),np=stus.filter(x=>getRes(x.id,rx)==='p').length,nf=stus.filter(x=>getRes(x.id,rx)==='f').length,nw=stus.filter(x=>getRes(x.id,rx)==='w').length;
   const sm=$('res-sum');if(sm)sm.textContent=(np+nf+nw)?('— ناجح '+np+' • راسب '+nf+(nw?' • مزيد من العمل '+nw:'')):'— فارغ';
   const tools=$('res-tools');if(tools)tools.style.display=ok&&stus.length?'':'none';
   box.innerHTML=ok?'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
-    return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}</div><div class="att-btns">
+    return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}${rkm[x.id]?` <small style="color:#6b7280;font-weight:700">· الرتبة ${rkm[x.id]}</small>`:''}</div><div class="att-btns">
       <button class="att-b ok ${r==='p'?'on':''}" onclick="pickRes(${x.id},'p')">${resL('p',x)}</button>
       <button class="att-b wa ${r==='w'?'on':''}" onclick="pickRes(${x.id},'w')">مزيد من العمل</button>
       <button class="att-b no ${r==='f'?'on':''}" onclick="pickRes(${x.id},'f')">${resL('f',x)}</button></div>
