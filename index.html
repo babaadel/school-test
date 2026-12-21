@@ -5876,6 +5876,7 @@ function rmdItems(){
   const now=new Date(),dow=now.getDay(),mins=now.getHours()*60+now.getMinutes(),w=workWindow(),today=todayISO();
   const hol=holAt(today),work=w.days.includes(dow)&&!getEntry(st.id,dow).off&&!hol,e=getEntry(st.id,dow);
   if(hol)out.push({k:'hol'+hol.a,c:'',ic:'🏖️',t:(hol.n||'عطلة')+' — لا دوام اليوم',s:'حتى '+prepFmt(hol.b&&hol.b>hol.a?hol.b:hol.a),b:'',go:''});
+  if(!hol){const hn=holNext(today);if(hn)out.push({k:'hn'+hn.h.a,c:'ex',ic:'🏖️',t:(hn.h.n||'عطلة')+' '+exDaysTxt(hn.d),s:holSpan(hn.h),b:'',go:''});}
   // 1) الحضور: لم يُسجَّل غياب اليوم وما زال وقت الدوام قائمًا
   if(work&&mins<=(toMin(e.to)||1439)){
     cs.filter(ci=>!attTaken(ci,today)).forEach(ci=>out.push({k:'att'+ci,c:'',ic:'📋',t:'سجّل غياب اليوم',s:S.classes[ci]||'',b:'تسجيل',go:'rmdGoAtt('+ci+')'}));
@@ -7080,6 +7081,8 @@ function prepPrintAll(){
 // ============ العطلات: عامة للمدرسة (يضبطها المدير في S.schedule.holidays) وخاصة بالجهاز (mr_hol_v1) ============
 function holLocal(){try{const a=JSON.parse(localStorage.getItem('mr_hol_v1')||'[]');return Array.isArray(a)?a.filter(h=>h&&h.a):[];}catch(e){return [];}}
 function holSchool(){const a=S.schedule&&S.schedule.holidays;return Array.isArray(a)?a.filter(h=>h&&h.a):[];}
+// أقرب عطلة تبدأ بعد اليوم خلال أسبوعين (للتنبيه المسبق)
+function holNext(iso){let best=null;holSchool().concat(holLocal()).forEach(h=>{if(h.a>iso){const d=exDiff(h.a);if(d>=1&&d<=14&&(!best||h.a<best.h.a))best={h:h,d:d};}});return best;}
 function holAt(iso){return holSchool().concat(holLocal()).find(h=>iso>=h.a&&iso<=(h.b&&h.b>h.a?h.b:h.a))||null;}
 function holSpan(h){return (h.b&&h.b>h.a)?exSpan({a:h.a,b:h.b}):prepFmt(h.a);}
 function holOpen(){
