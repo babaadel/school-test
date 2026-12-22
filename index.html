@@ -736,8 +736,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fg" id="pr-stu-wrap" style="margin-top:8px"><label>الطالب</label><select id="pr-stu"></select></div>
     <details class="res-box" id="res-box">
       <summary>✅ عمود النتيجة <small id="res-sum"></small></summary>
-      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة حسب معدل النجاح. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة. وما تحدده فيها هو المعتمد في عدّاد الناجحين وانتقال التلاميذ آخر السنة: «ناجح» ينتقل، و«راسب» أو «مزيد من العمل» يبقى في قسمه (الثانية رجاء له أن يجتهد). وإن تركتها فارغة فيُعتمد المعدل.</div>
-      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون. «تعبئة حسب المعدل» تضع «ناجح» لمن بلغه و«مزيد من العمل» لمن دونه، أما «راسب» فتضعه أنت يدويًا ولا تمسّه التعبئة. يُحفظ في السحابة، فيظهر في كل أجهزتك وعند المدير.</div></div>
+      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة حسب معدل النجاح. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة، وليس فيها إلا «ناجح» أو «راسب»: «ناجح» ينتقل و«راسب» يبقى في قسمه، وهي المعتمدة في عدّاد الناجحين. أما في الامتحانين الأول والثاني فـ«مزيد من العمل» رجاء للتلميذ أن يجتهد (غير ناجح). وإن تركتها فارغة فيُعتمد المعدل.</div>
+      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون. «تعبئة حسب المعدل» تضع «ناجح» لمن بلغه و«مزيد من العمل» لمن دونه (وفي نهاية السنة «راسب» لأنه لا يوجد غيره). وما تضعه أنت بيدك ويخالف المعدل («راسب» لمن فوق الحد أو «ناجح» لمن دونه) لا تغيّره التعبئة. يُحفظ في السحابة، فيظهر في كل أجهزتك وعند المدير.</div></div>
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <div id="res-list"></div>
     </details>
@@ -3683,7 +3683,9 @@ function setMen(id,ex,v){
 }
 function rxOf(){return curPrEx===4?3:curPrEx;}   // نتيجة المعدل السنوي = نتيجة الامتحان الثالث (نهاية السنة)
 function pickMen(id,v){setMen(id,rxOf(),v);sv();}
-function getRes(id,ex){return (((S.grades||{})[id]||{})[ex]||{})._res||'';}
+// نتيجة نهاية السنة (الامتحان الثالث = المعدل السنوي) ليس فيها إلا «ناجح» أو «راسب»؛ فإن وُجدت فيها «مزيد من العمل» قديمة تُعدّ «راسب»
+function resNorm(ex,v){return (ex===3&&v==='w')?'f':(v||'');}
+function getRes(id,ex){return resNorm(ex,(((S.grades||{})[id]||{})[ex]||{})._res);}
 function setRes(id,ex,v){
   const stu=(S.students||[]).find(x=>x.id===id);
   if(!stu||!canGrade(stu.classIdx))return false;
@@ -3752,16 +3754,20 @@ function resAvgHtml(st){
   return '<span class="ravg '+(f>=passAvg(curPrC)?'ok':'no')+'">'+(curPrEx>=3?'المعدل السنوي ':'المعدل ')+f.toFixed(2).replace('.',',')+'</span>';
 }
 function resAuto(){
-  // التعبئة الآلية: من بلغ المعدل → ناجح، ومن دونه → «مزيد من العمل». «راسب» يضعه المعلم بيده فلا تمسّه التعبئة.
-  let np=0,nw=0,kf=0,rx=rxOf();
+  // التعبئة الآلية: من بلغ المعدل ← «ناجح»، ومن دونه ← «مزيد من العمل» (وفي نهاية السنة «راسب» لأنه لا يوجد غيره).
+  // ما وضعتَه بيدك ويخالف المعدل لا تغيّره التعبئة: «راسب» لمن معدله فوق الحد، و«ناجح» (ملحق) لمن دونه.
+  let np=0,nw=0,nf=0,kf=0,kp=0;const rx=rxOf(),yr=rx===3,pm=passAvg(curPrC);
   getStuByClass(curPrC).forEach(st=>{
     const f=resAvgVal(st);                           // الغائب عن الامتحان أو بلا درجات: لا تُملأ نتيجته آليًا
     if(f===null)return;
-    if(getRes(st.id,rx)==='f'){kf++;return;}       // راسب (يدوي) يبقى كما هو
-    const v=f>=passAvg(curPrC)?'p':'w';
-    if(setRes(st.id,rx,v)){if(v==='p')np++;else{nw++;setMen(st.id,rx,'');}}
+    const cur=getRes(st.id,rx),pass=f>=pm;
+    if(cur==='f'&&(pass||!yr)){kf++;return;}       // راسب بيدك (في نهاية السنة إن كان معدله دون الحد فهو راسب أصلًا)
+    if(cur==='p'&&!pass){kp++;return;}              // ناجح بيدك رغم دون الحد (ملحق)
+    const v=pass?'p':(yr?'f':'w');
+    if(setRes(st.id,rx,v)){if(v==='p')np++;else{if(v==='f')nf++;else nw++;setMen(st.id,rx,'');}}
   });
-  sv();renderResSel();showToast((np+nw)?'✅ تمت التعبئة: ناجح '+np+' • مزيد من العمل '+nw+(kf?' • راسب (بيدك) '+kf:'')+' — «راسب» تضعه أنت يدويًا':(kf?'ℹ️ لا شيء للتعبئة: البقية فارغة أو راسبة يدويًا':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم'));
+  const kept=(kf?' • راسب بيدك '+kf:'')+(kp?' • ناجح (ملحق) بيدك '+kp:'');
+  sv();renderResSel();showToast((np+nw+nf)?'✅ تمت التعبئة: ناجح '+np+(yr?' • راسب '+nf:' • مزيد من العمل '+nw)+kept:((kf||kp)?'ℹ️ لا شيء للتعبئة، بقي ما وضعتَه بيدك'+kept:'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم'));
 }
 function resClear(){const rx=rxOf();getStuByClass(curPrC).forEach(st=>{setRes(st.id,rx,'');setMen(st.id,rx,'');});sv();renderResSel();}
 // رتبة كل تلميذ في القسم (مثل كشف القسم): من له درجات وليس غائبًا عن الامتحان، والمتساويان في المعدل لهما الرتبة نفسها
@@ -3779,7 +3785,7 @@ function renderResSel(){
   box.innerHTML=ok?'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"><option value="ملحق"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
     return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}<div class="res-sub">${resAvgHtml(x)}${rkm[x.id]?`<small>الرتبة ${rkm[x.id]}</small>`:''}</div></div><div class="att-btns">
       <button class="att-b ok ${r==='p'?'on':''}" onclick="pickRes(${x.id},'p')">${resL('p',x)}</button>
-      <button class="att-b wa ${r==='w'?'on':''}" onclick="pickRes(${x.id},'w')">مزيد من العمل</button>
+      ${rx===3?'':`<button class="att-b wa ${r==='w'?'on':''}" onclick="pickRes(${x.id},'w')">مزيد من العمل</button>`}
       <button class="att-b no ${r==='f'?'on':''}" onclick="pickRes(${x.id},'f')">${resL('f',x)}</button></div>
       ${r==='p'?`<div class="men-wrap"><label>التقدير:</label><input class="men-in" list="men-list" placeholder="اكتب أو اختر (ممتاز، جيد جدا...)" value="${esc(getMen(x.id,rx))}" onchange="pickMen(${x.id},this.value)"></div>`:''}</div>`;}).join('')
     :'<div class="empty">🔒 هذا القسم ليس من أقسامك</div>';
@@ -8578,7 +8584,7 @@ function pfYear(src,id){
   const ex=[1,2,3].map(e=>{
     const has=gHas(G,id,e),abs=gAbs(G,id,e);
     const sat=peers.filter(p=>gHas(G,p.id,e)&&!gAbs(G,p.id,e)).map(p=>gTot(G,p.id,e,ci)/avgDiv(ci));
-    return {e:e,abs:abs,avg:(has&&!abs)?gTot(G,id,e,ci)/avgDiv(ci):null,res:(((G[id]||{})[e])||{})._res||'',cls:sat.length?sat.reduce((a,b)=>a+b,0)/sat.length:null};
+    return {e:e,abs:abs,avg:(has&&!abs)?gTot(G,id,e,ci)/avgDiv(ci):null,res:resNorm(e,(((G[id]||{})[e])||{})._res),cls:sat.length?sat.reduce((a,b)=>a+b,0)/sat.length:null};
   });
   const yearAvg=gTot(G,id,3,ci)>0?[1,2,3].reduce((a,e)=>a+gTot(G,id,e,ci)/avgDiv(ci),0)/3:null;
   let ab=0;const d=((src.att||{})[ci])||{};Object.keys(d).forEach(dt=>{if(d[dt]&&(d[dt]._||d[dt]._m)&&nv(d[dt][id])==='a')ab++;});
