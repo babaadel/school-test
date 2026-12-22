@@ -390,7 +390,7 @@ body.syncing main .dash-item,body.syncing main .ctab{pointer-events:auto}
 .att-summary{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .att-note{font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px}
 .att-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5ebe7;flex-wrap:wrap}
-.att-name{font-weight:700;font-size:13px;min-width:150px;flex:1}
+.att-name{font-weight:700;font-size:13px;min-width:150px;flex:1}.res-sub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px}.res-sub small{color:#6b7280;font-weight:700;font-size:12px}.ravg{font-weight:800;font-size:13px;border-radius:6px;padding:1px 8px}.ravg.ok{background:#dcfce7;color:#15803d}.ravg.no{background:#fee2e2;color:#b91c1c}.ravg.ab{background:#f3f4f6;color:#6b7280}
 .att-sub{font-size:10px;color:var(--gray);font-weight:500}
 .att-btns{display:flex;gap:4px}
 .att-b{border:1.5px solid #cbd5cf;background:#fff;border-radius:4px;padding:6px 8px;font-family:Arial,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer;color:#374151}
@@ -3705,15 +3705,25 @@ function passSet(v){
   try{renderGrades();}catch(x){}try{renderRanking();}catch(x){}
   showToast('✅ معدل النجاح في هذا القسم صار '+String(r).replace('.',',')+' من 20');
 }
+// المعدل الذي تُبنى عليه النتيجة (وهو الظاهر بجانب كل تلميذ): معدل الامتحان، وفي الأخير والسنوي المعدل السنوي
+function resAvgVal(st){
+  if(!(curPrEx===4?hasAnn(st.id):hasGr(st.id,curPrEx)))return null;
+  if(curPrEx<3&&isExAbs(st.id,curPrEx))return null;
+  const f=parseFloat(curPrEx>=3?calcYearAvg(st.id,curPrC):calcAvg(st.id,curPrEx,curPrC));
+  return isFinite(f)?f:null;
+}
+function resAvgHtml(st){
+  const f=resAvgVal(st);
+  if(f===null)return (curPrEx<3&&isExAbs(st.id,curPrEx))?'<span class="ravg ab">غائب عن الامتحان</span>':'';
+  return '<span class="ravg '+(f>=passAvg(curPrC)?'ok':'no')+'">'+(curPrEx>=3?'المعدل السنوي ':'المعدل ')+f.toFixed(2).replace('.',',')+'</span>';
+}
 function resAuto(){
   // التعبئة الآلية: من بلغ المعدل → ناجح، ومن دونه → «مزيد من العمل». «راسب» يضعه المعلم بيده فلا تمسّه التعبئة.
   let np=0,nw=0,kf=0,rx=rxOf();
   getStuByClass(curPrC).forEach(st=>{
-    if(!(curPrEx===4?hasAnn(st.id):hasGr(st.id,curPrEx)))return;
-    if(curPrEx<3&&isExAbs(st.id,curPrEx))return;   // الغائب عن الامتحان لا تُملأ نتيجته آليًا
+    const f=resAvgVal(st);                           // الغائب عن الامتحان أو بلا درجات: لا تُملأ نتيجته آليًا
+    if(f===null)return;
     if(getRes(st.id,rx)==='f'){kf++;return;}       // راسب (يدوي) يبقى كما هو
-    const f=parseFloat(curPrEx>=3?calcYearAvg(st.id,curPrC):calcAvg(st.id,curPrEx,curPrC));
-    if(!isFinite(f))return;
     const v=f>=passAvg(curPrC)?'p':'w';
     if(setRes(st.id,rx,v)){if(v==='p')np++;else{nw++;setMen(st.id,rx,'');}}
   });
@@ -3732,8 +3742,8 @@ function renderResSel(){
   const rx=rxOf(),np=stus.filter(x=>getRes(x.id,rx)==='p').length,nf=stus.filter(x=>getRes(x.id,rx)==='f').length,nw=stus.filter(x=>getRes(x.id,rx)==='w').length;
   const sm=$('res-sum');if(sm)sm.textContent=(np+nf+nw)?('— ناجح '+np+' • راسب '+nf+(nw?' • مزيد من العمل '+nw:'')):'— فارغ';
   const tools=$('res-tools');if(tools)tools.style.display=ok&&stus.length?'':'none';
-  box.innerHTML=ok?'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
-    return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}${rkm[x.id]?` <small style="color:#6b7280;font-weight:700">· الرتبة ${rkm[x.id]}</small>`:''}</div><div class="att-btns">
+  box.innerHTML=ok?'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"><option value="ملحق"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
+    return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}<div class="res-sub">${resAvgHtml(x)}${rkm[x.id]?`<small>الرتبة ${rkm[x.id]}</small>`:''}</div></div><div class="att-btns">
       <button class="att-b ok ${r==='p'?'on':''}" onclick="pickRes(${x.id},'p')">${resL('p',x)}</button>
       <button class="att-b wa ${r==='w'?'on':''}" onclick="pickRes(${x.id},'w')">مزيد من العمل</button>
       <button class="att-b no ${r==='f'?'on':''}" onclick="pickRes(${x.id},'f')">${resL('f',x)}</button></div>
