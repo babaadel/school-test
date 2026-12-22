@@ -3406,7 +3406,7 @@ const BUL_CSS=`
 .bul-exam{text-align:center;font-size:17px;font-weight:800;margin:10px 0 6px}
 .bul-banner{width:62%;margin:0 auto 12px;text-align:center;font-size:21px;font-weight:800;color:#1a3a2a;background:linear-gradient(#e3f4de,#c9e8c1);border:2px solid #9ccc9c;border-radius:12px;padding:8px 0;box-shadow:0 2px 0 #8bb88b}
 .bul-info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:11.5px;font-weight:700;margin-bottom:8px}
-.bul-info b{color:#1d4ed8;font-weight:700}.bul-info.mn-ap{justify-content:flex-start;gap:4px 16px;margin-top:-3px}.men-tally{font-size:13px;font-weight:700;color:#374151;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:6px 10px;margin:6px 0}.men-tally b{color:#15803d}
+.bul-info b{color:#1d4ed8;font-weight:700}
 .bul-rank{text-align:left;margin:0 0 5px}.bul-rank>span{display:inline-block;border:2.2px solid #dc2626;border-radius:6px;padding:2px 14px;font-size:13px;font-weight:800;color:#dc2626}.bul-rank>span+span{margin-right:8px}.bul-rank .v{color:#dc2626!important}
 .cutline{border-top:1.5px dashed #777;height:0;margin:4.5mm 0}
 @media print{.pg2{padding:16mm 12mm 0;box-sizing:border-box;break-after:page;page-break-after:always}.pg2:last-child{break-after:auto;page-break-after:auto}}
@@ -3676,15 +3676,6 @@ function setMen(id,ex,v){
 }
 function rxOf(){return curPrEx===4?3:curPrEx;}   // نتيجة المعدل السنوي = نتيجة الامتحان الثالث (نهاية السنة)
 function pickMen(id,v){setMen(id,rxOf(),v);sv();}
-// ملحق التقدير: عدد الناجحين بحسب تقديرهم (ممتاز، جيد جدا…). يُرتَّب بالترتيب المعتاد ثم ما كتبه المعلم بحسب العدد
-const MEN_ORDER=['ممتاز','جيد جدا','جيد','حسن','مقبول'];
-function menKey(m){return String(m||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim();}
-function menTally(stus,rx){
-  const c={};
-  stus.forEach(st=>{if(getRes(st.id,rx)!=='p')return;const k=menKey(getMen(st.id,rx));if(k)c[k]=(c[k]||0)+1;});
-  const oi=k=>{const i=MEN_ORDER.indexOf(k);return i<0?99:i;};
-  return Object.keys(c).sort((a,b)=>oi(a)-oi(b)||c[b]-c[a]||a.localeCompare(b,'ar')).map(k=>({m:k,n:c[k]}));
-}
 function getRes(id,ex){return (((S.grades||{})[id]||{})[ex]||{})._res||'';}
 function setRes(id,ex,v){
   const stu=(S.students||[]).find(x=>x.id===id);
@@ -3741,8 +3732,7 @@ function renderResSel(){
   const rx=rxOf(),np=stus.filter(x=>getRes(x.id,rx)==='p').length,nf=stus.filter(x=>getRes(x.id,rx)==='f').length,nw=stus.filter(x=>getRes(x.id,rx)==='w').length;
   const sm=$('res-sum');if(sm)sm.textContent=(np+nf+nw)?('— ناجح '+np+' • راسب '+nf+(nw?' • مزيد من العمل '+nw:'')):'— فارغ';
   const tools=$('res-tools');if(tools)tools.style.display=ok&&stus.length?'':'none';
-  const tly=menTally(stus,rx);
-  box.innerHTML=ok?(tly.length?'<div class="men-tally">📊 <b>ملحق التقدير</b> — الناجحون: '+tly.map(t=>esc(t.m)+' <b>'+t.n+'</b>').join(' • ')+'</div>':'')+'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
+  box.innerHTML=ok?'<datalist id="men-list"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"><option value="ملحق"></datalist>'+stus.map(x=>{const r=getRes(x.id,rx);
     return `<div class="att-row"><div class="att-name"><b>${esc(x.callNum||'—')}</b> ${esc(x.name)}${rkm[x.id]?` <small style="color:#6b7280;font-weight:700">· الرتبة ${rkm[x.id]}</small>`:''}</div><div class="att-btns">
       <button class="att-b ok ${r==='p'?'on':''}" onclick="pickRes(${x.id},'p')">${resL('p',x)}</button>
       <button class="att-b wa ${r==='w'?'on':''}" onclick="pickRes(${x.id},'w')">مزيد من العمل</button>
@@ -4014,7 +4004,7 @@ function buildKashf(ci,exam){
   const ncol=isAn?9:n+8;
   if(!items.length)items.push({html:`<tr><td colspan="${ncol}">لا يوجد طلاب</td></tr>`,w:1});
   // توزيع الصفوف على صفحات A4: الرأسية والعنوان في الصفحة الأولى فقط
-  const pages=[];const CAP1=(prOrient==='l'?KPL_R1:KP_R1)-(menTally(stus,rx).length?1:0),CAP2=prOrient==='l'?KPL_R2:KP_R2;
+  const pages=[];const CAP1=prOrient==='l'?KPL_R1:KP_R1,CAP2=prOrient==='l'?KPL_R2:KP_R2;
   let cur=[],cw=0,cap=CAP1;
   items.forEach(it=>{
     if(cur.length&&cw+it.w>cap){pages.push({rs:cur,w:cw,cap});cur=[];cw=0;cap=CAP2;}
@@ -4027,11 +4017,9 @@ function buildKashf(ci,exam){
       <div>عدد الطلاب: <b>${total}</b></div><div>ذكور: <b>${gc.m}</b></div><div>إناث: <b>${gc.f}</b></div>
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
-  const tly=menTally(stus,rx);
-  const apx=tly.length?`<div class="bul-info mn-ap"><div>ملحق التقدير — الناجحون:</div>${tly.map(t=>`<div>${esc(t.m)}: <b class="ok">${t.n}</b></div>`).join('')}</div>`:'';
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
   const sign=signHtml(ci,true,prNamesD);
-  return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info+apx:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
+  return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
 function pageStyleCss(){if(docMode)return '@page{size:A4 '+(docMode.land?'landscape':'portrait')+';margin:8mm}@media print{body{padding:0!important}}';return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:13mm 12mm 11mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:0!important}}';}
