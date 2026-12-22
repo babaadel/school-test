@@ -736,8 +736,8 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <div class="fg" id="pr-stu-wrap" style="margin-top:8px"><label>الطالب</label><select id="pr-stu"></select></div>
     <details class="res-box" id="res-box">
       <summary>✅ عمود النتيجة <small id="res-sum"></small></summary>
-      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة حسب معدل النجاح. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة.</div>
-      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون. «تعبئة حسب المعدل» تضع «ناجح» لمن بلغه و«مزيد من العمل» لمن دونه، أما «راسب» فتضعه أنت يدويًا ولا تمسّه التعبئة. يُحفظ على هذا الجهاز.</div></div>
+      <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة حسب معدل النجاح. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة. وما تحدده فيها («ناجح» أو «راسب») هو المعتمد في عدّاد الناجحين وانتقال التلاميذ آخر السنة، أما إن تركتها فارغة أو «مزيد من العمل» فيُعتمد المعدل.</div>
+      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون. «تعبئة حسب المعدل» تضع «ناجح» لمن بلغه و«مزيد من العمل» لمن دونه، أما «راسب» فتضعه أنت يدويًا ولا تمسّه التعبئة. يُحفظ في السحابة، فيظهر في كل أجهزتك وعند المدير.</div></div>
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <div id="res-list"></div>
     </details>
@@ -1495,7 +1495,7 @@ let saveTimer=null;
 
 // ============ JSONBIN SYNC (دمج آمن لعدة مستخدمين) ============
 const ADMIN_KEYS=['school','year','district','region','regLine','distLine','schoolFr','regLineFr','distLineFr','motto','classes','staff','students','schedule','satt','archive','dirPhone','examClosed','examDates','timetable','sweep','library','announce','coeffs','classLv'];
-function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{}};}
+function newDirty(){return {year:false,admin:false,g:{},att:{},login:{},loginSet:{},stu:{},pass:{}};}
 let dirty=newDirty(),saving=false,againSave=false,inflight=null;
 let syncing=false;   // أثناء التحديث الأول من الخادم تُعرض النسخة المخزَّنة للقراءة فقط
 function pendingDirty(){const m=newDirty();mergeDirty(m,dirty);if(inflight)mergeDirty(m,inflight);return m;}
@@ -1503,7 +1503,7 @@ function persistDirty(){try{const m=pendingDirty();if(hasDirty(m))localStorage.s
 function pendingCount(){let n=0;const m=pendingDirty();
   Object.keys(m.g).forEach(id=>Object.keys(m.g[id]).forEach(ex=>{n+=Object.keys(m.g[id][ex]).length;}));
   Object.keys(m.att).forEach(ci=>Object.keys(m.att[ci]).forEach(dt=>{n+=Object.keys(m.att[ci][dt]).length;}));
-  n+=Object.keys(m.stu).length+Object.keys(m.login).length+(m.admin?1:0)+(m.year?1:0);return n;}
+  n+=Object.keys(m.stu).length+Object.keys(m.login).length+Object.keys(m.pass||{}).length+(m.admin?1:0)+(m.year?1:0);return n;}
 function restoreDirty(){
   try{
     const raw=localStorage.getItem('mr_dirty_v1');if(!raw)return;
@@ -1511,12 +1511,12 @@ function restoreDirty(){
     const loc=JSON.parse(localStorage.getItem('mr_school_v4')||'null');
     if(loc){
       if(d.admin)ADMIN_KEYS.forEach(k=>{if(k!=='students'&&loc[k]!==undefined)S[k]=JSON.parse(JSON.stringify(loc[k]));});
-      if(d.year){S.students=JSON.parse(JSON.stringify(loc.students||[]));S.grades=JSON.parse(JSON.stringify(loc.grades||{}));S.att=JSON.parse(JSON.stringify(loc.att||{}));}
+      if(d.year){S.students=JSON.parse(JSON.stringify(loc.students||[]));S.grades=JSON.parse(JSON.stringify(loc.grades||{}));S.att=JSON.parse(JSON.stringify(loc.att||{}));S.pass=JSON.parse(JSON.stringify(loc.pass||{}));}
     }
     applyDirty(S,d);mergeDirty(dirty,d);
   }catch(e){}
 }
-function hasDirty(d){return d.admin||d.year||Object.keys(d.g).length>0||Object.keys(d.att).length>0||Object.keys(d.login).length>0||Object.keys(d.stu).length>0;}
+function hasDirty(d){return d.admin||d.year||Object.keys(d.g).length>0||Object.keys(d.att).length>0||Object.keys(d.login).length>0||Object.keys(d.stu).length>0||Object.keys(d.pass||{}).length>0;}
 function markG(id,ex,key,val){const a=dirty.g[id]||(dirty.g[id]={});const b=a[ex]||(a[ex]={});b[key]=val;}
 function markAtt(ci,date,sid,val){const a=dirty.att[ci]||(dirty.att[ci]={});const b=a[date]||(a[date]={});b[sid]=val;}
 function mergeDirty(into,from){
@@ -1528,10 +1528,12 @@ function mergeDirty(into,from){
     const a=into.att[ci]||(into.att[ci]={});const b=a[dt]||(a[dt]={});if(!(k in b))b[k]=from.att[ci][dt][k];})));
   Object.keys(from.stu||{}).forEach(id=>{if(!(id in into.stu))into.stu[id]=from.stu[id];});
   Object.keys(from.login).forEach(id=>{if(!(id in into.login))into.login[id]=from.login[id];});
+  Object.keys(from.pass||{}).forEach(ci=>{if(!into.pass)into.pass={};if(!(ci in into.pass))into.pass[ci]=from.pass[ci];});
   Object.keys(from.loginSet).forEach(id=>{into.loginSet[id]=true;});
 }
 function applyDirty(t,d){
   if(!t.grades)t.grades={};
+  if(d.pass&&Object.keys(d.pass).length){if(!t.pass||typeof t.pass!=='object')t.pass={};Object.keys(d.pass).forEach(ci=>{if(d.pass[ci]===null||d.pass[ci]===undefined)delete t.pass[ci];else t.pass[ci]=d.pass[ci];});}
   Object.keys(d.g).forEach(id=>Object.keys(d.g[id]).forEach(ex=>{
     const gg=t.grades[id]||(t.grades[id]={});const ee=gg[ex]||(gg[ex]={});
     Object.keys(d.g[id][ex]).forEach(k=>{
@@ -1793,9 +1795,10 @@ async function loadFromCloud(){
     if(!n.classes)n.classes=(S&&S.classes)||['السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة','السنة الخامسة','السنة السادسة'];
     const stf=r[1].exists()?r[1].data():{list:[]};
     n.staff=stf.list||[];
-    n.students=[];n.grades={};n.att={};n.satt={};n.archive={};
+    n.students=[];n.grades={};n.att={};n.satt={};n.archive={};n.pass={};
     const sc={},stuCi={},sa={};
     r[2].forEach(d=>{const ci=Number(d.id),x=d.data();sc[ci]=1;
+      if(x.pass!==undefined&&isFinite(x.pass)&&x.pass>0&&x.pass<20)n.pass[ci]=Number(x.pass);
       Object.values(x.students||{}).forEach(st=>{n.students.push(st);stuCi[st.id]=ci;});
       Object.assign(n.grades,x.grades||{});});
     n.students.sort((a,b)=>a.id-b.id);
@@ -1853,6 +1856,8 @@ async function pushDirty(FB,d){
         }
       }
     });
+    // معدل النجاح لكل قسم: حقل في وثيقة القسم (يكتبه معلم القسم أو المدير)
+    Object.keys(d.pass||{}).forEach(ci=>{const v=d.pass[ci];C(ci).pass=(v===null||v===undefined)?Fs.deleteField():v;});
     Object.keys(cls).forEach(ci=>ops.push({k:'m',ref:R('cls',ci),data:cls[ci]}));
     // الغياب
     const att={};
@@ -1870,6 +1875,7 @@ async function pushDirty(FB,d){
     const byCi={};
     (S.students||[]).forEach(x=>{const o=byCi[x.classIdx]||(byCi[x.classIdx]={students:{},grades:{}});o.students[x.id]=clean(x);});
     Object.keys(S.grades||{}).forEach(id=>{const x=(S.students||[]).find(z=>String(z.id)===String(id));if(x)byCi[x.classIdx].grades[id]=clean(S.grades[id]);});
+    Object.keys(S.pass||{}).forEach(ci=>{(byCi[ci]=byCi[ci]||{students:{},grades:{}}).pass=S.pass[ci];});   // لا يضيع معدل النجاح عند إعادة كتابة الوثائق
     new Set(Object.keys(srv.cls).concat(Object.keys(byCi))).forEach(ci=>ops.push({k:'s',ref:R('cls',ci),data:byCi[ci]||{students:{},grades:{}}}));
     const am={};
     Object.keys(S.att||{}).forEach(ci=>Object.keys(S.att[ci]||{}).forEach(dt=>{const id=ci+'_'+monthOf(dt);(am[id]=am[id]||{})[dt]=clean(S.att[ci][dt]);}));
@@ -2017,6 +2023,7 @@ function normalizeState(){
   if(!S.att)S.att={};
   if(!S.satt)S.satt={};
   if(!S.examClosed||typeof S.examClosed!=='object')S.examClosed={};
+  if(!S.pass||typeof S.pass!=='object')S.pass={};   // معدل النجاح لكل قسم (يُحفظ في وثيقة القسم بالسحابة)
   if(!S.examDates||typeof S.examDates!=='object')S.examDates={};
   if(!S.archive||typeof S.archive!=='object')S.archive={};
   if(S.regLine===undefined)S.regLine='الإدارة الجهوية بولاية لعصابة';
@@ -3377,7 +3384,7 @@ function renderRanking(){
   }).sort((a,b)=>parseFloat(b.avg)-parseFloat(a.avg));
   const medals=['🥇','🥈','🥉'];
   el.innerHTML=withA.map((s,i)=>{
-    const pass=parseFloat(s.avg)>=passAvg(curRkC);
+    const pass=passedBy(s.id,curRkC,s.avg,curRkEx);
     const ab=isExAbs(s.id,curRkEx),abOnly=ab&&curRkEx!==3;   // في الامتحان الثالث يبقى المعدل السنوي ويُنبَّه إلى الغياب فقط
     const rc=i===0?'r1':i===1?'r2':i===2?'r3':'ro';
     return`<div class="rrow">
@@ -3687,23 +3694,50 @@ function setRes(id,ex,v){
   markG(id,ex,'_res',v||'');logGrade(stu,ex,'_res',old,v||'');return true;
 }
 function pickRes(id,v){const rx=rxOf(),cur=getRes(id,rx),nr=cur===v?'':v;setRes(id,rx,nr);if(nr!=='p')setMen(id,rx,'');sv();renderResSel();}
-// ===== معدل النجاح: يضبطه المعلم لكل قسم على حدة (يُحفظ على الجهاز، والافتراضي 10 من 20) =====
+// ===== معدل النجاح: يضبطه المعلم لكل قسم على حدة (يُحفظ في السحابة مع القسم، والافتراضي 10 من 20) =====
 const PASS_KEY='madrassety_pass_c';
 let passM=null;
 function passMap(){
   if(passM===null){passM={};try{const o=JSON.parse(localStorage.getItem(PASS_KEY)||'{}');if(o&&typeof o==='object')for(const k in o){const n=parseFloat(o[k]);if(isFinite(n)&&n>0&&n<20)passM[k]=n;}}catch(e){}}
   return passM;
 }
-function passAvg(ci){const v=passMap()[ci];return v===undefined?10:v;}
+// هل نجح التلميذ؟ ما حدّده المعلم في «عمود النتيجة» (ناجح/راسب) يُقدَّم على المعدل؛ فإن لم يحدّد أو اختار «مزيد من العمل» فبالمعدل
+function passedBy(id,ci,avg,ex){
+  const r=getRes(id,ex===4?3:ex);
+  if(r==='p')return true;
+  if(r==='f')return false;
+  return parseFloat(avg)>=passAvg(ci);
+}
+function passAvg(ci){const c=(S.pass||{})[ci];if(c!==undefined&&isFinite(c))return Number(c);const l=passMap()[ci];return l===undefined?10:l;}   // السحابة أولًا، ثم القيمة القديمة المحفوظة على الجهاز، ثم 10
+function canPass(ci){return !viewingYear&&(isAdmin||canGrade(ci));}
 function passSet(v){
   const ar='٠١٢٣٤٥٦٧٨٩',n=parseFloat(String(v).replace(/[٠-٩]/g,d=>ar.indexOf(d)).replace('٫','.').replace(',','.'));
   const e=$('pass-in');
   if(!isFinite(n)||!(n>0&&n<20)){showToast('⚠️ اكتب رقمًا بين 0 و20');if(e)e.value=passAvg(curPrC);return;}
+  if(!canPass(curPrC)){showToast('🔒 معدل النجاح يضبطه معلم القسم أو المدير');if(e)e.value=passAvg(curPrC);return;}
   const r=Math.round(n*100)/100;if(r===passAvg(curPrC))return;
-  passMap()[curPrC]=r;try{localStorage.setItem(PASS_KEY,JSON.stringify(passMap()));}catch(x){}
+  if(!S.pass||typeof S.pass!=='object')S.pass={};
+  S.pass[curPrC]=r;dirty.pass[curPrC]=r;sv();
   renderResSel();updateStats();
   try{renderGrades();}catch(x){}try{renderRanking();}catch(x){}
-  showToast('✅ معدل النجاح في هذا القسم صار '+String(r).replace('.',',')+' من 20');
+  showToast('✅ معدل النجاح في هذا القسم صار '+String(r).replace('.',',')+' من 20 (يُحفظ في السحابة لكل أجهزتك)');
+}
+// نقل المعدلات التي كانت محفوظة على هذا الجهاز وحده إلى السحابة (مرة واحدة)، للأقسام التي له حق ضبطها ولم يُضبط لها معدل في السحابة
+function passMigrate(){
+  if(role==='none'||viewingYear||syncing)return;
+  let o=null;try{o=JSON.parse(localStorage.getItem(PASS_KEY)||'null');}catch(e){}
+  if(!o||typeof o!=='object')return;
+  let n=0;
+  Object.keys(o).forEach(k=>{
+    const ci=Number(k),v=parseFloat(o[k]);
+    if(!Number.isInteger(ci)||!isFinite(v)||!(v>0&&v<20))return;
+    if(!S.pass||typeof S.pass!=='object')S.pass={};
+    if(S.pass[ci]!==undefined||!canPass(ci))return;
+    S.pass[ci]=Math.round(v*100)/100;dirty.pass[ci]=S.pass[ci];n++;
+  });
+  try{localStorage.removeItem(PASS_KEY);}catch(e){}
+  passM=null;
+  if(n)sv();
 }
 // المعدل الذي تُبنى عليه النتيجة (وهو الظاهر بجانب كل تلميذ): معدل الامتحان، وفي الأخير والسنوي المعدل السنوي
 function resAvgVal(st){
@@ -4405,7 +4439,7 @@ function nextYearLabel(y){const m=String(y||'').match(/(\d{4})(\D+)(\d{4})/);ret
 function studentOutcome(s){
   const ci=s.classIdx;
   if(!(calcTotal(s.id,3,ci)>0))return 'none';
-  if(parseFloat(calcYearAvg(s.id,ci))<passAvg(ci))return 'stay';
+  if(!passedBy(s.id,ci,calcYearAvg(s.id,ci),3))return 'stay';
   return lvOf(ci)>=5?'grad':'up';
 }
 function yearCounts(){
@@ -4753,7 +4787,7 @@ function updateStats(){
   document.getElementById('h-female').textContent=gcAll.f;
   const pass=(S.students||[]).filter(s=>{
     const a=parseFloat(calcYearAvg(s.id,s.classIdx));
-    return a>0&&a>=passAvg(s.classIdx);
+    return a>0&&passedBy(s.id,s.classIdx,a,3);
   }).length;
   document.getElementById('h-pass').textContent=pass;
 }
@@ -4968,6 +5002,7 @@ async function enterApp(user,fast){
     if(hasDirty(dirty))setTimeout(()=>sv(true),800);
     setTimeout(autoBackupTick,4000);setTimeout(offAuto,25000);
   }else{endSync();setRole(nr,nid);}
+  setTimeout(passMigrate,3000);
 }
 function checkSession(){
   if(role==='teacher'){
@@ -8122,7 +8157,7 @@ function printCert(ci){
     return;
   }
   const ex=parseInt(val('ls-cex'))||1,N=parseInt(val('ls-cn'))||3,exN=['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث','المعدل السنوي'][ex];
-  const top=certRank(ci,ex).filter(x=>x.avg>=passAvg(ci)&&x.rk<=N).slice(0,12);
+  const top=certRank(ci,ex).filter(x=>x.avg>=passAvg(ci)&&getRes(x.s.id,ex===4?3:ex)!=='f'&&x.rk<=N).slice(0,12);
   if(!top.length){showToast('⚠️ لا يوجد ناجحون لهذا الاختيار بعد');return;}
   const html=top.map(x=>{
     const f=isF(x.s),o=CT_ORD[x.rk-1]||String(x.rk),avg=String(x.avg.toFixed(2)).replace('.',',');
