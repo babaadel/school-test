@@ -737,7 +737,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     <details class="res-box" id="res-box">
       <summary>✅ عمود النتيجة <small id="res-sum"></small></summary>
       <div style="font-size:12px;color:#666;margin:6px 0">اختياري: يبقى عمود النتيجة فارغاً حتى تختار «ناجح» أو «راسب» لكل تلميذ، أو تملأه كله دفعة واحدة حسب معدل النجاح. (يُطبَّق على الكشف الفردي وكشف القسم). نتيجة الامتحان الثالث والمعدل السنوي واحدة، وهي نتيجة نهاية السنة.</div>
-      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون، وتُملأ به النتيجة عند «تعبئة حسب المعدل». يُحفظ على هذا الجهاز.</div></div>
+      <div class="pm-box"><div class="pm-h">🎯 معدل النجاح — <span id="pass-cls"></span></div><div class="pm-l"><span>ينجح من بلغ</span><input id="pass-in" type="text" inputmode="decimal" value="10" onchange="passSet(this.value)"><span>من 20 فأكثر</span></div><div class="pm-n">أنت من يحدده، ويختلف من قسم لآخر: اختر القسم من التبويبات أعلاه ثم اكتب معدله. تتلوّن به الدرجات، ويُعدّ به الناجحون. «تعبئة حسب المعدل» تضع «ناجح» لمن بلغه و«مزيد من العمل» لمن دونه، أما «راسب» فتضعه أنت يدويًا ولا تمسّه التعبئة. يُحفظ على هذا الجهاز.</div></div>
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <div id="res-list"></div>
     </details>
@@ -3706,14 +3706,18 @@ function passSet(v){
   showToast('✅ معدل النجاح في هذا القسم صار '+String(r).replace('.',',')+' من 20');
 }
 function resAuto(){
-  let n=0;
+  // التعبئة الآلية: من بلغ المعدل → ناجح، ومن دونه → «مزيد من العمل». «راسب» يضعه المعلم بيده فلا تمسّه التعبئة.
+  let np=0,nw=0,kf=0,rx=rxOf();
   getStuByClass(curPrC).forEach(st=>{
     if(!(curPrEx===4?hasAnn(st.id):hasGr(st.id,curPrEx)))return;
     if(curPrEx<3&&isExAbs(st.id,curPrEx))return;   // الغائب عن الامتحان لا تُملأ نتيجته آليًا
+    if(getRes(st.id,rx)==='f'){kf++;return;}       // راسب (يدوي) يبقى كما هو
     const f=parseFloat(curPrEx>=3?calcYearAvg(st.id,curPrC):calcAvg(st.id,curPrEx,curPrC));
-    if(isFinite(f)&&setRes(st.id,rxOf(),f>=passAvg(curPrC)?'p':'f'))n++;
+    if(!isFinite(f))return;
+    const v=f>=passAvg(curPrC)?'p':'w';
+    if(setRes(st.id,rx,v)){if(v==='p')np++;else{nw++;setMen(st.id,rx,'');}}
   });
-  sv();renderResSel();showToast(n?'✅ تمت التعبئة حسب معدل النجاح ('+String(passAvg(curPrC)).replace('.',',')+')، يمكنك تعديل أي تلميذ':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم');
+  sv();renderResSel();showToast((np+nw)?'✅ تمت التعبئة: ناجح '+np+' • مزيد من العمل '+nw+(kf?' • راسب (بيدك) '+kf:'')+' — «راسب» تضعه أنت يدويًا':(kf?'ℹ️ لا شيء للتعبئة: البقية فارغة أو راسبة يدويًا':'⚠️ لا توجد درجات أو لا تملك صلاحية هذا القسم'));
 }
 function resClear(){const rx=rxOf();getStuByClass(curPrC).forEach(st=>{setRes(st.id,rx,'');setMen(st.id,rx,'');});sv();renderResSel();}
 // رتبة كل تلميذ في القسم (مثل كشف القسم): من له درجات وليس غائبًا عن الامتحان، والمتساويان في المعدل لهما الرتبة نفسها
