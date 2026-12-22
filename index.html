@@ -458,6 +458,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
 .gs-box{margin:8px 0;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 8px}.gs-box summary{cursor:pointer;font-weight:700;font-size:13px}
 .gs-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f7}.gs-rg{display:flex;gap:5px;align-items:center;flex-wrap:nowrap}.gs-rg span{font-size:12px;white-space:nowrap}
 .gs-hint{flex-basis:100%;font-size:11px;color:#6b7280}
+.gs-pass{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:13px}.gs-pass small{color:#047857}
 .gs-rg input[type=number]{width:62px;padding:5px 4px;text-align:center;font-size:13px}.gs-rg select{padding:5px 4px;font-size:12px;width:auto}.gs-rg .men-in{width:110px;min-width:0}.gs-rg .btn{padding:4px 8px}.gs-warn{font-size:11.5px;color:#b45309;margin:6px 0;line-height:1.7}
 .res-box{margin-top:10px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px}.res-box summary{cursor:pointer;font-weight:800;font-size:14px}.res-box summary small{font-weight:600;color:#555}
 .dev-sign{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;color:#e0b100}.dev-sign b{font-weight:800;color:#fff}
@@ -743,7 +744,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="btn-group" id="res-tools"><button class="btn btn-blue btn-sm" onclick="resAuto()">⚡ تعبئة حسب المعدل</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="resClear()">🧹 تفريغ الكل</button></div>
       <details class="gs-box" id="gs-box">
         <summary>📐 سلّمي: النتيجة والتقدير حسب المعدل</summary>
-        <div style="font-size:12px;color:#666;margin:6px 0">أنت من يضع السلّم: اكتب في كل سطر <b>أول معدل</b> يبدأ منه، واختر النتيجة، واكتب التقدير بالنص الذي تريده. يمتد السطر إلى بداية السطر الذي بعده. مثال: «0 ← راسب» و«10 ← ناجح مقبول» و«14 ← ناجح جيد». ثم اضغط «تعبئة حسب المعدل». يُحفظ السلّم على هذا الجهاز، وتبقى لك حرية تعديل أي تلميذ يدويًا.</div>
+        <div style="font-size:12px;color:#666;margin:6px 0">أنت من يضع السلّم: اكتب في كل سطر <b>أول معدل</b> يبدأ منه، واختر النتيجة، واكتب التقدير بالنص الذي تريده. يمتد السطر إلى بداية السطر الذي بعده. مثال: «0 ← راسب» و«10 ← ناجح مقبول» و«14 ← ناجح جيد». <b>معدل النجاح</b> هو أول معدل تضع أمامه «ناجح»، ويُطبَّق في الألوان وعدّاد الناجحين وانتقال التلاميذ والشهادات. ثم اضغط «تعبئة حسب المعدل». يُحفظ السلّم على هذا الجهاز، وتبقى لك حرية تعديل أي تلميذ يدويًا.</div>
         <datalist id="gs-men"><option value="ممتاز"><option value="جيد جدا"><option value="جيد"><option value="حسن"><option value="مقبول"></datalist>
         <div id="gs-list"></div>
         <div class="btn-group"><button class="btn btn-blue btn-sm" onclick="gsAdd()">➕ سطر جديد</button><button class="btn btn-sm" style="background:#e5e7eb" onclick="gsPreset()">📋 سلّم جاهز للتعديل</button></div>
@@ -2901,7 +2902,7 @@ function calcYearAvg(id,ci){
   const a=[1,2,3].map(e=>parseFloat(calcAvg(id,e,ci)));
   return((a[0]+a[1]+a[2])/3).toFixed(2);
 }
-function grCls(v){v=parseFloat(v);if(v>=14)return'gg';if(v>=10)return'gok';if(v>=8)return'gw';return'gf';}
+function grCls(v){v=parseFloat(v);const p=passAvg();if(v>=Math.max(14,p))return'gg';if(v>=p)return'gok';if(v>=p-2)return'gw';return'gf';}
 function saveGrades(){sv();renderGrades();updateStats();}
 // ===== أوضاع إدخال الدرجات: الجدول | مادة | تلميذ (الدرجات تُحفظ في المكان نفسه بالدوال نفسها) =====
 let grMode='table',grSub=null,grDom='T',grStu=null;
@@ -3386,7 +3387,7 @@ function renderRanking(){
   }).sort((a,b)=>parseFloat(b.avg)-parseFloat(a.avg));
   const medals=['🥇','🥈','🥉'];
   el.innerHTML=withA.map((s,i)=>{
-    const pass=parseFloat(s.avg)>=10;
+    const pass=parseFloat(s.avg)>=passAvg();
     const ab=isExAbs(s.id,curRkEx),abOnly=ab&&curRkEx!==3;   // في الامتحان الثالث يبقى المعدل السنوي ويُنبَّه إلى الغياب فقط
     const rc=i===0?'r1':i===1?'r2':i===2?'r3':'ro';
     return`<div class="rrow">
@@ -3709,7 +3710,9 @@ function gsGet(){
   }
   return gScale;
 }
-function gsStore(){try{localStorage.setItem(GSCALE_KEY,JSON.stringify(gScale));}catch(e){}}
+function gsStore(){try{localStorage.setItem(GSCALE_KEY,JSON.stringify(gScale));}catch(e){}try{updateStats();}catch(e){}}
+// معدل النجاح يحدده المعلم: بداية أول سطر «ناجح» في سلّمه (10 إن لم يضع سلّمًا). يُستعمل في ألوان الدرجات وعدّاد «ناجح» وانتقال التلاميذ والشهادات
+function passAvg(){try{const a=gsGet().filter(x=>x.r==='p'&&isFinite(x.f)).map(x=>x.f);return a.length?Math.min.apply(null,a):10;}catch(e){return 10;}}
 // السطر الذي يبدأ من أعلى معدل لا يزيد على معدل التلميذ (يمتد كل سطر حتى بداية التالي)
 function gsPick(avg){const a=Math.round(avg*100)/100;if(!isFinite(a))return null;let b=null;gsGet().slice().sort((x,y)=>x.f-y.f).forEach(x=>{if(a>=x.f)b=x;});return b;}
 function gsSet(i,k,v){
@@ -3734,7 +3737,7 @@ function renderGs(){
   const op=(v,l,c)=>`<option value="${v}"${c===v?' selected':''}>${l}</option>`;
   const w=gsWarn();
   const a=gsGet().map((x,i)=>({x,i})).sort((p,q)=>p.x.f-q.x.f||p.i-q.i);
-  box.innerHTML=a.map((o,k)=>{
+  box.innerHTML='<div class="gs-pass">🎯 معدل النجاح عندك الآن: <b>'+gsFmt(passAvg())+'</b> <small>(هو رقم أول سطر «ناجح» في الأسفل، غيّر رقمه ليتغير)</small></div>'+a.map((o,k)=>{
     const x=o.x,i=o.i,nx=a[k+1];
     const rng=nx?('يشمل المعدلات من '+gsFmt(x.f)+' إلى أقل من '+gsFmt(nx.x.f)):('يشمل المعدلات من '+gsFmt(x.f)+' إلى 20');
     return `<div class="gs-row">
@@ -3840,7 +3843,7 @@ function buildBulletin(stu,ci,exam,rank,pgend,noNames){
   const resV=getRes(stu.id,exam);
   const isE3=exam===3;
   const examTitle=exam===1?'امتحان الفصل الأول':exam===2?'امتحان الفصل الثاني':'امتحان الفصل الأخير';
-  const cls=v=>v>=10?'ok':'no';
+  const cls=v=>v>=passAvg()?'ok':'no';
   const exAvg=e=>{
     if(isExAbs(stu.id,e)||!hasGr(stu.id,e))return '<span class="v">—</span>';
     const a=parseFloat(calcAvg(stu.id,e,ci));
@@ -3986,7 +3989,7 @@ function buildKashf(ci,exam){
   const subs=isAn?[]:getSubs(ci),mt=maxTotal(ci),n=subs.length;
   const stus=getStuByClass(ci);
   const f2=v=>parseFloat(v).toFixed(2).replace('.',',');
-  const cls=v=>v>=10?'ok':'no';
+  const cls=v=>v>=passAvg()?'ok':'no';
   const examTitle=exam===1?'امتحان الفصل الأول':exam===2?'امتحان الفصل الثاني':exam===3?'امتحان الفصل الأخير':'المعدل السنوي';
   const data=stus.map(s=>({s,abs:!isAn&&isExAbs(s.id,exam),has:isAn?hasAnn(s.id):(hasGr(s.id,exam)&&!isExAbs(s.id,exam)),fin:parseFloat(isAn?calcYearAvg(s.id,ci):calcAvg(s.id,exam,ci)),res:getRes(s.id,rx)}));
   data.forEach(d=>{d.rank=1+data.filter(o=>o.fin>d.fin).length;});
@@ -4433,7 +4436,7 @@ function nextYearLabel(y){const m=String(y||'').match(/(\d{4})(\D+)(\d{4})/);ret
 function studentOutcome(s){
   const ci=s.classIdx;
   if(!(calcTotal(s.id,3,ci)>0))return 'none';
-  if(parseFloat(calcYearAvg(s.id,ci))<10)return 'stay';
+  if(parseFloat(calcYearAvg(s.id,ci))<passAvg())return 'stay';
   return lvOf(ci)>=5?'grad':'up';
 }
 function yearCounts(){
@@ -4781,7 +4784,7 @@ function updateStats(){
   document.getElementById('h-female').textContent=gcAll.f;
   const pass=(S.students||[]).filter(s=>{
     const a=parseFloat(calcYearAvg(s.id,s.classIdx));
-    return a>0&&a>=10;
+    return a>0&&a>=passAvg();
   }).length;
   document.getElementById('h-pass').textContent=pass;
 }
@@ -8150,7 +8153,7 @@ function printCert(ci){
     return;
   }
   const ex=parseInt(val('ls-cex'))||1,N=parseInt(val('ls-cn'))||3,exN=['','الامتحان الأول','الامتحان الثاني','الامتحان الثالث','المعدل السنوي'][ex];
-  const top=certRank(ci,ex).filter(x=>x.avg>=10&&x.rk<=N).slice(0,12);
+  const top=certRank(ci,ex).filter(x=>x.avg>=passAvg()&&x.rk<=N).slice(0,12);
   if(!top.length){showToast('⚠️ لا يوجد ناجحون لهذا الاختيار بعد');return;}
   const html=top.map(x=>{
     const f=isF(x.s),o=CT_ORD[x.rk-1]||String(x.rk),avg=String(x.avg.toFixed(2)).replace('.',',');
