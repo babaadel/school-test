@@ -354,6 +354,23 @@ body{background:var(--bg)}
 .fw-s::after{content:'';position:absolute;inset:0;background:#000;opacity:0;animation:fw-sh 1.6s ease-in-out infinite;animation-delay:calc(var(--d) - .4s)}
 @keyframes fw-w{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--a)*-1))}75%{transform:translateY(var(--a))}}
 @keyframes fw-sh{0%,100%{opacity:0}25%{opacity:.2}75%{opacity:.04}}
+/* النشيد الوطني: العلم زرّ يفتح مراسم رفع العلم؛ يرتفع على السارية مع النشيد (نسبة التشغيل --p) ويظهر النص تحته */
+#hdr-flag{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+#hdr-flag:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:3px}
+#anth-ov{position:fixed;inset:0;z-index:3000;display:none;flex-direction:column;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 16px;background:radial-gradient(120% 90% at 50% 0%,#0f6b47 0%,#0b4a32 55%,#06301f 100%);color:#fff;overflow:hidden}
+#anth-ov.open{display:flex}
+.ao-x{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer;z-index:2}
+.ao-ttl{font-size:15px;font-weight:800;color:#ffd24d;margin-top:8px;text-align:center}
+.ao-stage{position:relative;flex:none;width:230px;height:min(44vh,330px);margin-top:14px;--fh:100px;--p:0}
+.ao-pole{position:absolute;left:34px;top:0;bottom:0;width:7px;border-radius:4px;background:linear-gradient(90deg,#f3f4f6,#6b7280);box-shadow:0 0 12px rgba(0,0,0,.4)}
+.ao-pole::after{content:'';position:absolute;left:-3px;top:-11px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe27a,#c99a00)}
+.ao-fl{position:absolute;left:41px;bottom:calc(8px + var(--p)*(100% - 8px - var(--fh) - 16px))}
+#anth-ov .fw{margin:0}
+#anth-ov .fw::before,#anth-ov .fw::after{display:none}
+.ao-txt{flex:1 1 auto;min-height:0;width:min(100%,520px);overflow-y:auto;text-align:center;font-size:21px;line-height:2.15;font-weight:700;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);scrollbar-width:none}
+.ao-txt::-webkit-scrollbar{display:none}
+.ao-txt:empty{display:none}
+@media (min-width:760px){#anth-ov{flex-direction:row;justify-content:center;align-items:center;gap:40px}.ao-ttl{position:absolute;top:14px;left:0;right:0;margin:0}.ao-txt{flex:none;max-height:70vh}}
 @media print{.fw{display:none!important}}
 @media (max-width:640px){.gov-header{position:relative}.gov-header>.fw{position:absolute;left:22px;top:18px;margin:0}}
 .gov-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:10px 14px;border-bottom:3px solid var(--gold);flex-wrap:wrap}
@@ -572,7 +589,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <button class="user-chip" id="user-chip" onclick="openMe()">👤</button>
     </div>
   </div>
-  <div class="fw" data-flag="78" style="width:78px;height:52px" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div>
+  <div class="fw" id="hdr-flag" data-flag="78" style="width:78px;height:52px" role="button" tabindex="0" onclick="anthToggle()" title="اضغط لتشغيل النشيد الوطني" aria-label="علم الجمهورية الإسلامية الموريتانية — اضغط لتشغيل النشيد الوطني"></div>
 </header>
 <nav class="tabs">
     <div class="tab" id="tab-menu" onclick="toggleMenu()">☰ القائمة<span class="tbadge" id="today-badge" style="display:none"></span><span class="tbadge ann-b" style="display:none;background:#2563eb"></span></div>
@@ -1126,12 +1143,20 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="fg"><label>الجديدة</label><input id="cp-new" type="password" autocomplete="new-password"></div>
       <div class="fg"><label>تأكيد الجديدة</label><input id="cp-new2" type="password" autocomplete="new-password"></div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin:2px 0 12px;cursor:pointer;line-height:1.6"><input type="checkbox" id="me-anthem" onchange="anthSetAuto(this.checked)" style="width:18px;height:18px;flex:none"> 🎵 تشغيل النشيد الوطني مرة واحدة كل يوم عند أول لمسة بعد فتح التطبيق (على هذا الجهاز فقط)</label>
     <div class="modal-footer">
       <button class="btn btn-green" style="flex:1" onclick="changePass()">🔑 تغيير كلمة المرور</button>
       <button class="btn btn-red" style="flex:1" onclick="logout()">🚪 خروج</button>
     </div>
     <button class="btn btn-full" style="background:#f3f4f6" onclick="closeModal('modal-me')">إغلاق</button>
   </div>
+</div>
+
+<div id="anth-ov" role="dialog" aria-modal="true" aria-label="النشيد الوطني الموريتاني">
+  <button class="ao-x" onclick="anthClose()" aria-label="إغلاق">✕</button>
+  <div class="ao-ttl">النشيد الوطني الموريتاني</div>
+  <div class="ao-stage" id="ao-stage"><div class="ao-pole"></div><div class="ao-fl"><div class="fw" data-flag="150" role="img" aria-label="علم الجمهورية الإسلامية الموريتانية"></div></div></div>
+  <div class="ao-txt" id="ao-txt"></div>
 </div>
 
 <div class="modal-bg" id="modal-student">
@@ -5129,6 +5154,7 @@ function openMe(){
   const m=meObj(),FB=window.FB,em=FB&&FB.auth.currentUser?FB.auth.currentUser.email:'';
   $('me-info').textContent=role==='admin'?('المشرف: '+em):((isAdmin?'المدير: ':'المعلم: ')+(m?m.name:'')+' — '+(m?(m.classIdxs||[]).map(i=>S.classes[i]).join('، '):''));
   $('cp-old').value='';$('cp-new').value='';$('cp-new2').value='';
+  $('me-anthem').checked=anthAutoOn();
   $('modal-me').classList.add('open');
 }
 async function logout(msg){
@@ -5543,6 +5569,7 @@ function bkLayers(){
   const out=[],shown=el=>el&&getComputedStyle(el).display!=='none',has=id=>{const x=document.getElementById(id);return x&&x.classList.contains('open')?x:null;};
   document.querySelectorAll('.modal-bg.open').forEach(m=>out.push({el:m,close:()=>bkCloseModal(m)}));
   const rd=has('bkr-ov'),bk=has('pbk-ov'),td=has('tdoc-ov'),po=document.getElementById('print-overlay'),dm=document.getElementById('dash-menu');
+  const ao=has('anth-ov');if(ao)out.push({el:ao,close:anthClose});
   if(rd)out.push({el:rd,close:()=>{const m=document.getElementById('bkr-menu');if(m&&m.classList.contains('open'))m.classList.remove('open');else{bkrClose();rd.classList.remove('open');}}});
   if(bk)out.push({el:bk,close:()=>{if(pbk)pbkBack();else bk.classList.remove('open');}});
   if(td)out.push({el:td,close:()=>{tdClose();td.classList.remove('open');}});
@@ -9047,6 +9074,76 @@ if('serviceWorker' in navigator){
       el.appendChild(d);
     }
   });
+})();
+// النشيد الوطني: ضغطة على العلم في الرأسية تفتح «مراسم رفع العلم»: يرتفع العلم على السارية مع النشيد حتى يبلغ القمة في آخره، ويظهر النص.
+// الملف (anthem.mp3) يُحمَّل عند أول تشغيل فقط ويبقى في الجهاز. وخيار «مرة كل يوم» في «حسابي» (مطفأ افتراضيًا) يشغّله عند أول لمسة بعد فتح التطبيق،
+// لأن المتصفحات والأندرويد تمنع الصوت قبل أي لمسة.
+var anth=null,anthBusy=false,anthRaf=0,anthEnd=0,anthHold=0;
+const ANTH_AUTO='mr_anthem_auto',ANTH_DAY='mr_anthem_day';
+const ANTH_LINES=[];   // نص النشيد، سطرًا في كل عنصر (يُملأ بالنص الذي يعتمده صاحب التطبيق)
+function anthAutoOn(){try{return localStorage.getItem(ANTH_AUTO)==='1';}catch(e){return false;}}
+function anthToday(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function anthLoop(){
+  cancelAnimationFrame(anthRaf);
+  const a=anth,ov=document.getElementById('anth-ov'),st=document.getElementById('ao-stage'),tx=document.getElementById('ao-txt');
+  (function f(){
+    if(!a||a.paused||!ov.classList.contains('open'))return;
+    const p=a.duration?Math.min(1,a.currentTime/a.duration):0;
+    st.style.setProperty('--p',p.toFixed(4));
+    if(Date.now()>anthHold&&tx.scrollHeight>tx.clientHeight)tx.scrollTop=p*(tx.scrollHeight-tx.clientHeight);   // النص يتحرك مع النشيد، ويتوقف خمس ثوانٍ إن لمسه القارئ
+    anthRaf=requestAnimationFrame(f);
+  })();
+}
+async function anthLoad(){
+  if(anth)return anth;
+  const r=await fetch('anthem.mp3');
+  if(!r.ok)throw new Error('http '+r.status);
+  const a=new Audio(URL.createObjectURL(await r.blob()));
+  a.addEventListener('play',anthLoop);
+  a.addEventListener('ended',()=>{document.getElementById('ao-stage').style.setProperty('--p',1);clearTimeout(anthEnd);anthEnd=setTimeout(anthClose,3500);});
+  anth=a;return a;
+}
+function anthClose(){
+  clearTimeout(anthEnd);cancelAnimationFrame(anthRaf);
+  if(anth){if(!anth.paused)anth.pause();anth.currentTime=0;}
+  document.getElementById('anth-ov').classList.remove('open');
+}
+async function anthToggle(){
+  if(anthBusy)return;
+  const ov=document.getElementById('anth-ov');
+  if(ov.classList.contains('open')){anthClose();return;}
+  anthBusy=true;
+  try{
+    if(!anth)showToast('⏳ جاري تحميل النشيد...',2500);
+    const a=await anthLoad();
+    a.currentTime=0;
+    const tx=document.getElementById('ao-txt');
+    tx.textContent='';ANTH_LINES.forEach(l=>{const d=document.createElement('div');d.textContent=l;tx.appendChild(d);});tx.scrollTop=0;
+    document.getElementById('ao-stage').style.setProperty('--p',0);
+    ov.classList.add('open');
+    await a.play();
+  }catch(e){
+    anthClose();
+    showToast(anth&&e&&e.name==='NotAllowedError'?'👆 اضغط العلم مرة أخرى لتشغيل النشيد':'⚠️ تعذّر تشغيل النشيد (يلزم اتصال بالإنترنت أول مرة)');
+  }
+  anthBusy=false;
+}
+function anthSetAuto(on){
+  try{localStorage.setItem(ANTH_AUTO,on?'1':'0');if(on)localStorage.setItem(ANTH_DAY,anthToday());}catch(e){}
+  if(on)anthToggle();   // لتسمعه فورًا ويبدأ الخيار من الغد
+}
+document.addEventListener('pointerup',e=>{
+  if(!anthAutoOn()||typeof role==='undefined'||role==='none')return;
+  try{if(localStorage.getItem(ANTH_DAY)===anthToday())return;localStorage.setItem(ANTH_DAY,anthToday());}catch(_){return;}
+  if(e.target.closest&&e.target.closest('#hdr-flag'))return;   // لمس العلم نفسه يفتح المراسم بالضغط
+  anthToggle();
+},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)anthClose();});
+(function(){
+  const tx=document.getElementById('ao-txt');
+  ['touchstart','wheel','pointerdown'].forEach(t=>tx.addEventListener(t,()=>{anthHold=Date.now()+5000;},{passive:true}));
+  const hf=document.getElementById('hdr-flag');
+  if(hf)hf.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();anthToggle();}});
 })();
 // أيقونة التبويب (favicon) من شعار المدرسة نفسه
 (function(){

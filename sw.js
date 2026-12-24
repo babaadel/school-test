@@ -38,6 +38,15 @@ self.addEventListener('fetch',e=>{
     }));
     return;
   }
+  if(same&&/\/anthem\.mp3$/.test(u.pathname)){   // النشيد الوطني: يُحمَّل مرة واحدة ويبقى بين التحديثات (ويعمل دون إنترنت بعدها)
+    if(req.headers.get('range'))return;
+    e.respondWith(caches.open(D).then(async c=>{
+      const hit=await c.match(req,{ignoreSearch:true});
+      if(hit)return hit;
+      try{const r=await fetch(req);if(r&&r.status===200)c.put(req,r.clone()).catch(()=>{});return r;}catch(_){return Response.error();}
+    }));
+    return;
+  }
   if(same&&u.pathname.indexOf('/lib/pdfjs/')>=0){   // قارئ PDF المحلي: ملفات ثابتة كبيرة تُحمَّل مرة واحدة وتبقى بين التحديثات
     e.respondWith(caches.open(D).then(async c=>{
       const hit=await c.match(req,{ignoreSearch:true});
