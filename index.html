@@ -5086,7 +5086,7 @@ async function submitAuth(){
   finally{$('au-submit').disabled=false;}
 }
 function setRole(r,id){
-  role=r;meId=id||null;prepResetCloud();
+  role=r;meId=id||null;prepResetCloud();navStack=[];
   if(r!=='none'&&hasDirty(dirty))setTimeout(()=>sv(true),800);
   isAdmin=(r==='admin')||(r==='teacher'&&isDirRec((S.staff||[]).find(x=>x.id===meId)));
   document.body.classList.toggle('locked',r==='none');
@@ -5463,6 +5463,7 @@ window.addEventListener('pagehide',saveNav);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNav();});
 document.addEventListener('click',()=>setTimeout(saveNav,0),true);
 function showPage(name,el){
+  navTrack(((document.querySelector('.page.active')||{}).id||'').replace(/^page-/,''),name);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
@@ -5490,6 +5491,82 @@ function showPage(name,el){
     if(name==='announce')renderAnn();
   },50);
 }
+
+// ============ زر الرجوع في الهاتف (والمتصفح) ============
+// نُبقي في سجلّ التصفّح مدخلًا «حارسًا» واحدًا أمام المدخل الأساسي، وكل ضغطة رجوع تستهلكه فنتصرّف بأنفسنا ثم نعيده:
+// 1) تُغلق أعلى طبقة مفتوحة (نافذة ← قائمة ← كتاب ← معاينة) 2) ثم الرجوع إلى الصفحة السابقة 3) وفي الصفحة الرئيسية: «اضغط رجوع مرة أخرى للخروج».
+// الضغطة الثانية خلال ثانيتين لا نعترضها، فيخرج النظام من التطبيق بسلوكه المعتاد.
+var navStack=[],navBacking=false,bkExitAt=0,bkExitTimer=0,bkArmTimer=0;
+function navTrack(from,to){
+  if(navBacking||!from||from===to)return;
+  navStack=navStack.filter(x=>x!==to&&x!==from);navStack.push(from);
+  if(navStack.length>20)navStack.shift();
+}
+function homePage(){return (role==='teacher'&&!isAdmin&&document.getElementById('tab-tdocs'))?'tdocs':'att';}
+function bkGoPage(p){
+  const pg=document.getElementById('page-'+p);
+  const tab=document.getElementById('tab-'+p)||document.querySelector('.tab[onclick^="showPage(\''+p+'\'"]');
+  if(!pg||!tab||(tab.classList.contains('admin-only')&&!isAdmin))return false;
+  navBacking=true;try{showPage(p,tab);}finally{navBacking=false;}
+  return true;
+}
+function bkPage(){
+  const cur=((document.querySelector('.page.active')||{}).id||'').replace(/^page-/,'');
+  while(navStack.length){const p=navStack.pop();if(p!==cur&&bkGoPage(p))return true;}
+  const h=homePage();
+  return cur!==h&&bkGoPage(h);
+}
+// زر «إلغاء/إغلاق» في النافذة هو ما يُنفَّذ (فيه تنظيف مثل editingStu=null)، وإن لم يوجد نغلقها مباشرة
+function bkCloseModal(m){
+  const id=m.id,re=new RegExp("^[\\w\\s=;]*closeModal\\('"+id+"'\\);?[\\w\\s=;]*$");
+  const btn=[...m.querySelectorAll('button')].find(b=>re.test((b.getAttribute('onclick')||'').trim()));
+  if(btn)btn.click();
+  if(m.classList.contains('open'))closeModal(id);
+}
+function bkLayers(){
+  const out=[],shown=el=>el&&getComputedStyle(el).display!=='none',has=id=>{const x=document.getElementById(id);return x&&x.classList.contains('open')?x:null;};
+  document.querySelectorAll('.modal-bg.open').forEach(m=>out.push({el:m,close:()=>bkCloseModal(m)}));
+  const rd=has('bkr-ov'),bk=has('pbk-ov'),td=has('tdoc-ov'),po=document.getElementById('print-overlay'),dm=document.getElementById('dash-menu');
+  if(rd)out.push({el:rd,close:()=>{const m=document.getElementById('bkr-menu');if(m&&m.classList.contains('open'))m.classList.remove('open');else{bkrClose();rd.classList.remove('open');}}});
+  if(bk)out.push({el:bk,close:()=>{if(pbk)pbkBack();else bk.classList.remove('open');}});
+  if(td)out.push({el:td,close:()=>{tdClose();td.classList.remove('open');}});
+  if(shown(po))out.push({el:po,close:closeKashf});
+  if(shown(dm))out.push({el:dm,close:()=>toggleMenu(false)});
+  return out;
+}
+// الأعلى = الأكبر z-index، وعند التساوي الأحدث في ترتيب الصفحة (كما يرسمه المتصفح)
+function bkTop(){
+  const L=bkLayers();if(!L.length)return null;
+  const z=x=>parseInt(getComputedStyle(x).zIndex,10)||0;
+  L.sort((a,b)=>z(b.el)-z(a.el)||(a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING?1:-1));
+  return L[0];
+}
+function bkGuard(){
+  try{
+    const s=history.state;if(s&&s.mr===1)return;
+    if(!s||s.mr!==0)history.replaceState({mr:0},'');
+    history.pushState({mr:1},'');
+  }catch(e){}
+}
+window.addEventListener('popstate',e=>{
+  const s=e.state;if(s&&s.mr===1)return;
+  if(typeof role!=='undefined'&&role!=='none'){
+    const top=bkTop();
+    if(top){top.close();bkGuard();return;}
+    if(bkPage()){bkGuard();return;}
+  }
+  showToast('اضغط رجوع مرة أخرى للخروج',2200);
+  bkExitAt=Date.now()+2200;
+  clearTimeout(bkExitTimer);bkExitTimer=setTimeout(()=>{bkExitAt=0;bkGuard();},2200);
+});
+// الحارس يُنشأ بعد أول لمسة أو ضغطة مفتاح (المتصفحات تتجاهل مداخل السجلّ التي تُضاف دون تفاعل المستخدم)، ويُعاد بعد أي لمسة
+function bkGesture(){
+  if(typeof role==='undefined'||role==='none')return;
+  if(bkExitAt){bkExitAt=0;clearTimeout(bkExitTimer);}
+  if(bkArmTimer)return;
+  bkArmTimer=setTimeout(()=>{bkArmTimer=0;bkGuard();},80);
+}
+['pointerup','touchend','click','keydown'].forEach(t=>document.addEventListener(t,bkGesture,true));
 
 // ============ وثائق وأدوات إضافية: متابعة، إحصائية، جدول حصص، قوائم، شهادة ============
 let docMode=null;
