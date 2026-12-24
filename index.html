@@ -1143,7 +1143,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
       <div class="fg"><label>الجديدة</label><input id="cp-new" type="password" autocomplete="new-password"></div>
       <div class="fg"><label>تأكيد الجديدة</label><input id="cp-new2" type="password" autocomplete="new-password"></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin:2px 0 12px;cursor:pointer;line-height:1.6"><input type="checkbox" id="me-anthem" onchange="anthSetAuto(this.checked)" style="width:18px;height:18px;flex:none"> 🎵 تشغيل النشيد الوطني مرة واحدة كل يوم عند أول لمسة بعد فتح التطبيق (على هذا الجهاز فقط)</label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin:2px 0 12px;cursor:pointer;line-height:1.6"><input type="checkbox" id="me-anthem" onchange="anthSetAuto(this.checked)" style="width:18px;height:18px;flex:none"> 🎵 تشغيل النشيد الوطني تلقائيًا مرة واحدة في اليوم عند أول لمسة في أيام الدوام (من 7:45) — وفي غير ذلك بالضغط على العلم (على هذا الجهاز فقط)</label>
     <div class="modal-footer">
       <button class="btn btn-green" style="flex:1" onclick="changePass()">🔑 تغيير كلمة المرور</button>
       <button class="btn btn-red" style="flex:1" onclick="logout()">🚪 خروج</button>
@@ -9076,12 +9076,19 @@ if('serviceWorker' in navigator){
   });
 })();
 // النشيد الوطني: ضغطة على العلم في الرأسية تفتح «مراسم رفع العلم»: يرتفع العلم على السارية مع النشيد حتى يبلغ القمة في آخره، ويظهر النص.
-// الملف (anthem.mp3) يُحمَّل عند أول تشغيل فقط ويبقى في الجهاز. وخيار «مرة كل يوم» في «حسابي» (مطفأ افتراضيًا) يشغّله عند أول لمسة بعد فتح التطبيق،
-// لأن المتصفحات والأندرويد تمنع الصوت قبل أي لمسة.
+// الملف (anthem.mp3) يُحمَّل مرة واحدة ويبقى في الجهاز. يُشغَّل تلقائيًا مرة واحدة في اليوم عند أول لمسة في أيام الدوام (من 7:45 حتى نهاية الدوام)،
+// وفيما عدا ذلك بالضغط على العلم فقط. (الخيار في «حسابي» مفعَّل افتراضيًا ويمكن إطفاؤه.) المتصفحات والأندرويد تمنع الصوت قبل أي لمسة، لذلك «أول لمسة».
 var anth=null,anthBusy=false,anthRaf=0,anthEnd=0,anthHold=0;
 const ANTH_AUTO='mr_anthem_auto',ANTH_DAY='mr_anthem_day';
-const ANTH_LINES=[];   // نص النشيد، سطرًا في كل عنصر (يُملأ بالنص الذي يعتمده صاحب التطبيق)
-function anthAutoOn(){try{return localStorage.getItem(ANTH_AUTO)==='1';}catch(e){return false;}}
+const ANTH_LINES=["بلاد الأباة الهداة الكرام","وحصن الكتاب الذي لا يضام","أيا موريتان ربيع الوئام","وركن السماحة ثغر السلام","سنحمي حماك أسارى هواك","ونكسو رباك بلون الأمل","بدور سمائك لم تحجب","وشمس جبينك لم تغرب","نماك الأماجد من يعرب","لإفريقيا المنبع الأعذب","رضعنا لبان الندى والإبا","سجايا حملن جنى طيبا","ومرعى خصيبا، وإن أجدبا","سمونا، فكان لنا أرحبا","سقينا عدوك صابا ومرا","فما نال نزلا ولا مستقرا","نقاومه حيث جاس ومرا","نرتل إن مع العسرا يسرا","قفونا الرسول بنهج سما","إلى سدرة المجد فوق السما","حجزنا الثريا لنا سلما","رسمنا هنالك حد الحمى","أخذناك عهدا حملناك وعدا","ونهديك سعدا لجيل أطل","سنحمي حماك ونحن فداك","ونكسو رباك بلون الأمل","وعند نداك نلبي أجل"];   // نص النشيد كما زوّده صاحب التطبيق، سطرًا في كل عنصر
+function anthAutoOn(){try{return localStorage.getItem(ANTH_AUTO)!=='0';}catch(e){return true;}}
+// هل الآن وقت النشيد التلقائي؟ يوم دوام (ليس عطلة) من 7:45 حتى نهاية وقت العمل
+function anthDue(){
+  const d=new Date(),w=workWindow(),m=d.getHours()*60+d.getMinutes(),p=String(w.to).split(':'),end=(+p[0]||13)*60+(+p[1]||0);
+  if(!w.days.includes(d.getDay())||m<465||m>=end)return false;
+  try{if(holAt(todayISO()))return false;}catch(_){}
+  return true;
+}
 function anthToday(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function anthLoop(){
   cancelAnimationFrame(anthRaf);
@@ -9129,11 +9136,14 @@ async function anthToggle(){
   anthBusy=false;
 }
 function anthSetAuto(on){
-  try{localStorage.setItem(ANTH_AUTO,on?'1':'0');if(on)localStorage.setItem(ANTH_DAY,anthToday());}catch(e){}
-  if(on)anthToggle();   // لتسمعه فورًا ويبدأ الخيار من الغد
+  try{localStorage.setItem(ANTH_AUTO,on?'1':'0');}catch(e){}
+  if(on)anthPrefetch();
 }
+// تنزيل الملف مسبقًا (مرة واحدة، يُخزَّن في الجهاز) ليبدأ النشيد فور اللمسة الأولى
+function anthPrefetch(){try{fetch('anthem.mp3').then(r=>r.blob()).catch(()=>{});}catch(_){}}
+setTimeout(()=>{if(anthAutoOn())anthPrefetch();},6000);
 document.addEventListener('pointerup',e=>{
-  if(!anthAutoOn()||typeof role==='undefined'||role==='none')return;
+  if(!anthAutoOn()||typeof role==='undefined'||role==='none'||!anthDue())return;
   try{if(localStorage.getItem(ANTH_DAY)===anthToday())return;localStorage.setItem(ANTH_DAY,anthToday());}catch(_){return;}
   if(e.target.closest&&e.target.closest('#hdr-flag'))return;   // لمس العلم نفسه يفتح المراسم بالضغط
   anthToggle();
