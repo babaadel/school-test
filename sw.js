@@ -1,5 +1,5 @@
 // Service worker (v2 / Firebase): يفتح التطبيق دون إنترنت. لا يعترض أي طلب إلى Firebase أبداً.
-const V='madrassety-v2-146';
+const V='madrassety-v2-147';
 // مكتبات Firebase والخطوط في مخزن مستقل يبقى بين التحديثات (كانت تُحذف مع كل إصدار فتُحمَّل من جديد وتبطئ أول دخول)
 const X='madrassety-ext-v1';
 // وثائق المعلم (صفحات مصوَّرة كبيرة): تُحمَّل مرة واحدة وتبقى بين التحديثات ولا تُجلب من جديد
@@ -35,6 +35,15 @@ self.addEventListener('fetch',e=>{
       const net=fetch(req).then(r=>{if(r&&r.status===200)c.put(req,r.clone()).catch(()=>{});return r;}).catch(()=>null);
       if(hit){e.waitUntil(net);return hit;}
       return (await net)||Response.error();
+    }));
+    return;
+  }
+  if(same&&/\/anthem\.mp3$/.test(u.pathname)){   // النشيد الوطني: يُحمَّل مرة واحدة ويبقى بين التحديثات (ويعمل دون إنترنت بعدها)
+    if(req.headers.get('range'))return;
+    e.respondWith(caches.open(D).then(async c=>{
+      const hit=await c.match(req,{ignoreSearch:true});
+      if(hit)return hit;
+      try{const r=await fetch(req);if(r&&r.status===200)c.put(req,r.clone()).catch(()=>{});return r;}catch(_){return Response.error();}
     }));
     return;
   }
