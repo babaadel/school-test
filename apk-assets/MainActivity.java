@@ -12,11 +12,13 @@ import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 
 import com.getcapacitor.BridgeActivity;
@@ -35,6 +37,7 @@ public class MainActivity extends BridgeActivity {
     private File saveFile;
     private String saveName;
     private String saveMime;
+    private OnBackPressedCallback backCb;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -54,6 +57,53 @@ public class MainActivity extends BridgeActivity {
                 }
             });
         }
+        backCb = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBack();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCb);
+    }
+
+    /* غلاف Capacitor لا يعالج زر الرجوع وحده (هذا في إضافة @capacitor/app غير المثبّتة)، فكان الزر يغلق التطبيق دائمًا.
+       نسأل الصفحة أولًا (window.mrBack في index.html): 1 = عالجته (أغلقت نافذة أو رجعت صفحة أو أظهرت «اضغط مرة أخرى»)،
+       0 = الضغطة الثانية في الرئيسية فنخرج، وأي شيء آخر (صفحة قديمة أو صفحة الخطأ) فنرجع في سجلّ الصفحة إن أمكن وإلا نخرج. */
+    private void handleBack() {
+        final WebView wv = (this.bridge != null) ? this.bridge.getWebView() : null;
+        if (wv == null) {
+            exitApp();
+            return;
+        }
+        try {
+            wv.evaluateJavascript(
+                "(function(){try{return window.mrBack?(window.mrBack()?1:0):2;}catch(e){return 2;}})()",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String v) {
+                        String r = (v == null) ? "" : v.trim();
+                        if ("1".equals(r)) return;
+                        if ("0".equals(r)) {
+                            exitApp();
+                            return;
+                        }
+                        if (wv.canGoBack()) wv.goBack();
+                        else exitApp();
+                    }
+                });
+        } catch (Exception e) {
+            exitApp();
+        }
+    }
+
+    private void exitApp() {
+        if (backCb == null) {
+            finish();
+            return;
+        }
+        backCb.setEnabled(false);
+        getOnBackPressedDispatcher().onBackPressed();
+        backCb.setEnabled(true);
     }
 
     private void toast(final String msg) {

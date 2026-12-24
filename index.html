@@ -5102,6 +5102,7 @@ function setRole(r,id){
   }else{
     if(!restoreNav())showPage('att',$('tab-att'));
   }
+  navStack=[];   // الانتقال الأول إلى الصفحة الرئيسية ليس «صفحة سابقة» يُرجَع إليها
   updateHdr();
   refreshAll();
   prepSyncSoon(1500);
@@ -5548,17 +5549,29 @@ function bkGuard(){
     history.pushState({mr:1},'');
   }catch(e){}
 }
+// خطوة رجوع واحدة داخل التطبيق: تُغلق أعلى طبقة، وإلا الصفحة السابقة؛ true إن حدث شيء منهما
+function bkStep(){
+  if(typeof role==='undefined'||role==='none')return false;
+  const top=bkTop();
+  if(top){top.close();return true;}
+  return bkPage();
+}
 window.addEventListener('popstate',e=>{
   const s=e.state;if(s&&s.mr===1)return;
-  if(typeof role!=='undefined'&&role!=='none'){
-    const top=bkTop();
-    if(top){top.close();bkGuard();return;}
-    if(bkPage()){bkGuard();return;}
-  }
+  if(bkStep()){bkGuard();return;}
   showToast('اضغط رجوع مرة أخرى للخروج',2200);
   bkExitAt=Date.now()+2200;
   clearTimeout(bkExitTimer);bkExitTimer=setTimeout(()=>{bkExitAt=0;bkGuard();},2200);
 });
+// غلاف الأندرويد (MainActivity) لا يمرّر زر الرجوع إلى سجلّ الصفحة، فيستدعي هذه الدالة مباشرة:
+// true = عولج داخل التطبيق، false = الضغطة الثانية في الرئيسية فيخرج النظام من التطبيق
+window.mrBack=function(){
+  if(bkStep())return true;
+  if(bkExitAt&&Date.now()<bkExitAt)return false;
+  showToast('اضغط رجوع مرة أخرى للخروج',2200);
+  bkExitAt=Date.now()+2200;
+  return true;
+};
 // الحارس يُنشأ بعد أول لمسة أو ضغطة مفتاح (المتصفحات تتجاهل مداخل السجلّ التي تُضاف دون تفاعل المستخدم)، ويُعاد بعد أي لمسة
 function bkGesture(){
   if(typeof role==='undefined'||role==='none')return;
