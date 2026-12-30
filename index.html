@@ -3493,7 +3493,7 @@ const BUL_CSS=`
 .bul.kp .bul-sign{margin-top:auto;padding-top:8px;min-height:0}
 .bul.kp table.bul-cls{min-width:0}
 .bul.kp table.bul-cls thead tr{height:150px}
-.bul.kp table.bul-cls tbody tr{height:7.2mm}
+.bul.kp table.bul-cls tbody tr{height:calc(7.2mm*var(--kk,1))}
 .bul.kp table.bul-cls tbody tr.wr{height:auto}
 .bul.kp table.bul-cls td{padding:0 1px;line-height:1.15;font-size:14px;font-weight:800}
 .bul.kp table.bul-cls td.r{white-space:nowrap;overflow:hidden;padding:0 5px 0 1px;text-align:right}
@@ -4089,27 +4089,40 @@ function buildKashf(ci,exam){
       ${isAn?`<td>${exA(1)}</td><td>${exA(2)}</td><td>${exA(3)}</td><td>${d.has?`<span class="v ${cls(d.fin)}">${f2(d.fin)}</span>`:'—'}</td>`:''}
       <td class="${RESC[d.res]||''} rs">${d.res==='w'?'<span class="rw">مزيد من العمل</span>':resLines(d).map(esc).join('<br>')}</td>
     </tr>`;
-    return {html,w:lines===1?1:1+0.55*(lines-1)};
+    return {html,w:lines===1?1:1+0.55*(lines-1),m:lines>1};
   });
   const ncol=isAn?9:n+8;
   if(!items.length)items.push({html:`<tr><td colspan="${ncol}">لا يوجد طلاب</td></tr>`,w:1});
   // توزيع الصفوف على صفحات A4: الرأسية والعنوان في الصفحة الأولى فقط
-  const pages=[];const CAP1=prOrient==='l'?KPL_R1:KP_R1,CAP2=prOrient==='l'?KPL_R2:KP_R2;
-  let cur=[],cw=0,cap=CAP1;
-  items.forEach(it=>{
-    if(cur.length&&cw+it.w>cap){pages.push({rs:cur,w:cw,cap});cur=[];cw=0;cap=CAP2;}
-    cur.push(it);cw+=it.w;
-  });
-  pages.push({rs:cur,w:cw,cap});
+  const CAP1=prOrient==='l'?KPL_R1:KP_R1,CAP2=prOrient==='l'?KPL_R2:KP_R2,SIGN=2;
+  // k = تصغير ارتفاع الصف العادي (الصفوف متعددة الأسطر تبقى كما هي). نبدأ بالارتفاع الكامل، وإن زادت الصفوف قليلًا عن صفحة
+  // نضغطها حتى 16% لتتّسع في صفحات أقل (فلا تبقى صفحة أخيرة فيها صف أو صفان مع التوقيع).
+  const paginate=k=>{
+    const pgs=[];let cur=[],cw=0,cap=CAP1;
+    items.forEach(it=>{
+      const w=it.m?it.w:k;
+      if(cur.length&&cw+w>cap){pgs.push({rs:cur,w:cw,cap});cur=[];cw=0;cap=CAP2;}
+      cur.push(it);cw+=w;
+    });
+    pgs.push({rs:cur,w:cw,cap});
+    return pgs;
+  };
+  const roomOk=pgs=>{const l=pgs[pgs.length-1];return l.w<=l.cap-SIGN||l.rs.length<=1;};
+  const cnt=pgs=>pgs.length+(roomOk(pgs)?0:1);   // صفحة إضافية إن لم يبقَ مكان للتوقيع
+  let kk=1,pages=paginate(1);
+  for(const k of [.96,.92,.88,.84]){const t=paginate(k);if(cnt(t)<cnt(pages)){kk=k;pages=t;if(roomOk(t))break;}}
   const lp=pages[pages.length-1];
-  if(lp.w>lp.cap-2&&lp.rs.length>1){const mv=lp.rs.pop();lp.w-=mv.w;pages.push({rs:[mv],w:mv.w,cap:CAP2});}   // مساحة للتوقيع
+  if(!roomOk(pages)){   // لا مكان للتوقيع: ننقل ثلاثة صفوف (لا صفًّا واحدًا) إلى صفحة أخيرة جديدة
+    const mvN=Math.min(3,lp.rs.length-1),mv=lp.rs.splice(lp.rs.length-mvN,mvN),wk=mv.reduce((a,x)=>a+(x.m?x.w:kk),0);
+    lp.w-=wk;pages.push({rs:mv,w:wk,cap:CAP2});
+  }
   const info=`<div class="bul-info">
       <div>عدد الطلاب: <b>${total}</b></div><div>ذكور: <b>${gc.m}</b></div><div>إناث: <b>${gc.f}</b></div>
       ${(pass+fail+work)?`<div>الناجحون: <b class="ok">${pass}</b></div><div>الراسبون: <b class="no">${fail}</b></div>${work?`<div>مزيد من العمل: <b class="wk">${work}</b></div>`:''}<div>نسبة النجاح: <b>${total?Math.round(pass/total*100):0}%</b></div>`:''}
     </div>`;
   const tbl=(rs,withHead)=>`<div class="bul-wrap"><table class="bul-cls"><colgroup>${cols}</colgroup>${withHead?`<thead>${head}</thead>`:''}<tbody>${rs.map(r=>r.html).join('')}</tbody></table></div>`;
   const sign=signHtml(ci,true,prNamesD);
-  return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}">${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
+  return pages.map((pg,pi)=>`<div class="bul bulc kp${prOrient==='l'?' kl':''}${pi<pages.length-1?' kfull':''}"${kk<1?` style="--kk:${kk}"`:''}>${pi===0?bulHeader(ci,examTitle)+info:''}${tbl(pg.rs,pi===0)}${pi===pages.length-1?sign:''}<div class="kp-no">صفحة ${pi+1} من ${pages.length}</div></div>`).join('');
 }
 
 function pageStyleCss(){if(docMode)return '@page{size:A4 '+(docMode.land?'landscape':'portrait')+';margin:8mm}@media print{body{padding:0!important}}';return prType==='class'?'@page{size:A4 '+(prOrient==='l'?'landscape':'portrait')+';margin:13mm 12mm 11mm}':'@page{size:A4 portrait;margin:0}@media print{body{padding:0!important}}';}
