@@ -775,6 +775,7 @@ input[type=checkbox]{width:auto;padding:0;accent-color:var(--gm);flex-shrink:0}
     </details>
     <div id="pr-names-tl" style="margin-top:8px"></div>
     <label class="chk"><input type="checkbox" id="pr-names-d" checked onchange="prNamesSet('d',this.checked)"> اطبع اسم المدير تحت التوقيع</label>
+    <label class="chk"><input type="checkbox" id="pr-ins" onchange="prNamesSet('i',this.checked)"> أضف «المفتش» إلى التوقيع (يصير المدير في الوسط)</label>
     <div style="font-size:11px;color:#6b7280;line-height:1.7;margin:2px 0 4px">يُكتب «المعلم» أو «المعلمة» (وكذلك «المدير» أو «المديرة») حسب الجنس المسجَّل في الطاقم. إن كان للقسم عدة معلمين فاختر من تُطبع أسماؤهم، ومن تركت اسمه غير مفعَّل لا يظهر اسمه في الكشف. يُحفظ اختيارك على هذا الجهاز.</div>
     <div class="btn-group" style="margin-top:8px">
       <button class="btn btn-gold btn-full" onclick="openKashf()">👁️ معاينة وطباعة</button>
@@ -3471,6 +3472,7 @@ const BUL_CSS=`
 .bul .res{font-size:19px;font-weight:900;line-height:1.5;-webkit-text-stroke:.4px currentColor;text-shadow:.4px 0 0 currentColor}
 .bul .mot{font-size:14px;font-weight:800;line-height:1.7;padding:6px}
 .bul-sign{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:800;min-height:56px}
+.bul-sign.s3>div{flex:1}.bul-sign.s3>div:nth-child(2){text-align:center}.bul-sign.s3>div:nth-child(3){text-align:end}
 .bul-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .bul.bulc{max-width:none}
 .bul.bulc .bul-side{font-size:16px;font-weight:800;line-height:1.5}
@@ -3489,7 +3491,7 @@ const BUL_CSS=`
 .bul.kp{display:flex;flex-direction:column;position:relative;padding-bottom:11mm}
 .bul.kp .kp-no{position:absolute;left:0;right:0;bottom:3mm;text-align:center;font-size:13px;font-weight:800;direction:rtl}
 .bul.kp .bul-wrap{flex:none}
-.bul.kp .bul-sign{margin-top:auto;padding-top:8px;min-height:0}
+.bul.kp .bul-sign{margin-top:10px;padding-top:8px;min-height:0}
 .bul.kp table.bul-cls{min-width:0}
 .bul.kp table.bul-cls thead tr{height:150px}
 .bul.kp table.bul-cls tbody tr{height:6.3mm}
@@ -4929,15 +4931,17 @@ function classTchs(ci){return (S.staff||[]).filter(x=>TEACHER_ROLES.includes(x.r
 // خيارات الطباعة تحت التوقيع (تُحفظ على الجهاز): اسم المدير (مفعّل افتراضيًا)، وأسماء المعلمين فرادى: كل معلم يُطبع اسمه إلا من استُثني
 // (الإعداد القديم الواحد لأسماء المعلمين: إن كان مُطفأً تُستثنى أسماء المعلمين الحاليين مرة واحدة)
 const PRNAMES_KEY='madrassety_prnames',PRNT_KEY='madrassety_prnames_t',PRND_KEY='madrassety_prnames_d',PRNX_KEY='madrassety_prnames_x';
-let prNamesD=true,prExcl=[],prLegacyOff=false;
+const PRINS_KEY='madrassety_prins';
+let prNamesD=true,prExcl=[],prLegacyOff=false,prIns=false;   // prIns: توقيع المفتش (مُطفأ افتراضيًا)
 try{
   const old=localStorage.getItem(PRNAMES_KEY)!=='0',t=localStorage.getItem(PRNT_KEY),d=localStorage.getItem(PRND_KEY),x=localStorage.getItem(PRNX_KEY);
   prNamesD=d===null?old:d!=='0';
+  prIns=localStorage.getItem(PRINS_KEY)==='1';
   if(x!==null)prExcl=(JSON.parse(x)||[]).map(String);else if(!(t===null?old:t!=='0'))prLegacyOff=true;
 }catch(e){}
-setTimeout(()=>{const b=document.getElementById('pr-names-d');if(b)b.checked=prNamesD;},0);
+setTimeout(()=>{const b=document.getElementById('pr-names-d');if(b)b.checked=prNamesD;const i=document.getElementById('pr-ins');if(i)i.checked=prIns;},0);
 function prxSave(){try{localStorage.setItem(PRNX_KEY,JSON.stringify(prExcl));}catch(e){}}
-function prNamesSet(which,v){v=!!v;if(which==='d'){prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}}
+function prNamesSet(which,v){v=!!v;if(which==='d'){prNamesD=v;try{localStorage.setItem(PRND_KEY,v?'1':'0');}catch(e){}}else if(which==='i'){prIns=v;try{localStorage.setItem(PRINS_KEY,v?'1':'0');}catch(e){}}}
 function prTchSet(id,v){id=String(id);prExcl=prExcl.filter(x=>x!==id);if(!v)prExcl.push(id);prxSave();}
 function renderPrTch(){
   const box=document.getElementById('pr-names-tl');if(!box)return;
@@ -4954,6 +4958,7 @@ function signHtml(ci,nt,nd){
   else if(shown.length)t=shown.map(x=>(stIsF(x)?'المعلمة':'المعلم')+': '+esc(x.name)).join('<br>');
   else{const f=ts.map(stIsF);t=(f.every(x=>x===f[0])?(f[0]?'المعلمة':'المعلم'):'المعلم / المعلمة')+':';}
   const dl=(d&&stIsF(d)?'المديرة':'المدير')+':'+(nd&&d?' '+esc(d.name):'');
+  if(prIns)return '<div class="bul-sign s3"><div>'+t+'</div><div>'+dl+'</div><div>المفتش:</div></div>';   // المعلم يمينًا ثم المدير في الوسط ثم المفتش
   return '<div class="bul-sign"><div>'+t+'</div><div>'+dl+'</div></div>';
 }
 function meObj(){return role==='teacher'?(S.staff||[]).find(s=>s.id===meId):null;}
