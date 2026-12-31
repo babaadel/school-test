@@ -4211,11 +4211,12 @@ function buildKashf(ci,exam){
   data.sort((a,b)=>a.rank-b.rank||parseFloat(a.s.callNum||0)-parseFloat(b.s.callNum||0));
   const total=data.length,pass=data.filter(d=>d.res==='p').length,fail=data.filter(d=>d.res==='f').length,work=data.filter(d=>d.res==='w').length,gc=genderCounts(stus);
   const rt=t=>`<th><div class="rt">${t}</div></th>`;
+  const noCall=isAn;   // كشف المعدل السنوي بلا عمود «رقم النداء»
   // ===== عرض الأعمدة: عمود الاسم على قدر أطول اسم، والباقي على قدر محتواه =====
   const F="800 14px Arial,Tahoma,sans-serif",W=(prOrient==='l'?(kashfPdfMode?1099:1066):(kashfPdfMode?770:737))-(luxOn()?27:0);   // عرض الجدول المطبوع بالبكسل
   const mw=(arr,min)=>Math.max(min||0,...arr.map(t=>_tw(t,F)));
   const nameNeed=Math.ceil(mw(data.map(d=>d.s.name)))+12;
-  const wRank=Math.max(luxOn()?(isAn?42:29):0,Math.ceil(mw(data.map(d=>d.rank),0)))+9,wCall=Math.max(luxOn()&&isAn?42:0,Math.ceil(mw(data.map(d=>d.s.callNum||'—'),0))+9);
+  const wRank=Math.max(luxOn()?(isAn?42:29):0,Math.ceil(mw(data.map(d=>d.rank),0)))+9,wCall=Math.ceil(mw(data.map(d=>d.s.callNum||'—'),0))+9;
   const wSnum=Math.max(luxOn()&&isAn?56:0,Math.ceil(mw(data.map(d=>d.s.schoolNum||'—'),0))+6);
   const wSub=subs.map(sb=>Math.max(22,Math.ceil(mw(data.map(d=>{if(d.abs)return '—';const v=(((S.grades||{})[d.s.id]||{})[exam]||{})[sb.name];return (v===undefined||v==='')?'—':gnum(v);}),0))+5));
   const wSubI=wSub.slice(),wSubMax=Math.max(22,...wSub);wSub.fill(wSubMax);   // كل أعمدة المواد بعرض واحد (وإن ضاق العرض عن سطر النتيجة الواحد: كلٌّ بقدر محتواه)
@@ -4227,7 +4228,7 @@ function buildKashf(ci,exam){
   const resTxt=d=>resLines(d).join(' ');
   const wResBase=Math.max(_tw('ناجح',FR),_tw('راسب',FR),_tw('ناجحة',FR),_tw('راسبة',FR),...(work?[_tw('مزيد من العمل',FRW)]:[]));
   const wRes=Math.ceil(Math.max(wResBase,...data.filter(d=>d.res!=='w').map(d=>_tw(resTxt(d),FR))))+11;
-  const mkB=ws=>[Math.max(18,wRank),Math.max(18,wCall),Math.max(40,wSnum),...ws,...(isAn?[wAvg,wAvg,wAvg,wAvg]:[wTot,wAvg]),wRes];
+  const mkB=ws=>[Math.max(18,wRank),...(noCall?[]:[Math.max(18,wCall)]),Math.max(40,wSnum),...ws,...(isAn?[wAvg,wAvg,wAvg,wAvg]:[wTot,wAvg]),wRes];
   const sm=a=>a.reduce((x,y)=>x+y,0);
   // أعمدة المواد بعرض واحد إن اتّسع الجدول مع أطول اسم، وإلا كلٌّ بقدر محتواه
   let others=mkB(wSub);
@@ -4239,9 +4240,10 @@ function buildKashf(ci,exam){
   const pc=w=>(w*scale/W*100).toFixed(3);
   const col=x=>`<col style="width:${x}%">`;
   const wc=[...others];
-  const cols=col(pc(wc[0]))+col(pc(wc[1]))+col((nameW/W*100).toFixed(3))+col(pc(wc[2]))
-    +wc.slice(3).map(w=>col(pc(w))).join('');
-  const head=`<tr>${rt('الرتبة')}${rt('رقم النداء')}<th>الاسم الكامل</th>${rt('الرقم المدرسي')}
+  const k0=noCall?1:2;   // موضع الرقم المدرسي بين أعمدة wc (الرتبة، [رقم النداء]، الرقم المدرسي، ...)
+  const cols=col(pc(wc[0]))+(noCall?'':col(pc(wc[1])))+col((nameW/W*100).toFixed(3))+col(pc(wc[k0]))
+    +wc.slice(k0+1).map(w=>col(pc(w))).join('');
+  const head=`<tr>${rt('الرتبة')}${noCall?'':rt('رقم النداء')}<th>الاسم الكامل</th>${rt('الرقم المدرسي')}
     ${subs.map(sb=>rt(esc(sb.name)+' / '+sb.coeff[lvOf(ci)])).join('')}
     ${isAn?'':rt('المجموع / '+mt)+rt('المعدل / 20')}
     ${isAn?rt('معدل الامتحان الأول')+rt('معدل الامتحان الثاني')+rt('معدل الامتحان الثالث')+rt('المعدل العام'):''}
@@ -4262,7 +4264,7 @@ function buildKashf(ci,exam){
     }
     const html=`<tr>
       <td>${d.has?`<span class="v rk">${d.rank}</span>`:'—'}</td>
-      <td>${esc(s.callNum||'—')}</td>
+      ${noCall?'':`<td>${esc(s.callNum||'—')}</td>`}
       <td class="${nCls}"${nSt}>${nIn}</td>
       <td>${esc(s.schoolNum||'—')}</td>
       ${(d.abs&&!isAn)?`<td colspan="${n+2}" class="xab no">${wAbs(s)} عن الامتحان</td>`:`${subs.map(sb=>`<td>${(!d.abs&&g[sb.name]!==undefined&&g[sb.name]!=='')?esc(gnum(g[sb.name])):((!d.abs&&isSubAbs(s.id,exam,sb.name))?'<span class="no">غ</span>':'—')}</td>`).join('')}
@@ -4273,7 +4275,7 @@ function buildKashf(ci,exam){
     </tr>`;
     return {html,w:1};
   });
-  const ncol=isAn?9:n+8;
+  const ncol=isAn?8:n+8;
   if(!items.length)items.push({html:`<tr><td colspan="${ncol}">لا يوجد طلاب</td></tr>`,w:1});
   // توزيع الصفوف على صفحات A4: الرأسية والعنوان في الصفحة الأولى فقط
   const pages=[];const CAP1=prOrient==='l'?KPL_R1:KP_R1,CAP2=prOrient==='l'?KPL_R2:KP_R2;
